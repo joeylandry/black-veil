@@ -1,15 +1,23 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /**
-   * PGlite ships a wasm build that loads its own files at runtime; bundling it into
-   * the route handler breaks that path resolution. The RST-10 bench needs it in the
-   * Node runtime, so it is required natively instead of bundled.
-   */
+  /** PGlite (local preview database) loads its own wasm files at runtime and must not be bundled. */
   serverExternalPackages: ["@electric-sql/pglite"],
-  /** The trials were renamed from Black Rose to Black Frog; keep old links working. */
-  async redirects() {
-    return [{ source: "/black-rose", destination: "/black-frog", permanent: true }];
+  poweredByHeader: false,
+  experimental: {
+    serverActions: { bodySizeLimit: "9mb" }, // evidence uploads (8 MB cap enforced in the database and action)
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
   },
 };
 

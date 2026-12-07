@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AddToCaseFile } from "@/components/add-to-case-file";
+import { DocViewer } from "@/components/doc-viewer";
+import { DocumentRenderer, documentWidth } from "@/components/documents/renderers";
+import { IconArrowLeft, IconChevronLeft, IconChevronRight } from "@/components/icons";
+import { applyCanonDeep } from "@/content/canon";
+import { requireParticipant } from "@/lib/auth/current-user";
+import { getDb } from "@/lib/db/client";
+import { batchLabel, getCanon, getReleasedEvidence, listReleasedEvidence } from "@/server/evidence";
+import { listFolders } from "@/server/investigation";
+import { asParticipant } from "@/server/participant";
+
+export const metadata: Metadata = { title: "Document" };
+
+export default async function EvidenceViewerPage({ params }: PageProps<"/evidence/[code]">) {
+  const { code } = await params;
+  const user = await requireParticipant();
+  if (!/^[A-Za-z]{2,4}-\d{3}$/.test(code)) notFound();
+  const canon = await getCanon(await getDb());
+  const data = await asParticipant(user, async (tx) => {
+    const doc = await getReleasedEvidence(tx, code);
+    if (!doc) return null;
+    const all = await listReleasedEvidence(tx, { sort: "released" });
+    const folders = await listFolders(tx, user.id);
+    return { doc, order: all.map((d) => d.code), folders };
+  });
+  // Unreleased and nonexistent documents are indistinguishable.
+  if (!data) notFound();
+  const { doc, order, folders } = data;
+  const index = order.indexOf(doc.code);
+  const prev = index > 0 ? order[index - 1] : null;
+  const next = index >= 0 && index < order.length - 1 ? order[index + 1] : null;
+  const renderable = { ...doc, content: applyCanonDeep(doc.content, canon) };
+
+  return (
+    <div className="content viewer-page">
+      <div className="viewer-bar">
+        <Link className="link-gold" href="/evidence">
+          <IconArrowLeft size={18} /> Evidence Archive
+        </Link>
+        <div className="viewer-heading">
+          <p className="eyebrow">{doc.code} · {batchLabel(doc.batchNumber)} · {doc.docType}</p>
+          <h1 className="viewer-title">{doc.title}</h1>
+        </div>
+        <div className="viewer-actions">
+          <nav className="prevnext" aria-label="Documents">
+            {prev ? (
+              <Link className="icon-btn" href={`/evidence/${prev}`} aria-label={`Previous document, ${prev}`}><IconChevronLeft /></Link>
+            ) : (
+              <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronLeft /></span>
+            )}
+            <span className="faint">{index + 1} / {order.length}</span>
+            {next ? (
+              <Link className="icon-btn" href={`/evidence/${next}`} aria-label={`Next document, ${next}`}><IconChevronRight /></Link>
+            ) : (
+              <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronRight /></span>
+            )}
+          </nav>
+          <AddToCaseFile evidenceId={doc.id} title={doc.title} folders={folders.map((f) => ({ id: f.id, name: f.name }))} />
+        </div>
+      </div>
+      <DocViewer naturalWidth={documentWidth(doc.renderer)}>
+        <DocumentRenderer doc={renderable} />
+      </DocViewer>
+      {doc.provenance && <p className="provenance">Provenance: {doc.provenance}</p>}
+    </div>
+  );
+}

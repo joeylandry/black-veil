@@ -1,168 +1,326 @@
-import { sql } from "drizzle-orm";
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+/**
+ * Typed table definitions for Drizzle queries. The source of truth for the database is the checked-in
+ * SQL in db/migrations (which also carries roles, RLS policies and grants); keep this file in step with it.
+ * The test suite runs every query path against a database built from those migrations, so drift fails tests.
+ */
+import {
+  boolean,
+  customType,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  pgView,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
-export const rsvps = pgTable("rsvps", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  fullName: text("full_name").notNull(),
-  email: text("email").notNull(),
-  attending: text("attending", { enum: ["yes", "no"] }).notNull(),
-  note: text("note").notNull().default(""),
-  dressAcknowledged: boolean("dress_acknowledged").notNull().default(false),
-  attendanceStatus: text("attendance_status", {
-    enum: ["invited", "confirmed", "declined", "waitlisted"],
-  }),
-  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (value) => (Buffer.isBuffer(value) ? value : Buffer.from(value)),
 });
 
-/**
- * A guest's identity, keyed by the email they RSVP'd or signed in with. Created on
- * first RSVP save; magic-link sign-in resolves back to this row so progress and a
- * character (once assigned) follow the guest across devices, not just one browser.
- */
-export const guests = pgTable("guests", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  characterId: uuid("character_id").references(() => characters.id),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/**
- * One-time passwordless sign-in tokens. Only tokenHash (sha256 of the emailed token)
- * is stored, never the raw token, so a database read alone can't be used to sign in.
- */
-export const magicLinks = pgTable("magic_links", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  guestId: uuid("guest_id").notNull().references(() => guests.id),
-  tokenHash: text("token_hash").notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  consumedAt: timestamp("consumed_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/** Public + private character content. Only the public fields are ever sent to a client. */
-export const characters = pgTable("characters", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  characterName: text("character_name").notNull(),
-  occupation: text("occupation").notNull(),
-  publicBiography: text("public_biography").notNull(),
-  factions: jsonb("factions").$type<string[]>().notNull().default([]),
-  privateBiography: text("private_biography").notNull().default(""),
-  secrets: jsonb("secrets").$type<string[]>().notNull().default([]),
-  objectives: jsonb("objectives").$type<string[]>().notNull().default([]),
-  murderer: boolean("murderer").notNull().default(false),
-  victim: boolean("victim").notNull().default(false),
-  active: boolean("active").notNull().default(true),
-  /**
-   * The slug of this character in src/data/game (e.g. "anika"). The game bible lives in code,
-   * not in this table: private cards, objectives and answers are served by /api/game/card from
-   * that data, so this row only carries what the older guest ledger already shows.
-   */
-  gameKey: text("game_key").unique(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/**
- * One row per guest per solved challenge. Flags are checked server-side against
- * src/data/ctf.ts (never sent to the client) before a row is written here, so this
- * table is itself the tamper-resistant record of what a guest actually solved.
- */
-export const ctfSolves = pgTable(
-  "ctf_solves",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    guestId: uuid("guest_id").notNull().references(() => guests.id),
-    challengeId: text("challenge_id").notNull(),
-    solvedAt: timestamp("solved_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [unique("ctf_solves_guest_challenge_unique").on(table.guestId, table.challengeId)],
-);
-
-/**
- * A guest's claim to points for something staff must verify in person during the
- * event (an in-character objective, a physical task) rather than an auto-checked
- * flag. Stays "pending" until a staff member approves or rejects it from /admin.
- */
-export const pointClaims = pgTable("point_claims", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  guestId: uuid("guest_id").notNull().references(() => guests.id),
+export const regions = pgTable("regions", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
   label: text("label").notNull(),
-  note: text("note").notNull().default(""),
-  points: integer("points"),
-  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
-  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
-  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
-  reviewedBy: text("reviewed_by"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  expectedParticipants: integer("expected_participants"),
 });
 
-/**
- * Switches and small pieces of state for the party night: which tabs are released, whether
- * the Butler may still sell, the published results. One row per key; values are JSON.
- */
-export const gameFlags = pgTable("game_flags", {
-  key: text("key").primaryKey(),
-  value: jsonb("value").$type<unknown>().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+export const profiles = pgTable("profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  fullName: text("full_name").notNull(),
+  regionId: text("region_id"),
+  status: text("status").$type<"pending" | "active" | "disabled">().notNull().default("pending"),
+  accessCodeId: uuid("access_code_id"),
+  verifiedAt: ts("verified_at"),
+  lastSignInAt: ts("last_sign_in_at"),
+  sessionEpoch: integer("session_epoch").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
-/**
- * Everything a guest types during the game, append-only. A guest may resubmit as often as they
- * like; the newest row per (guest, kind, item) is the one that counts. Nothing here tells the
- * guest whether they were right: that is decided only when the night is graded.
- */
-export const gameSubmissions = pgTable(
-  "game_submissions",
+export const userRoles = pgTable(
+  "user_roles",
   {
-    id: uuid("id").defaultRandom().primaryKey(),
-    guestId: uuid("guest_id").notNull().references(() => guests.id),
-    kind: text("kind", { enum: ["objective", "exhibit", "mystery", "survivors"] }).notNull(),
-    itemId: text("item_id").notNull(),
-    answer: text("answer").notNull(),
-    proof: text("proof").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    profileId: uuid("profile_id").notNull(),
+    role: text("role").$type<"game_master">().notNull(),
+    grantedAt: ts("granted_at").notNull().defaultNow(),
+    grantedBy: uuid("granted_by"),
   },
-  (table) => [index("game_submissions_lookup").on(table.guestId, table.kind, table.itemId, table.createdAt)],
+  (t) => [primaryKey({ columns: [t.profileId, t.role] })],
 );
 
-/**
- * The House's own log: every offer a survivor makes to the Butler, the single sale of the
- * night, and the dosing of the nightcap. The partial unique index on 'vial-sold' is what
- * makes "only one survivor can succeed" true even if two phones tap at the same instant.
- */
-export const gameEvents = pgTable(
-  "game_events",
+export const regionalAccessCodes = pgTable("regional_access_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  regionId: text("region_id").notNull(),
+  codeHash: text("code_hash").notNull(),
+  codeHint: text("code_hint").notNull(),
+  label: text("label"),
+  status: text("status").$type<"active" | "inactive" | "revoked">().notNull().default("active"),
+  replacedBy: uuid("replaced_by"),
+  createdBy: uuid("created_by"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  statusChangedAt: ts("status_changed_at"),
+});
+
+export const authTokens = pgTable("auth_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  purpose: text("purpose").$type<"register" | "sign_in">().notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  consumedAt: ts("consumed_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const rateLimits = pgTable(
+  "rate_limits",
   {
-    id: uuid("id").defaultRandom().primaryKey(),
-    kind: text("kind", { enum: ["vial-attempt", "vial-sold", "dose"] }).notNull(),
-    /** The survivor the event is about. */
-    guestId: uuid("guest_id").notNull().references(() => guests.id),
-    /** Who recorded it: the Butler's guest id, or null when staff did it. */
-    byGuestId: uuid("by_guest_id").references(() => guests.id),
-    sold: boolean("sold"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    bucket: text("bucket").notNull(),
+    windowStart: ts("window_start").notNull(),
+    hits: integer("hits").notNull().default(0),
   },
-  (table) => [uniqueIndex("game_events_one_sale").on(table.kind).where(sql`${table.kind} = 'vial-sold'`), index("game_events_kind").on(table.kind, table.createdAt)],
+  (t) => [primaryKey({ columns: [t.bucket, t.windowStart] })],
 );
 
-/**
- * One graded item for one guest. Automatic grades are rewritten whenever grading re-runs;
- * rows decided by Claude or by staff are never touched again unless staff reset them.
- */
-export const gameGrades = pgTable(
-  "game_grades",
+export type StoryCanon = {
+  victimFirstName: string;
+  familySurname: string;
+  wifeFirstName: string;
+  surnameApproved: boolean;
+  reviewNotes?: string;
+};
+
+export const programSettings = pgTable("program_settings", {
+  id: boolean("id").primaryKey().default(true),
+  programName: text("program_name").notNull(),
+  programStartDate: date("program_start_date"),
+  defaultReleaseThresholdPct: numeric("default_release_threshold_pct", { mode: "number" }).notNull(),
+  releaseDenominator: text("release_denominator").$type<"active_registered" | "expected_roster">().notNull(),
+  storyCanon: jsonb("story_canon").$type<Partial<StoryCanon>>().notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+export type StageStatus = "queued" | "active" | "closed";
+export type ContentStatus = "pending" | "ready";
+
+export const programStages = pgTable("program_stages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  position: integer("position").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  internalLabel: text("internal_label"),
+  scheduledStart: date("scheduled_start"),
+  scheduledEnd: date("scheduled_end"),
+  status: text("status").$type<StageStatus>().notNull().default("queued"),
+  contentStatus: text("content_status").$type<ContentStatus>().notNull().default("pending"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const restorationActivities = pgTable("restoration_activities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  stageId: uuid("stage_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  launchUrl: text("launch_url"),
+  isRequired: boolean("is_required").notNull().default(true),
+  points: numeric("points", { mode: "number" }),
+  sortOrder: integer("sort_order").notNull().default(0),
+  contentStatus: text("content_status").$type<ContentStatus>().notNull().default("pending"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const restorationAttempts = pgTable("restoration_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  activityId: uuid("activity_id").notNull(),
+  profileId: uuid("profile_id").notNull(),
+  status: text("status").$type<"submitted" | "passed" | "failed">().notNull(),
+  score: numeric("score", { mode: "number" }),
+  details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  recordedBy: uuid("recorded_by"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const restorationCompletions = pgTable(
+  "restoration_completions",
   {
-    id: uuid("id").defaultRandom().primaryKey(),
-    guestId: uuid("guest_id").notNull().references(() => guests.id),
-    kind: text("kind").notNull(),
-    itemId: text("item_id").notNull(),
-    verdict: text("verdict", { enum: ["accept", "partial", "reject"] }).notNull(),
-    points: doublePrecision("points").notNull(),
-    max: doublePrecision("max").notNull(),
-    rationale: text("rationale").notNull().default(""),
-    needsReview: boolean("needs_review").notNull().default(false),
-    source: text("source", { enum: ["auto", "claude", "staff"] }).notNull().default("auto"),
-    gradedAt: timestamp("graded_at", { withTimezone: true }).notNull().defaultNow(),
+    activityId: uuid("activity_id").notNull(),
+    profileId: uuid("profile_id").notNull(),
+    completedAt: ts("completed_at").notNull().defaultNow(),
+    source: text("source").$type<"game_master" | "import" | "integration">().notNull().default("game_master"),
+    recordedBy: uuid("recorded_by"),
   },
-  (table) => [unique("game_grades_item_unique").on(table.guestId, table.kind, table.itemId)],
+  (t) => [primaryKey({ columns: [t.activityId, t.profileId] })],
 );
+
+export const evidenceBatches = pgTable("evidence_batches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  number: integer("number").notNull(),
+  internalTitle: text("internal_title"),
+  releaseStageId: uuid("release_stage_id"),
+  releaseThresholdPct: numeric("release_threshold_pct", { mode: "number" }),
+  autoRelease: boolean("auto_release").notNull().default(true),
+  scheduledReleaseAt: ts("scheduled_release_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const CLASSIFICATIONS = ["BLACK VEIL INTERNAL", "BLACK VEIL CONFIDENTIAL", "BLACK VEIL HIGHLY CONFIDENTIAL"] as const;
+export type Classification = (typeof CLASSIFICATIONS)[number];
+
+export const evidenceItems = pgTable("evidence_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull(),
+  title: text("title").notNull(),
+  docType: text("doc_type").notNull(),
+  batchId: uuid("batch_id").notNull(),
+  renderer: text("renderer").notNull().default("asset"),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull().default({}),
+  preparedDate: date("prepared_date"),
+  classification: text("classification").$type<Classification | null>(),
+  provenance: text("provenance"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isReady: boolean("is_ready").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const evidenceAssets = pgTable("evidence_assets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  evidenceId: uuid("evidence_id").notNull(),
+  kind: text("kind").$type<"original" | "thumbnail">().notNull(),
+  mimeType: text("mime_type").notNull(),
+  byteSize: integer("byte_size").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const regionalEvidenceReleases = pgTable(
+  "regional_evidence_releases",
+  {
+    batchId: uuid("batch_id").notNull(),
+    regionId: text("region_id").notNull(),
+    status: text("status").$type<"withheld" | "released">().notNull().default("withheld"),
+    held: boolean("held").notNull().default(false),
+    source: text("source").$type<"threshold" | "schedule" | "manual" | null>(),
+    releasedAt: ts("released_at"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by"),
+  },
+  (t) => [primaryKey({ columns: [t.batchId, t.regionId] })],
+);
+
+export const caseFolders = pgTable("case_folders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  parentId: uuid("parent_id"),
+  name: text("name").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const participantEvidenceClones = pgTable("participant_evidence_clones", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  evidenceId: uuid("evidence_id").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  placedAt: ts("placed_at"),
+});
+
+export const caseFolderItems = pgTable("case_folder_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  folderId: uuid("folder_id").notNull(),
+  evidenceId: uuid("evidence_id").notNull(),
+  cloneId: uuid("clone_id"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  addedAt: ts("added_at").notNull().defaultNow(),
+});
+
+export const caseNotes = pgTable("case_notes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  folderId: uuid("folder_id").notNull(),
+  title: text("title").notNull().default("Untitled note"),
+  body: text("body").notNull().default(""),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const caseNoteEvidence = pgTable(
+  "case_note_evidence",
+  {
+    noteId: uuid("note_id").notNull(),
+    folderItemId: uuid("folder_item_id").notNull(),
+    ownerId: uuid("owner_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.noteId, t.folderItemId] })],
+);
+
+export const scoreConfigurations = pgTable("score_configurations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  status: text("status").$type<"draft" | "active" | "retired">().notNull().default("draft"),
+  regionalMetric: text("regional_metric").$type<"total_points" | "average_points">().notNull(),
+  notes: text("notes"),
+  createdBy: uuid("created_by"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  activatedAt: ts("activated_at"),
+});
+
+export const scoreEvents = pgTable("score_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  configurationId: uuid("configuration_id").notNull(),
+  profileId: uuid("profile_id").notNull(),
+  source: text("source").$type<"activity" | "adjustment" | "finale">().notNull(),
+  activityId: uuid("activity_id"),
+  points: numeric("points", { mode: "number" }).notNull(),
+  reason: text("reason"),
+  createdBy: uuid("created_by"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const finaleConfiguration = pgTable("finale_configuration", {
+  id: boolean("id").primaryKey().default(true),
+  status: text("status").$type<"not_configured" | "draft">().notNull().default("not_configured"),
+  notes: text("notes"),
+  settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+export const adminAuditLog = pgTable("admin_audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: uuid("actor_id"),
+  action: text("action").notNull(),
+  targetType: text("target_type"),
+  targetId: text("target_id"),
+  details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const individualScoreSummaries = pgView("individual_score_summaries", {
+  profileId: uuid("profile_id").notNull(),
+  regionId: text("region_id").notNull(),
+  points: numeric("points", { mode: "number" }).notNull(),
+}).existing();
+
+export const regionalScoreSummaries = pgView("regional_score_summaries", {
+  regionId: text("region_id").notNull(),
+  regionalMetric: text("regional_metric").$type<"total_points" | "average_points">().notNull(),
+  participants: integer("participants").notNull(),
+  totalPoints: numeric("total_points", { mode: "number" }).notNull(),
+  averagePoints: numeric("average_points", { mode: "number" }).notNull(),
+}).existing();

@@ -1,0 +1,11 @@
+# Bundled fonts
+
+All fonts here are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), obtained
+from the Fontsource npm packages. Copyright remains with their authors:
+
+- Inter — The Inter Project Authors
+- Libre Caslon Text — Pablo Impallari, Rodrigo Fuenzalida
+- Courier Prime — Alan Dague-Greene / Quote-Unquote Apps
+- IM Fell English — Igino Marini
+- Poiret One — Denis Masharov
+- Bodoni Moda — Owen Earl (indestructible type*)

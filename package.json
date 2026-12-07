@@ -1,22 +1,21 @@
 {
-  "name": "black-veil",
+  "name": "black-veil-leap",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
-    "bench:check": "tsx scripts/bench-selftest.ts",
-    "game:check": "tsx scripts/game-check.ts",
-    "game:test": "tsx --test \"src/lib/game/**/*.test.ts\"",
-    "game:grade": "tsx --env-file-if-exists=.env.local scripts/game-grade.ts",
-    "game:docs": "tsx scripts/game-docs.ts",
-    "game:print": "tsx scripts/print/cards.ts && tsx scripts/print/exhibits.ts"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --conditions react-server --test \"src/**/*.test.ts\"",
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env.local scripts/seed.ts --demo",
+    "db:reset:local": "rm -rf .data && tsx scripts/seed.ts --demo",
+    "gm:grant": "tsx --env-file-if-exists=.env.local scripts/grant-gm.ts",
+    "evidence:check": "tsx scripts/continuity-check.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -24,14 +23,15 @@
     "next": "16.3.5",
     "postgres": "^3.4.9",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "tailwindcss": "^4",

@@ -1,0 +1,166 @@
+/* ═══════════════════ Evidence documents: period treatments inside the paper only ═══════════════════ */
+.doc-root { --ink: #2b241a; --ink-soft: #5a4f3d; --rule: rgba(60, 45, 25, .38); color: var(--ink); }
+.tw { font-family: var(--font-typewriter), "Courier New", monospace; }
+.hand { font-family: var(--font-fell), Georgia, serif; font-style: italic; }
+
+.paper {
+  position: relative;
+  width: 816px;
+  min-height: 1000px;
+  padding: 64px 72px 72px;
+  background:
+    radial-gradient(120% 90% at 50% 40%, rgba(255, 250, 235, .55), rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, #efe6cf, #e6d9ba);
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 18px 45px rgba(0, 0, 0, .45);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+/* Restrained ageing: a soft edge tone and fine grain, no stains or tears. */
+.paper::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 70px rgba(120, 90, 40, .22);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  opacity: .16; mix-blend-mode: multiply;
+}
+.paper > * { position: relative; }
+
+.doc-classification {
+  margin: 28px 0 0; text-align: center;
+  font-family: var(--font-display), Georgia, serif; font-size: 13px; font-weight: 700;
+  letter-spacing: .32em; color: #6e2a20;
+}
+
+.signature-block { display: grid; justify-items: end; gap: 2px; margin-top: 44px; }
+.sig-line { min-width: 260px; padding: 0 6px 4px; border-bottom: 1px solid var(--ink); text-align: center; font-size: 17px; }
+.sig-hand { font-family: var(--font-fell), Georgia, serif; font-style: italic; font-size: 22px; }
+.sig-label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* Police report */
+.police-head { border-bottom: 3px double var(--ink); padding-bottom: 14px; margin-bottom: 22px; text-align: center; }
+.police-dept { margin: 0; font-size: 26px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+.police-title-row { display: flex; align-items: baseline; justify-content: center; gap: 24px; margin-top: 6px; position: relative; }
+.police-title { margin: 0; font-size: 18px; letter-spacing: .32em; text-transform: uppercase; font-weight: 400; }
+.police-no { position: absolute; right: 0; margin: 0; font-size: 14px; }
+.form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; margin: 0 0 24px; }
+.form-field { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 10px; }
+.form-field:nth-child(n+3) { grid-column: 1 / -1; }
+.form-field dt { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+.form-field dd { margin: 0; padding: 0 4px 2px; border-bottom: 1px dotted var(--ink-soft); font-size: 16px; }
+.form-section { margin-top: 20px; }
+.form-section h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+.form-section p { margin: 0 0 10px; font-size: 16px; line-height: 1.65; }
+.form-section ol { margin: 0; padding-left: 26px; font-size: 16px; line-height: 1.6; }
+.form-section li { margin-bottom: 6px; }
+
+/* Medical examiner */
+.medical { background: linear-gradient(180deg, #f1ead7, #e8dec3); }
+.medical-letterhead { text-align: center; padding-bottom: 16px; border-bottom: 1.5px solid var(--ink); }
+.medical-letterhead p { margin: 0; }
+.lh-1 { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; }
+.lh-2 { font-size: 27px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; margin-top: 4px !important; }
+.lh-3 { font-size: 14px; letter-spacing: .4em; text-transform: uppercase; margin-top: 4px !important; }
+.medical-title { margin: 22px 0 18px; text-align: center; font-weight: 400; font-size: 18px; letter-spacing: .3em; text-transform: uppercase; }
+.medical-fields { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+.medical-fields th { width: 190px; padding: 6px 0; text-align: left; font-weight: 400; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); vertical-align: bottom; }
+.medical-fields td { padding: 6px 4px 3px; border-bottom: 1px dotted var(--ink-soft); font-size: 16px; }
+.medical-section { margin-top: 16px; }
+.medical-section h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.medical-section p { margin: 0; font-size: 16px; line-height: 1.65; }
+.medical-foot { margin: 26px 0 0; font-style: italic; font-size: 14px; color: var(--ink-soft); }
+
+/* Programme — printed Art Deco card */
+.programme { width: 560px; padding: 22px; background: #0d0c0a; box-shadow: 0 18px 45px rgba(0,0,0,.55); color: #d9bf82; }
+.programme-frame {
+  position: relative; padding: 44px 40px 40px; text-align: center;
+  border: 2px solid #b8955a; outline: 1px solid #b8955a; outline-offset: -9px;
+  background: radial-gradient(90% 60% at 50% 20%, rgba(184,149,90,.1), transparent 70%);
+}
+.deco-fan { width: 120px; height: 46px; margin: 0 auto 14px; background:
+  repeating-conic-gradient(from -90deg at 50% 100%, #b8955a 0 2deg, transparent 2deg 12deg);
+  mask: radial-gradient(circle at 50% 100%, #000 0 44px, transparent 45px); }
+.deco-fan-bottom { margin: 18px auto 0; transform: rotate(180deg); }
+.programme-the { margin: 0; font-family: var(--font-display), Georgia, serif; font-size: 18px; letter-spacing: .5em; text-transform: uppercase; }
+.programme-venue { margin: 2px 0 0; font-family: var(--font-display), Georgia, serif; font-weight: 700; font-size: 46px; letter-spacing: .08em; text-transform: uppercase; color: #ead39a; line-height: 1.05; }
+.programme-title { margin: 10px 0 0; font-family: var(--font-deco), Georgia, serif; font-size: 28px; letter-spacing: .3em; text-transform: uppercase; }
+.deco-rule { height: 10px; margin: 20px auto; width: 70%; background: linear-gradient(#b8955a, #b8955a) center / 100% 1px no-repeat, linear-gradient(#b8955a, #b8955a) center / 30% 5px no-repeat; }
+.programme-date { margin: 0; font-family: var(--font-display), Georgia, serif; font-style: italic; font-size: 18px; color: #e6d3a6; }
+.programme-addr { margin: 6px 0 0; font-family: var(--font-deco), Georgia, serif; font-size: 15px; letter-spacing: .3em; text-transform: uppercase; }
+.programme-order { margin: 0 0 12px; font-family: var(--font-deco), Georgia, serif; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; color: #ead39a; }
+.programme-schedule { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; text-align: left; }
+.programme-schedule li { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display), Georgia, serif; font-size: 17px; color: #e9dcc0; }
+.programme-schedule .t { min-width: 118px; font-variant: small-caps; letter-spacing: .06em; color: #d9bf82; }
+.programme-schedule .lead { flex: 1; border-bottom: 1px dotted rgba(217,191,130,.5); transform: translateY(-4px); }
+.programme-schedule .i { text-align: right; }
+.programme-note { margin: 0 auto; max-width: 420px; font-family: var(--font-display), Georgia, serif; font-style: italic; font-size: 15px; line-height: 1.6; color: #d8ccb0; }
+.programme-class { margin: 18px 0 0; font-family: var(--font-deco), Georgia, serif; font-size: 12px; letter-spacing: .4em; color: #b8955a; }
+
+/* Registry ledger */
+.ledger-book { display: grid; gap: 28px; }
+.ledger { min-height: 1056px; padding: 54px 60px 60px; background: linear-gradient(180deg, #ede3c8, #e3d5b2); }
+.ledger-head { text-align: center; margin-bottom: 18px; }
+.ledger-house { margin: 0; font-size: 13px; letter-spacing: .4em; text-transform: uppercase; color: var(--ink-soft); }
+.ledger-head h2 { margin: 6px 0 2px; font-size: 26px; font-weight: 400; letter-spacing: .06em; }
+.ledger-sub { margin: 0; font-style: italic; font-size: 14px; color: var(--ink-soft); }
+.ledger-table { width: 100%; border-collapse: collapse; }
+.ledger-table th { padding: 8px 8px; border-top: 2px solid #7b2c24; border-bottom: 2px solid #7b2c24; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.ledger-table td { height: 40px; padding: 4px 8px; border-bottom: 1px solid rgba(60, 95, 140, .35); font-size: 18px; color: #1f2a40; }
+.ledger-table .n { width: 44px; text-align: right; color: var(--ink-soft); font-family: var(--font-display), Georgia, serif; font-size: 13px; border-right: 1px solid rgba(123,44,36,.5); }
+.ledger-table td.att { width: 110px; }
+.ledger-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.ledger-foot .doc-classification { margin: 0; }
+.folio { font-style: italic; font-size: 13px; color: var(--ink-soft); }
+
+/* Floor plan sheet */
+.plan-sheet { width: 900px; min-height: 0; padding: 40px 44px 36px; background: linear-gradient(180deg, #efe5cc, #e7dbbd); }
+.plan-title { text-align: center; border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
+.plan-title h2 { margin: 0; font-family: var(--font-fell), Georgia, serif; font-weight: 400; font-size: 30px; letter-spacing: .3em; text-transform: uppercase; }
+.plan-title p { margin: 4px 0 0; font-family: var(--font-fell), Georgia, serif; font-style: italic; font-size: 16px; }
+.plan-floor { margin-top: 18px; }
+.plan-floor h3 { margin: 0 0 4px; text-align: center; font-family: var(--font-fell), Georgia, serif; font-weight: 400; font-size: 18px; letter-spacing: .3em; text-transform: uppercase; }
+.plan-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* Registers (employees, special engagements) */
+.register-head { text-align: center; margin-bottom: 26px; }
+.register-house { margin: 0; font-size: 13px; letter-spacing: .42em; text-transform: uppercase; color: var(--ink-soft); }
+.register-head h2 { margin: 8px 0 4px; font-size: 30px; font-weight: 400; letter-spacing: .04em; }
+.register-sub { margin: 0; font-style: italic; color: var(--ink-soft); }
+.register-table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.register-table th { padding: 8px 10px; text-align: left; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.register-table td { padding: 12px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.45; }
+.register-table .name { font-weight: 700; white-space: nowrap; }
+.register-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.register-table .duties { font-size: 14.5px; }
+
+/* Butler's service orders — typed working sheet */
+.orders { background: linear-gradient(180deg, #f2ecdb, #e9e0c8); padding: 54px 64px 60px; }
+.orders-head { border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 18px; }
+.orders-office { margin: 0; font-size: 13px; letter-spacing: .34em; text-transform: uppercase; }
+.orders-head h2 { margin: 6px 0 4px; font-size: 25px; font-weight: 700; }
+.orders-date { margin: 0; font-size: 15px; }
+.orders h3 { margin: 18px 0 8px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.orders-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.orders-table th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--ink); font-weight: 700; }
+.orders-table td { padding: 3.5px 6px; border-bottom: 1px dotted var(--rule); }
+.orders-table .n { width: 36px; text-align: right; }
+.orders-duties { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; }
+.orders-duties .who { font-weight: 700; }
+
+/* Photograph */
+.photo-wrap { display: grid; justify-items: center; gap: 14px; }
+.photo-print { width: 720px; padding: 22px 22px 52px; background: #f1ede4; box-shadow: 0 18px 45px rgba(0,0,0,.55); }
+.photo-image { filter: sepia(.18) contrast(1.05); }
+.photo-image img { width: 100%; height: auto; }
+.photo-reverse { display: grid; place-items: center; min-height: 541px; background: linear-gradient(180deg, #ece5d4, #e2d8c0); }
+.photo-inscription { margin: 0; font-family: var(--font-fell), Georgia, serif; font-style: italic; font-size: 30px; color: #3b3326; transform: rotate(-3deg); text-align: center; max-width: 520px; }
+.photo-flip { color: var(--ivory); }
+
+.asset-frame { width: 816px; background: #e9dfc6; box-shadow: 0 18px 45px rgba(0,0,0,.45); }
+.asset-frame img { width: 100%; height: auto; }
+
+/* ═══════════════════ Thumbnails: the real document, scaled ═══════════════════ */
+.thumb { position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 4px; background: #e8dcbf; box-shadow: 0 4px 14px rgba(0,0,0,.4); border: 1px solid rgba(220,183,109,.18); }
+.thumb-inner { position: absolute; top: 0; left: 50%; transform-origin: top center; pointer-events: none; }
+.thumb.is-photo, .thumb.is-programme { background: #0c0b0a; }
+.thumb .paper, .thumb .ledger { box-shadow: none; }

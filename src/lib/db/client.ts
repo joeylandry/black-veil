@@ -1,18 +1,23 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import "server-only";
+import { createDriver, type AppDb } from "./driver";
 
-let cachedDb: ReturnType<typeof drizzle> | null = null;
+export type { AppDb, Executor } from "./driver";
+
+type Holder = { promise?: Promise<AppDb>; override?: AppDb };
+const holder: Holder = ((globalThis as { __blackVeilDb?: Holder }).__blackVeilDb ??= {});
 
 /**
- * Lazily initialized so importing this module (e.g. during Next.js's build-time
- * route collection) never requires DATABASE_URL — only calling getDb() at request time does.
+ * The application's database. With DATABASE_URL set (production: Supabase Postgres) it connects there;
+ * migrations are run separately with `npm run db:migrate`. Without it — local preview only — it opens an
+ * embedded PGlite database under .data/, applies migrations, and seeds it on first use.
  */
-export function getDb() {
-  if (cachedDb) return cachedDb;
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is not set. Add it to .env.local (see .env.example).");
-  }
-  cachedDb = drizzle(postgres(connectionString, { prepare: false }));
-  return cachedDb;
+export function getDb(): Promise<AppDb> {
+  if (holder.override) return Promise.resolve(holder.override);
+  holder.promise ??= createDriver({ autoInit: true }).then((d) => d.db);
+  return holder.promise;
+}
+
+/** Tests inject an in-memory database here. */
+export function setDbForTests(db: AppDb | undefined) {
+  holder.override = db;
 }

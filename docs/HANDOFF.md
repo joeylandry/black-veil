@@ -1,0 +1,83 @@
+# Handoff
+
+Status of the build against `docs/Black_Veil_Full_Claude_Code_Build_Prompt.md`. Not deployed: no hosting,
+database or email account has been provisioned from this work.
+
+## Implemented
+
+**Participant app** (`src/app/(app)`), styled after `docs/ui-reference/`:
+
+- **Access** — register with regional code + full name + personal email (office assigned by the code),
+  passwordless email link with a confirm step, sign-in for returning participants, rate limits.
+- **Shell** — sidebar with exactly Home, Restoration Bench, Evidence Archive, My Investigation, Leaderboards;
+  header with the initiative name and the participant's office as plain text beside the avatar.
+- **Home** — hero, Archive Restoration progress (batches restored to *your office* ÷ 10), Current
+  Restoration card, Restoration Bench pipeline, Latest Released Evidence.
+- **Restoration Bench** — ten-stage queue with real per-participant state; one progress bar and one
+  primary action (launches the activity's URL once Fidelity/Neueda supply it).
+- **Evidence Archive** — All Documents + Batch 01–10 tabs (locked / "Uploading…" states), search, type
+  filter, sort, grid/list; document viewer with fit/zoom, previous/next, Add to Case File. Unreleased
+  evidence is invisible at the database level (also thumbnails, files and search).
+- **Batch 01** — the nine artifacts BV-001…BV-009 as real rendered documents (police report, medical report,
+  Art Deco programme, 100-entry ledger, architectural floor plan with two floors, employee register,
+  engagements register, butler's service orders, photograph print with reverse inscription).
+- **My Investigation** — empty to start; case folders (create, rename, nest, reorder, delete with
+  confirmation, search), Evidence and Notes tabs per folder, "+" menu with exactly *Add Evidence…* and
+  *Add Note*, drop tile, drag-to-reorder; right tray with All Evidence / My Clones, search, batch and type
+  filters, drag-and-drop plus explicit Add buttons; clones stay in My Clones until placed. Private by RLS.
+- **Leaderboards** — Current Global Leader derived from data (ties shown as ties), regional standings for
+  all four offices, individual leaderboard (My Region default / Global), own row highlighted, "Your
+  Position" row and *Jump to me* when off-page, pagination; "Scoring configuration pending" until scoring
+  is activated. No sample scores.
+
+**Game Master console** (`/admin`, role-protected, not in participant navigation): overview with
+registrations and a release-progress matrix; participants (search/filter, detail, office change with reason,
+disable/enable, sign out everywhere, grant/revoke GM, record/remove completions); access codes (create —
+shown once — rotate, deactivate/reactivate, revoke); restoration stages & activities (CRUD, bulk completions
+by email); evidence (batch release rules, document create/edit, image upload with type sniffing, preview,
+ready/draft); regional releases (release / withhold / hold / resume per office, confirmation + reason);
+scoring (draft → activate → retire, recalculate, adjustments); settings (threshold, denominator, expected
+rosters, story names); audit log; finale notes placeholder. Game Masters cannot read private workspaces —
+enforced by database privileges, not just UI.
+
+**Platform** — Postgres schema + RLS migrations (`db/migrations`), embedded Postgres for local preview,
+server-authoritative releases (threshold/schedule, sticky, audited), story-name tokens, security headers.
+
+## Verified
+
+- `npm test` — 20 database tests: cross-office evidence isolation, column privileges, private workspace
+  isolation (read, insert, update), GM denied private workspaces, append-only audit, code hashing,
+  registration/activation/single-use tokens, rate limiting, release threshold (below / exactly at 80%,
+  sticky, holds, expected roster), leaderboard pending state and derivation, GM exclusion.
+- `npm run evidence:check` — 105 Batch 01 continuity checks (inventory, classifications, 100 unique registry
+  entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks).
+- `npm run lint`, `npm run typecheck`, `npm run build` — clean.
+- Browser walk-throughs (Playwright) of every participant page and every admin page, plus an end-to-end run:
+  GM creates a Westlake code → two participants register with it → bulk completions → Batch 01
+  auto-released to Westlake at threshold → scoring activated → leaderboard shows Westlake leading with the
+  exact recorded totals → manual release to Raleigh → withhold from Westlake removes access (404).
+- Production client bundles contain no GM-only names, internal titles or unreleased content.
+
+## Pending — waiting on Fidelity/Neueda or the owner
+
+See [`OWNER-REVIEW.md`](OWNER-REVIEW.md). In short: stage curriculum and activity links, the scoring formula
+and tie-break rule, Batches 02–10 content, the approved surname, the real BV-009 photograph, roster sizes if
+the expected-roster denominator is wanted, and the finale design.
+
+Not built: completion tracking via an integration with the Neueda platform (completions are recorded by
+Game Masters individually or in bulk); PDF evidence files (images only); a scheduled job (releases are
+evaluated on page loads at most once a minute, and immediately after admin changes — fine at this scale).
+
+## Owner setup
+
+1. Supabase project → transaction-pooler `DATABASE_URL`.
+2. `npm run db:migrate && npm run db:seed`, then `npm run gm:grant -- <email> "<name>"`.
+3. Resend account, verified sending domain, `RESEND_API_KEY`, `EMAIL_FROM`.
+4. Vercel project with `DATABASE_URL`, `SESSION_SECRET`, `ACCESS_CODE_PEPPER`, `APP_URL`, `RESEND_API_KEY`,
+   `EMAIL_FROM`.
+5. Create one access code per office in Admin → Access Codes and distribute them.
+
+## Run & deploy
+
+Local: `npm install && npm run dev` — no configuration needed (preview codes and GM in the README).
+Deploy: README → "Deploying (Supabase + Vercel)".

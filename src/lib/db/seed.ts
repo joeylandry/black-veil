@@ -1,0 +1,187 @@
+import { and, eq, sql } from "drizzle-orm";
+import type { AppDb } from "./driver";
+import {
+  adminAuditLog,
+  evidenceBatches,
+  evidenceItems,
+  finaleConfiguration,
+  profiles,
+  programSettings,
+  programStages,
+  regionalAccessCodes,
+  regionalEvidenceReleases,
+  regions,
+  restorationActivities,
+  userRoles,
+} from "./schema";
+import { DEFAULT_CANON } from "@/content/canon";
+import { BATCH_01 } from "@/content/batch-01/documents";
+import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
+
+export const REGIONS = [
+  { id: "merrimack", name: "Merrimack", label: "Merrimack, NH", sortOrder: 1 },
+  { id: "westlake", name: "Westlake", label: "Westlake, TX", sortOrder: 2 },
+  { id: "raleigh", name: "Raleigh", label: "Raleigh, NC", sortOrder: 3 },
+  { id: "ireland", name: "Ireland", label: "Ireland", sortOrder: 4 },
+] as const;
+
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+export async function isSeeded(db: AppDb) {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(regions);
+  return (row?.n ?? 0) > 0;
+}
+
+/**
+ * Production-safe base data. Idempotent. Creates the four offices, ten stage shells, ten release batches,
+ * withheld regional release rows, and the nine Batch 01 artifacts. No participants, codes, scores or
+ * curriculum: stage titles are neutral ("Restoration I") and marked pending until Fidelity/Neueda supply them.
+ */
+export async function seedBase(db: AppDb) {
+  await db.insert(regions).values([...REGIONS]).onConflictDoNothing();
+  await db
+    .insert(programSettings)
+    .values({
+      id: true,
+      programName: "Fidelity LEAP Investigative Initiative",
+      programStartDate: "2027-01-11",
+      defaultReleaseThresholdPct: 80,
+      releaseDenominator: "active_registered",
+      storyCanon: DEFAULT_CANON,
+    })
+    .onConflictDoNothing();
+  await db.insert(finaleConfiguration).values({ id: true }).onConflictDoNothing();
+
+  await db
+    .insert(programStages)
+    .values(
+      ROMAN.map((numeral, i) => ({
+        position: i + 1,
+        title: `Restoration ${numeral}`,
+        internalLabel: `Stage ${i + 1} — curriculum pending from Fidelity/Neueda`,
+      })),
+    )
+    .onConflictDoNothing();
+
+  const [stageOne] = await db.select().from(programStages).where(eq(programStages.position, 1));
+  await db
+    .insert(evidenceBatches)
+    .values(
+      Array.from({ length: 10 }, (_, i) => ({
+        number: i + 1,
+        internalTitle: i === 0 ? "Masquerade Murder" : null,
+        releaseStageId: i === 0 ? stageOne?.id : null,
+      })),
+    )
+    .onConflictDoNothing();
+
+  const batches = await db.select().from(evidenceBatches);
+  await db
+    .insert(regionalEvidenceReleases)
+    .values(batches.flatMap((b) => REGIONS.map((r) => ({ batchId: b.id, regionId: r.id }))))
+    .onConflictDoNothing();
+
+  const batchOne = batches.find((b) => b.number === 1)!;
+  await db
+    .insert(evidenceItems)
+    .values(
+      BATCH_01.map((item, i) => ({
+        code: item.code,
+        title: item.title,
+        docType: item.docType,
+        batchId: batchOne.id,
+        renderer: item.renderer,
+        content: item.content,
+        preparedDate: item.preparedDate,
+        classification: item.classification,
+        provenance: item.provenance,
+        sortOrder: i + 1,
+        isReady: true,
+      })),
+    )
+    .onConflictDoNothing();
+}
+
+/** Re-writes Batch 01 artifact content from src/content (after an approved content edit). */
+export async function refreshBatchOneContent(db: AppDb) {
+  for (const item of BATCH_01) {
+    await db
+      .update(evidenceItems)
+      .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, provenance: item.provenance, preparedDate: item.preparedDate, updatedAt: new Date() })
+      .where(eq(evidenceItems.code, item.code));
+  }
+}
+
+export const PREVIEW_CODES: Record<string, string> = {
+  merrimack: "MERRIMACK-PREVIEW",
+  westlake: "WESTLAKE-PREVIEW",
+  raleigh: "RALEIGH-PREVIEW",
+  ireland: "IRELAND-PREVIEW",
+};
+export const PREVIEW_GM_EMAIL = "gm@blackveil.local";
+
+/**
+ * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
+ * (fixed, documented strings), a Game Master account, Restoration I opened with a clearly labelled placeholder
+ * activity, and Batch 01 released to Merrimack. Refuses to run against a configured DATABASE_URL.
+ */
+export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
+  if (process.env.DATABASE_URL && process.env.ALLOW_PREVIEW_SEED !== "1") {
+    throw new Error("Refusing to load local preview data into DATABASE_URL. It is for the embedded local database only.");
+  }
+
+  for (const region of REGIONS) {
+    const code = PREVIEW_CODES[region.id];
+    await db
+      .insert(regionalAccessCodes)
+      .values({ regionId: region.id, codeHash: hashAccessCode(code), codeHint: codeHint(code), label: "Local preview code" })
+      .onConflictDoNothing();
+  }
+
+  const [gm] = await db
+    .insert(profiles)
+    .values({ email: PREVIEW_GM_EMAIL, fullName: "Preview Game Master", status: "active", verifiedAt: new Date() })
+    .onConflictDoNothing()
+    .returning();
+  const gmId = gm?.id ?? (await db.select().from(profiles).where(eq(profiles.email, PREVIEW_GM_EMAIL)))[0].id;
+  await db.insert(userRoles).values({ profileId: gmId, role: "game_master" }).onConflictDoNothing();
+
+  const [stageOne] = await db.select().from(programStages).where(eq(programStages.position, 1));
+  await db.update(programStages).set({ status: "active" }).where(eq(programStages.id, stageOne.id));
+  const existing = await db.select().from(restorationActivities).where(eq(restorationActivities.stageId, stageOne.id));
+  if (existing.length === 0) {
+    await db.insert(restorationActivities).values({
+      stageId: stageOne.id,
+      title: "Preview placeholder activity",
+      description: "Created by the local preview seed so completions and release thresholds can be exercised. Replace with the approved Fidelity/Neueda activity.",
+      contentStatus: "pending",
+    });
+  }
+
+  const [batchOne] = await db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 1));
+  await db
+    .update(regionalEvidenceReleases)
+    .set({ status: "released", source: "manual", releasedAt: new Date(), updatedBy: gmId, updatedAt: new Date() })
+    .where(and(eq(regionalEvidenceReleases.batchId, batchOne.id), eq(regionalEvidenceReleases.regionId, "merrimack")));
+  await db.insert(adminAuditLog).values({
+    actorId: gmId,
+    action: "release.manual_release",
+    targetType: "evidence_batch",
+    targetId: batchOne.id,
+    details: { region: "merrimack", note: "Local preview seed" },
+  });
+
+  if (opts.log) {
+    console.log(
+      [
+        "",
+        "  The Black Veil — local preview database created (.data/pglite)",
+        "  Regional access codes:",
+        ...Object.entries(PREVIEW_CODES).map(([r, c]) => `    ${r.padEnd(10)} ${c}`),
+        `  Game Master sign-in email: ${PREVIEW_GM_EMAIL}`,
+        "  Sign-in links are shown on screen in local development (no email provider configured).",
+        "",
+      ].join("\n"),
+    );
+  }
+}

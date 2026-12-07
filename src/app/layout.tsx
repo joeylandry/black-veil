@@ -2,58 +2,66 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { SiteFooter } from "@/components/site-footer";
-import { eventConfig } from "@/config/event";
-import { SiteHeader } from "@/components/site-header";
+import "./documents.css";
 
 const sans = localFont({
-  src: "./fonts/geist-latin.woff2",
+  src: [
+    { path: "./fonts/inter-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/inter-latin-500-normal.woff2", weight: "500" },
+    { path: "./fonts/inter-latin-600-normal.woff2", weight: "600" },
+    { path: "./fonts/inter-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-sans",
   display: "swap",
 });
 
-const mono = localFont({
-  src: "./fonts/geist-mono-latin.woff2",
-  variable: "--font-mono",
+const display = localFont({
+  src: [
+    { path: "./fonts/libre-caslon-text-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/libre-caslon-text-latin-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/libre-caslon-text-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-display",
   display: "swap",
 });
 
+/* Period faces used only inside evidence documents, never in application chrome. */
+const typewriter = localFont({
+  src: [
+    { path: "./fonts/courier-prime-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/courier-prime-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-typewriter",
+  display: "swap",
+});
+const fell = localFont({
+  src: [
+    { path: "./fonts/im-fell-english-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/im-fell-english-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-fell",
+  display: "swap",
+});
+const deco = localFont({ src: "./fonts/poiret-one-latin-400-normal.woff2", variable: "--font-deco", display: "swap" });
+const bodoni = localFont({ src: "./fonts/bodoni-moda-display-600.ttf", variable: "--font-bodoni", display: "swap" });
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000",
-  ),
-  title: {
-    default: "The Black Veil — Manchester, 1926",
-    template: "%s — The Black Veil",
-  },
-  description:
-    "An invitation, a vanished proprietress, and the surviving Manchester records of The Black Veil, 1921–1926.",
-  // What a guest sees when the link is texted or emailed: an invitation first, the mystery second.
-  openGraph: {
-    title: "You’re invited: The Black Veil",
-    description: `A 1920s murder mystery masquerade. Friday, October 23, 8 PM, Manchester, N.H. Masks and Prohibition-era formal. Kindly reply by ${eventConfig.rsvpDeadlineShort}.`,
-    siteName: "The Black Veil",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "You’re invited: The Black Veil",
-    description: `A 1920s murder mystery masquerade. Friday, October 23, Manchester, N.H. Kindly reply by ${eventConfig.rsvpDeadlineShort}.`,
-  },
+  title: { default: "The Black Veil — Fidelity LEAP Investigative Initiative", template: "%s — The Black Veil" },
+  description: "The Black Veil: the Fidelity LEAP Investigative Initiative.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${sans.variable} ${display.variable} ${typewriter.variable} ${fell.variable} ${deco.variable} ${bodoni.variable}`}
+    >
       <body>
-        <a className="skip-link" href="#main-content">Skip to content</a>
-        <div className="site-shell">
-          <SiteHeader />
-          <main id="main-content">{children}</main>
-          <SiteFooter />
-        </div>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        {children}
       </body>
     </html>
   );
