@@ -7,7 +7,8 @@ type Tone = ReturnType<typeof statusTone>;
 /**
  * How a stage reads in the pipeline. The open stage says "Available" until the participant starts it; stages
  * that have not opened yet all read "Uploading", with a decorative upload ring that is fuller for the stage
- * opening soonest. The ring is atmosphere only: it reflects queue order, not any recorded progress.
+ * opening soonest. The ring is atmosphere only: it reflects queue order, not any recorded progress. Only the
+ * open stage is clickable.
  */
 function pipelineView(s: StageView, upcomingIndex: number, upcomingCount: number): { label: string; tone: Tone; upload: number | null } {
   if (s.status === "queued") {
@@ -22,36 +23,27 @@ function UploadRing({ pct }: { pct: number }) {
   const r = 14;
   const c = 2 * Math.PI * r;
   return (
-    <span className="upload-ring" role="img" aria-label={`Uploading, ${pct}%`}>
+    <span className="upload-ring" role="img" aria-label="Uploading">
       <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden>
         <circle cx="17" cy="17" r={r} className="track" />
         <circle cx="17" cy="17" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
-      <span className="pct">{pct}</span>
     </span>
   );
 }
 
-function Subline({ s }: { s: StageView }) {
-  if (s.status === "active") {
-    if (s.mine === "complete") return <>Records restored</>;
-    return (
-      <>
-        Restoring records
-        <span className="dots" aria-hidden>
-          <span>.</span>
-          <span>.</span>
-          <span>.</span>
-        </span>
-      </>
-    );
-  }
-  if (s.status === "closed") return <>{s.mine === "complete" ? "Restored" : "Restoration closed"}</>;
-  return <>Uploading records</>;
+function Dots() {
+  return (
+    <span className="dots" aria-hidden>
+      <span>.</span>
+      <span>.</span>
+      <span>.</span>
+    </span>
+  );
 }
 
 /** The restoration pipeline: a vertical list of stages. Completion bars appear only where real data backs them. */
-export function Pipeline({ stages, selectedId, linkTo, showSubline = true }: { stages: StageView[]; selectedId?: string; linkTo?: (s: StageView) => string; showSubline?: boolean }) {
+export function Pipeline({ stages, selectedId, linkTo }: { stages: StageView[]; selectedId?: string; linkTo?: (s: StageView) => string }) {
   const upcoming = stages.filter((s) => s.status === "queued");
   return (
     <ol className="pipeline">
@@ -61,16 +53,12 @@ export function Pipeline({ stages, selectedId, linkTo, showSubline = true }: { s
         const inner = (
           <>
             <span className="ico">{view.upload !== null ? <UploadRing pct={view.upload} /> : <StageIcon stage={s} total={stages.length} />}</span>
-            <span>
-              <strong>{s.title}</strong>
-              {showSubline && (
-                <span className="sub">
-                  <Subline s={s} />
-                </span>
-              )}
-            </span>
+            <strong>{s.title}</strong>
             <span className="pipeline-meta">
-              <span className={`status tone-${view.tone}`}>{view.label}</span>
+              <span className={`status tone-${view.tone}`}>
+                {view.label}
+                {view.upload !== null && <Dots />}
+              </span>
             </span>
             {s.status === "active" && s.pct !== null && (
               <span className="progress thin" role="progressbar" aria-valuenow={s.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${s.title} progress`}>
@@ -82,7 +70,8 @@ export function Pipeline({ stages, selectedId, linkTo, showSubline = true }: { s
         return (
           <li key={s.id} className={`${cls} tone-${view.tone}`}>
             <span className="node" aria-hidden />
-            {linkTo ? (
+            {/* Only the open restoration can be selected; stages not yet open are display only. */}
+            {linkTo && s.status === "active" ? (
               <Link className="pipeline-card" href={linkTo(s)} aria-current={s.id === selectedId ? "true" : undefined} scroll={false}>
                 {inner}
               </Link>

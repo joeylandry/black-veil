@@ -1,4 +1,4 @@
-import { IconCheckCircle } from "@/components/icons";
+import { IconCheckCircle, IconInfo } from "@/components/icons";
 import { RestorationAction } from "@/components/restoration-action";
 import { statusTone } from "@/components/stage-icon";
 import type { StageView } from "@/server/program";
@@ -14,7 +14,19 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
     <>
       <div className="section-head">
         <p className="eyebrow">{eyebrow}</p>
-        <span className={`status tone-${tone}`}>{queued ? "Uploading" : stage.label}</span>
+        <span className="status-wrap">
+          <span className={`status tone-${tone}`}>{queued ? "Uploading" : stage.label}</span>
+          {stage.status === "active" && stage.mine === "not_started" && (
+            <span className="info-tip">
+              <button type="button" className="info-tip-btn" aria-label="Why start now?" aria-describedby={`${titleId}-tip`}>
+                <IconInfo size={16} />
+              </button>
+              <span role="tooltip" id={`${titleId}-tip`} className="info-tip-body">
+                <strong>Time is ticking…</strong> The faster you restore the evidence, the more points you accumulate.
+              </span>
+            </span>
+          )}
+        </span>
       </div>
       <h2 id={titleId}>{stage.title}</h2>
       <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>

@@ -49,7 +49,7 @@ export default async function HomePage() {
 
         <section className="panel latest" aria-labelledby="latest-title">
           <div className="section-head">
-            <p className="eyebrow" id="latest-title">Latest Released Evidence</p>
+            <p className="eyebrow" id="latest-title">Recently Recovered Evidence</p>
             <Link className="link-gold" href="/evidence">
               View Evidence Archive <IconArrowRight size={18} />
             </Link>
@@ -70,7 +70,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <p className="muted" style={{ margin: "1rem 0 0" }}>
-              No evidence has been restored for your office yet. The first batch arrives when your office completes its first restoration.
+              No evidence has been recovered for your office yet. The first documents arrive once your office completes its first stage.
             </p>
           )}
         </section>
