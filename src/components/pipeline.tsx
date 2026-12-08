@@ -27,10 +27,6 @@ function UploadRing({ pct }: { pct: number }) {
       <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden>
         <circle cx="17" cy="17" r={r} className="track" />
         <circle cx="17" cy="17" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-        <circle cx="17" cy="17" r={r} className="sweep" strokeDasharray={`${c * 0.12} ${c}`} />
-      </svg>
-      <svg className="arrow" viewBox="0 0 24 24" width="14" height="14" aria-hidden>
-        <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );
