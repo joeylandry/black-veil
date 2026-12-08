@@ -1,12 +1,14 @@
 import "server-only";
+import { demoMode } from "./demo";
 
+/** Demo mode never sends email, even when a provider key is present. */
 export function emailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY);
+  return Boolean(process.env.RESEND_API_KEY) && !demoMode();
 }
 
-/** Local development without an email provider: links are shown on screen and logged instead of sent. */
+/** Local development without an email provider, or demo mode: links are shown on screen instead of sent. */
 export function devLinksEnabled() {
-  return !emailConfigured() && process.env.NODE_ENV !== "production";
+  return demoMode() || (!emailConfigured() && process.env.NODE_ENV !== "production");
 }
 
 function escapeHtml(s: string) {
@@ -24,7 +26,7 @@ export async function sendAuthEmail(to: string, url: string, purpose: "register"
       ? "Confirm your email address to complete registration for the Fidelity LEAP Investigative Initiative."
       : "Use this link to sign in to the Fidelity LEAP Investigative Initiative.";
   if (!emailConfigured()) {
-    if (process.env.NODE_ENV === "production") throw new Error("RESEND_API_KEY is not configured.");
+    if (process.env.NODE_ENV === "production" && !demoMode()) throw new Error("RESEND_API_KEY is not configured.");
     console.log(`[dev] ${purpose} link for ${to}: ${url}`);
     return;
   }

@@ -41,6 +41,14 @@ and seeds a **local preview**:
 The preview codes, the preview Game Master and the "Preview placeholder activity" exist only in the local
 database. `npm run db:seed` (production seeding) never creates them.
 
+## Demo mode (Vercel deployments of this repository)
+
+On Vercel this repository runs in **demo mode** (`src/lib/demo.ts`): it ignores `DATABASE_URL`, uses a temporary
+in-memory sample database, sends no email, and lists demo logins on the access page — one investigator per office
+plus a Game Master, all with the password `BlackVeil1926`. Data resets whenever Vercel starts a fresh server
+instance. Set `DEMO_MODE=0` in Vercel before using a deployment for anything real (the LEAP repository never
+enables demo mode in production). The same demo logins also work in local preview.
+
 ## Scripts
 
 | Command                   | What it does                                                                 |

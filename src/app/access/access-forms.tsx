@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { IconArrowRight, IconKey, IconMail, IconUser } from "@/components/icons";
-import { registerAction, signInAction, type AccessFormState } from "./actions";
+import { demoSignInAction, registerAction, signInAction, type AccessFormState } from "./actions";
 
 export function RegisterForm() {
   const [state, action, pending] = useActionState<AccessFormState, FormData>(registerAction, {});
@@ -75,4 +75,40 @@ export function SignInPanel({ initiallyOpen }: { initiallyOpen: boolean }) {
 
 export function SwitchToSignIn() {
   return <Link className="link-gold" href="/access?signin=1">Already registered? Sign in</Link>;
+}
+
+export function DemoSignInForm({ accounts, password }: { accounts: { email: string; fullName: string; note: string }[]; password: string }) {
+  const [state, action, pending] = useActionState<AccessFormState, FormData>(demoSignInAction, {});
+  const [email, setEmail] = useState(state.values?.demoEmail ?? accounts[0]?.email ?? "");
+  return (
+    <form action={action} className="demo-login" noValidate>
+      <p className="eyebrow" style={{ letterSpacing: ".22em", margin: 0 }}>Demo logins</p>
+      <p className="faint" style={{ margin: ".3rem 0 .8rem" }}>
+        Password for every demo login: <code>{password}</code>
+      </p>
+      <ul className="demo-accounts">
+        {accounts.map((a) => (
+          <li key={a.email}>
+            <button type="button" className="link-gold" onClick={() => setEmail(a.email)}>{a.email}</button>
+            <span className="faint"> — {a.fullName}, {a.note}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="demo-fields">
+        <div className="input-wrap">
+          <IconMail />
+          <input className="input" name="email" type="email" aria-label="Demo email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+        <div className="input-wrap">
+          <IconKey />
+          <input className="input" name="password" type="password" aria-label="Demo password" placeholder="Password" autoComplete="current-password" required />
+        </div>
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          <span className="grow">{pending ? "Signing in…" : "Sign in"}</span>
+          <IconArrowRight />
+        </button>
+      </div>
+      {state.error && <p className="field-error" role="alert">{state.error}</p>}
+    </form>
+  );
 }

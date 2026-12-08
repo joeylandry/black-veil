@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { DEMO_SESSION_SECRET, demoMode } from "../demo";
 
 const DEV_SECRET = "local-preview-only-secret-do-not-use-in-production";
 
@@ -6,6 +7,7 @@ const DEV_SECRET = "local-preview-only-secret-do-not-use-in-production";
 export function serverSecret(name: "SESSION_SECRET" | "ACCESS_CODE_PEPPER" = "SESSION_SECRET"): string {
   const value = process.env[name] || (name === "ACCESS_CODE_PEPPER" ? process.env.SESSION_SECRET : undefined);
   if (value) return value;
+  if (demoMode()) return DEMO_SESSION_SECRET;
   if (process.env.NODE_ENV === "production") {
     throw new Error(`${name} is not set. See .env.example.`);
   }

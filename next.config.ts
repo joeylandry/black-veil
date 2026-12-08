@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /** PGlite (local preview database) loads its own wasm files at runtime and must not be bundled. */
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
+  /** Migrations are read from disk at runtime (demo mode / local preview); ship them with every function. */
+  outputFileTracingIncludes: { "/**": ["./db/migrations/**"] },
   experimental: {
     serverActions: { bodySizeLimit: "9mb" }, // evidence uploads (8 MB cap enforced in the database and action)
   },

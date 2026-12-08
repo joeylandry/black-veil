@@ -17,6 +17,7 @@ import {
 import { DEFAULT_CANON } from "@/content/canon";
 import { BATCH_01 } from "@/content/batch-01/documents";
 import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
+import { DEMO_ACCOUNTS, demoMode } from "@/lib/demo";
 
 export const REGIONS = [
   { id: "merrimack", name: "Merrimack", label: "Merrimack, NH", sortOrder: 1 },
@@ -118,7 +119,7 @@ export const PREVIEW_CODES: Record<string, string> = {
   raleigh: "RALEIGH-PREVIEW",
   ireland: "IRELAND-PREVIEW",
 };
-export const PREVIEW_GM_EMAIL = "gm@blackveil.local";
+export const PREVIEW_GM_EMAIL = DEMO_ACCOUNTS.find((a) => a.gameMaster)!.email;
 
 /**
  * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
@@ -126,7 +127,7 @@ export const PREVIEW_GM_EMAIL = "gm@blackveil.local";
  * activity, and Batch 01 released to Merrimack. Refuses to run against a configured DATABASE_URL.
  */
 export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
-  if (process.env.DATABASE_URL && process.env.ALLOW_PREVIEW_SEED !== "1") {
+  if (process.env.DATABASE_URL && !demoMode() && process.env.ALLOW_PREVIEW_SEED !== "1") {
     throw new Error("Refusing to load local preview data into DATABASE_URL. It is for the embedded local database only.");
   }
 
@@ -138,13 +139,8 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
       .onConflictDoNothing();
   }
 
-  const [gm] = await db
-    .insert(profiles)
-    .values({ email: PREVIEW_GM_EMAIL, fullName: "Preview Game Master", status: "active", verifiedAt: new Date() })
-    .onConflictDoNothing()
-    .returning();
-  const gmId = gm?.id ?? (await db.select().from(profiles).where(eq(profiles.email, PREVIEW_GM_EMAIL)))[0].id;
-  await db.insert(userRoles).values({ profileId: gmId, role: "game_master" }).onConflictDoNothing();
+  await ensureDemoAccounts(db);
+  const gmId = (await db.select().from(profiles).where(eq(profiles.email, PREVIEW_GM_EMAIL)))[0].id;
 
   const [stageOne] = await db.select().from(programStages).where(eq(programStages.position, 1));
   await db.update(programStages).set({ status: "active" }).where(eq(programStages.id, stageOne.id));
@@ -179,9 +175,28 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
         "  Regional access codes:",
         ...Object.entries(PREVIEW_CODES).map(([r, c]) => `    ${r.padEnd(10)} ${c}`),
         `  Game Master sign-in email: ${PREVIEW_GM_EMAIL}`,
+        "  Demo logins (email + password) are listed on the access page.",
         "  Sign-in links are shown on screen in local development (no email provider configured).",
         "",
       ].join("\n"),
     );
+  }
+}
+
+/**
+ * LOCAL PREVIEW / DEMO ONLY. Creates the fixed demo accounts (see src/lib/demo.ts) if they are missing:
+ * one active investigator per office and a Game Master. Fixed ids keep demo sessions valid on every
+ * server instance. Idempotent.
+ */
+export async function ensureDemoAccounts(db: AppDb) {
+  for (const account of DEMO_ACCOUNTS) {
+    await db
+      .insert(profiles)
+      .values({ id: account.id, email: account.email, fullName: account.fullName, regionId: account.regionId, status: "active", verifiedAt: new Date() })
+      .onConflictDoNothing();
+    if (account.gameMaster) {
+      const [row] = await db.select({ id: profiles.id }).from(profiles).where(sql`lower(${profiles.email}) = ${account.email}`);
+      if (row) await db.insert(userRoles).values({ profileId: row.id, role: "game_master" }).onConflictDoNothing();
+    }
   }
 }
