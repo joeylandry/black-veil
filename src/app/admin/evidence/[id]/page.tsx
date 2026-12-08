@@ -38,7 +38,7 @@ export default async function AdminEvidenceDetail({ params, searchParams }: Page
         <section className="panel panel-pad">
           <EvidenceForm
             batches={data.batches}
-            values={{ id: item.id, code: item.code, title: item.title, docType: item.docType, batchId: item.batchId, renderer: item.renderer, classification: item.classification, provenance: item.provenance, preparedDate: item.preparedDate, sortOrder: item.sortOrder, isReady: item.isReady, content: item.content }}
+            values={{ id: item.id, code: item.code, title: item.title, docType: item.docType, batchId: item.batchId, renderer: item.renderer, classification: item.classification, preparedDate: item.preparedDate, sortOrder: item.sortOrder, isReady: item.isReady, content: item.content }}
           />
         </section>
         <div className="stack">

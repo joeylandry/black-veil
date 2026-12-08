@@ -18,7 +18,7 @@ export default async function NewEvidencePage({ searchParams }: PageProps<"/admi
       </AdminHeader>
       <Flash params={params} />
       <section className="panel panel-pad">
-        <EvidenceForm batches={batches} values={{ code: "", title: "", docType: "", batchId: batch?.id ?? "", renderer: "asset", classification: null, provenance: null, preparedDate: null, sortOrder: 0, isReady: false }} />
+        <EvidenceForm batches={batches} values={{ code: "", title: "", docType: "", batchId: batch?.id ?? "", renderer: "asset", classification: null, preparedDate: null, sortOrder: 0, isReady: false }} />
       </section>
     </div>
   );

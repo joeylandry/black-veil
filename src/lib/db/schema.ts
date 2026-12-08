@@ -189,7 +189,6 @@ export const evidenceItems = pgTable("evidence_items", {
   content: jsonb("content").$type<Record<string, unknown>>().notNull().default({}),
   preparedDate: date("prepared_date"),
   classification: text("classification").$type<Classification | null>(),
-  provenance: text("provenance"),
   sortOrder: integer("sort_order").notNull().default(0),
   isReady: boolean("is_ready").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
