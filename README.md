@@ -99,7 +99,7 @@ sign-in are rate-limited per client and per email.
 
 **Data isolation.** Every participant request runs inside a transaction as the `bv_participant` database
 role with the user id set, so Postgres row-level security — not application code — decides what is visible:
-only evidence released to the participant's office, only their own case folders, notes and clones.
+only evidence released to the participant's office, only their own case folders, notes and timeline.
 Game-Master-only columns (internal stage labels, batch titles) are not granted to that role at all. Game
 Master requests run as `bv_game_master`, which has **no** privileges on private workspace tables.
 

@@ -45,8 +45,8 @@ export async function nestFolderAction(folderId: string, parentId: string | null
   return run((tx, owner) => ws.setFolderParent(tx, owner, id.parse(folderId), parentId ? id.parse(parentId) : null));
 }
 
-export async function addEvidenceAction(folderId: string, evidenceId: string, cloneId?: string | null) {
-  return run((tx, owner) => ws.addEvidenceToFolder(tx, owner, id.parse(folderId), id.parse(evidenceId), cloneId ? id.parse(cloneId) : null));
+export async function addEvidenceAction(folderId: string, evidenceId: string) {
+  return run((tx, owner) => ws.addEvidenceToFolder(tx, owner, id.parse(folderId), id.parse(evidenceId)));
 }
 /** Add to Case File from the document viewer: into an existing folder, or a new one created on the spot. */
 /** Saves a document to a folder, or to a new folder (optionally inside `parentId`) created on the spot. */
@@ -71,13 +71,6 @@ export async function reorderFolderItemsAction(folderId: string, orderedIds: str
   return run((tx, owner) => ws.reorderFolderItems(tx, owner, id.parse(folderId), z.array(id).max(500).parse(orderedIds)));
 }
 
-export async function createCloneAction(evidenceId: string) {
-  return run((tx, owner) => ws.createClone(tx, owner, id.parse(evidenceId)));
-}
-export async function deleteCloneAction(cloneId: string) {
-  return run((tx, owner) => ws.deleteClone(tx, owner, id.parse(cloneId)));
-}
-
 const noteTitle = z.string().trim().min(1, "Give the note a title.").max(160);
 export async function createNoteAction(folderId: string) {
   return run((tx, owner) => ws.createNote(tx, owner, id.parse(folderId)));
@@ -93,4 +86,31 @@ export async function updateNoteAction(noteId: string, patch: { title: string; b
 }
 export async function deleteNoteAction(noteId: string) {
   return run((tx, owner) => ws.deleteNote(tx, owner, id.parse(noteId)));
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.").refine((d) => !Number.isNaN(Date.parse(d)), "Choose a valid date.");
+const timelineInput = z
+  .object({
+    datePrecision: z.enum(["day", "month", "year", "none"]),
+    date: isoDate.nullable(),
+    timeOfDay: z.enum(["morning", "afternoon", "evening", "night"]).nullable(),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a valid time.").nullable(),
+    title: z.string().trim().min(1, "Give the event a title.").max(160),
+    details: z.string().trim().max(5000),
+    evidenceIds: z.array(id).max(50),
+  })
+  .refine((v) => v.datePrecision === "none" || v.date !== null, { message: "Choose when it happened, or pick Unknown." });
+type TimelineFields = z.input<typeof timelineInput>;
+
+export async function createTimelineEventAction(input: TimelineFields) {
+  return run((tx, owner) => ws.createTimelineEvent(tx, owner, timelineInput.parse(input)));
+}
+export async function updateTimelineEventAction(eventId: string, input: TimelineFields) {
+  return run((tx, owner) => ws.updateTimelineEvent(tx, owner, id.parse(eventId), timelineInput.parse(input)));
+}
+export async function attachTimelineEvidenceAction(eventId: string, evidenceId: string) {
+  return run((tx, owner) => ws.attachTimelineEvidence(tx, owner, id.parse(eventId), id.parse(evidenceId)));
+}
+export async function deleteTimelineEventAction(eventId: string) {
+  return run((tx, owner) => ws.deleteTimelineEvent(tx, owner, id.parse(eventId)));
 }

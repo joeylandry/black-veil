@@ -24,7 +24,8 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
+  // The folder "Open" goes to: the one being browsed, else the one most recently saved to.
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [pending, start] = useTransition();
   // Shown straight away; the server copy catches up when the page refreshes.
   const [addedTo, setAddedTo] = useState<string[]>([]);
@@ -41,7 +42,7 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
     : [];
   const trail: Folder[] = [];
   for (let f = current; f; f = f.parentId ? byId.get(f.parentId) ?? null : null) trail.unshift(f);
-  const countOf = (f: Folder) => folders.filter((c) => c.parentId === f.id).length + f.items.length + (addedTo.includes(f.id) && !f.items.some((i) => i.evidenceId === evidenceId) ? 1 : 0);
+  const openTarget = current ?? (lastSaved ? byId.get(lastSaved) ?? null : null);
 
   const close = (refocus = true) => {
     setOpen(false);
@@ -51,7 +52,6 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
     setAt(folderId);
     setCreating(false);
     setError(null);
-    setFlash(null);
   };
 
   useEffect(() => {
@@ -77,21 +77,18 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
   const save = (target: { folderId: string } | { newFolderName: string; parentId: string | null }) => {
     if (pending) return;
     setError(null);
-    setFlash(null);
     start(async () => {
       const res = await addToCaseFileAction(evidenceId, target);
       if (!res.ok || !res.data) return setError(res.ok ? "Something went wrong. Please try again." : res.error);
-      const { folderId, result } = res.data;
-      let name = byId.get(folderId)?.name ?? "folder";
+      const { folderId } = res.data;
       if ("newFolderName" in target) {
-        name = target.newFolderName.trim();
-        setCreated((c) => [...c, { id: folderId, name, parentId: target.parentId, items: [] }]);
+        setCreated((c) => [...c, { id: folderId, name: target.newFolderName.trim(), parentId: target.parentId, items: [] }]);
         setCreating(false);
         setNewName("");
         setAt(folderId);
       }
       setAddedTo((a) => (a.includes(folderId) ? a : [...a, folderId]));
-      setFlash(result === "exists" ? `Already in “${name}”.` : `Saved to “${name}”.`);
+      setLastSaved(folderId);
       router.refresh();
     });
   };
@@ -111,53 +108,38 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
       {open && (
         <div ref={panelRef} id={panelId} className="atcf-pop" role="dialog" aria-label="Add to Case File" tabIndex={-1}>
           <div className="atcf-head">
-            <div>
+            {current ? (
+              <div className="atcf-here-head">
+                <button type="button" className="atcf-back" aria-label={`Back to ${trail.length > 1 ? trail[trail.length - 2].name : "all folders"}`} onClick={() => go(current.parentId)}>
+                  <IconChevronLeft size={16} />
+                </button>
+                <p className="atcf-title">{current.name}</p>
+                {holds(current) ? (
+                  <span className="atcf-chip is-saved"><IconCheck size={13} /> Saved</span>
+                ) : (
+                  <button type="button" className="atcf-chip" disabled={pending} onClick={() => save({ folderId: current.id })} aria-label={`Save to ${current.name}`}>
+                    <IconPlus size={13} /> Save
+                  </button>
+                )}
+              </div>
+            ) : (
               <p className="atcf-title">Add to Case File</p>
-              <p className="atcf-doc">{code} · {title}</p>
-            </div>
+            )}
             <button type="button" className="icon-btn atcf-x" aria-label="Close" onClick={() => close()}><IconX size={16} /></button>
           </div>
 
-          <nav className="atcf-crumbs" aria-label="Folder path">
-            {current && (
-              <button type="button" className="atcf-back" aria-label="Back" onClick={() => go(current.parentId)}><IconChevronLeft size={16} /></button>
-            )}
-            <ol>
-              <li><button type="button" onClick={() => go(null)} aria-current={!current ? "location" : undefined}>Case File</button></li>
-              {trail.map((f) => (
-                <li key={f.id}>
-                  <IconChevronRight size={13} aria-hidden />
-                  <button type="button" onClick={() => go(f.id)} aria-current={f.id === current?.id ? "location" : undefined}>{f.name}</button>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          {current && (
-            <div className="atcf-here">
-              {holds(current) ? (
-                <span className="atcf-saved"><IconCheck size={15} /> This document is in “{current.name}”</span>
-              ) : (
-                <button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => save({ folderId: current.id })}>
-                  {pending ? "Saving…" : <><IconPlus size={15} /> Save to “{current.name}”</>}
-                </button>
-              )}
-            </div>
-          )}
-          {flash && <p className="atcf-flash" role="status"><IconCheck size={14} /> {flash}</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
 
           <ul className="atcf-browse">
             {children.map((f) => (
               <li key={f.id} className="atcf-row">
-                <button type="button" className="atcf-open" onClick={() => go(f.id)}>
+                <button type="button" className="atcf-open" onClick={() => go(f.id)} aria-label={`Open ${f.name}`}>
                   <IconFolder size={17} />
                   <span className="atcf-name">{f.name}</span>
-                  <span className="atcf-count">{countOf(f)}</span>
                   <IconChevronRight size={15} />
                 </button>
                 {holds(f) ? (
-                  <span className="atcf-chip is-saved" title={`This document is in “${f.name}”`}><IconCheck size={13} /> Saved</span>
+                  <span className="atcf-chip is-saved"><IconCheck size={13} /> Saved</span>
                 ) : (
                   <button type="button" className="atcf-chip" disabled={pending} onClick={() => save({ folderId: f.id })} aria-label={`Save to ${f.name}`}>
                     <IconPlus size={13} /> Save
@@ -183,7 +165,7 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
               </li>
             ))}
             {children.length === 0 && items.length === 0 && (
-              <li className="atcf-empty">{current ? "This folder is empty." : "No folders yet. Create one to start your case file."}</li>
+              <li className="atcf-empty">{current ? "This folder is empty." : "No folders yet."}</li>
             )}
           </ul>
 
@@ -195,29 +177,23 @@ export function AddToCaseFile({ evidenceId, code, title, folders: serverFolders 
                 if (newName.trim()) save({ newFolderName: newName, parentId: current?.id ?? null });
               }}
             >
-              <input
-                className="input"
-                aria-label="New folder name"
-                placeholder={current ? `New folder in ${current.name}` : "Name your folder, e.g. Timeline"}
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                maxLength={80}
-                autoFocus
-              />
+              <input className="input" aria-label="New folder name" placeholder="Folder name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} autoFocus />
               <button type="submit" className="btn btn-primary btn-sm" disabled={pending || !newName.trim()}>{pending ? "Saving…" : "Create & save"}</button>
-              <button type="button" className="icon-btn" aria-label="Cancel new folder" onClick={() => setCreating(false)}><IconX size={15} /></button>
+              <button type="button" className="icon-btn icon-btn-sm" aria-label="Cancel new folder" onClick={() => setCreating(false)}><IconX size={15} /></button>
             </form>
           ) : (
-            <button type="button" className="atcf-newbtn" onClick={() => { setCreating(true); setFlash(null); }}>
-              <IconPlus size={16} /> New folder{current ? ` in “${current.name}”` : ""}
+            <button type="button" className="atcf-newbtn" onClick={() => setCreating(true)}>
+              <IconPlus size={16} /> New folder
             </button>
           )}
 
           <div className="atcf-foot">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => close()}>Done</button>
-            <Link className="btn btn-sm" href={current ? `/investigation?folder=${current.id}` : "/investigation"} onClick={() => close(false)}>
-              <IconFolder size={16} /> Open folder
-            </Link>
+            {openTarget && (
+              <Link className="btn btn-sm" href={`/investigation?folder=${openTarget.id}`} onClick={() => close(false)}>
+                <IconFolder size={16} /> Open “{openTarget.name}”
+              </Link>
+            )}
           </div>
         </div>
       )}

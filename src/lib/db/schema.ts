@@ -14,6 +14,7 @@ import {
   pgView,
   primaryKey,
   text,
+  time,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -266,6 +267,30 @@ export const caseNoteEvidence = pgTable(
     ownerId: uuid("owner_id").notNull(),
   },
   (t) => [primaryKey({ columns: [t.noteId, t.folderItemId] })],
+);
+
+export const caseTimelineEvents = pgTable("case_timeline_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  datePrecision: text("date_precision").$type<"day" | "month" | "year" | "none">().notNull().default("none"),
+  eventDate: date("event_date", { mode: "string" }),
+  timeOfDay: text("time_of_day").$type<"morning" | "afternoon" | "evening" | "night">(),
+  eventTime: time("event_time"),
+  title: text("title").notNull(),
+  details: text("details").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const caseTimelineEvidence = pgTable(
+  "case_timeline_evidence",
+  {
+    eventId: uuid("event_id").notNull(),
+    evidenceId: uuid("evidence_id").notNull(),
+    ownerId: uuid("owner_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.evidenceId] })],
 );
 
 export const scoreConfigurations = pgTable("score_configurations", {

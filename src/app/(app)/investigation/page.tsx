@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { DocThumb } from "@/components/documents/doc-thumb";
+import { EVENT } from "@/content/batch-01/documents";
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
 import { getCanon, listReleasedEvidence } from "@/server/evidence";
-import { listFolderItems, listFolders, listNotes, listUnplacedClones } from "@/server/investigation";
+import { listFolderItems, listFolders, listNotes, listTimeline } from "@/server/investigation";
 import { asParticipant } from "@/server/participant";
+import { Timeline } from "./timeline";
 import { Workspace } from "./workspace";
 
 export const metadata: Metadata = { title: "My Investigation" };
+
+/** The night of the masquerade (from the Batch 01 content) as YYYY-MM-DD: the default day for new timeline events. */
+function eventDateIso() {
+  const d = new Date(`${EVENT.eventDate} 12:00 UTC`);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
 
 export default async function InvestigationPage({ searchParams }: PageProps<"/investigation">) {
   const user = await requireParticipant();
@@ -26,7 +34,7 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
       items: selected ? await listFolderItems(tx, user.id, selected.id) : [],
       notes: selected ? await listNotes(tx, user.id, selected.id) : [],
       evidence: await listReleasedEvidence(tx, { sort: "released" }),
-      clones: await listUnplacedClones(tx, user.id),
+      timeline: await listTimeline(tx, user.id),
     };
   });
 
@@ -53,10 +61,15 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
         items={data.items.map((i) => ({ id: i.id, evidenceId: i.evidenceId, code: i.code, title: i.title, docType: i.docType, batchNumber: i.batchNumber }))}
         notes={data.notes.map((n) => ({ ...n, updatedAt: n.updatedAt.toISOString() }))}
         evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title, docType: e.docType, batchNumber: e.batchNumber }))}
-        clones={data.clones.map((c) => ({ id: c.id, evidenceId: c.evidenceId, code: c.code, title: c.title }))}
         thumbs={large}
         smallThumbs={small}
         initialTab={params.tab === "notes" ? "notes" : "evidence"}
+        initialNoteId={typeof params.note === "string" && data.notes.some((n) => n.id === params.note) ? params.note : null}
+      />
+      <Timeline
+        events={data.timeline}
+        evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title }))}
+        defaultDate={data.evidence.length ? eventDateIso() : ""}
       />
     </div>
   );

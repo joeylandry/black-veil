@@ -44,7 +44,7 @@ export default async function ParticipantDetail({ params, searchParams }: PagePr
             <dt>Verified</dt><dd>{fmt(p.verifiedAt)}</dd>
             <dt>Last sign-in</dt><dd>{fmt(p.lastSignInAt)}</dd>
           </dl>
-          <p className="faint" style={{ fontSize: ".88rem", marginTop: "1.2rem" }}>Case folders, notes and clones are private to the participant and are not visible here.</p>
+          <p className="faint" style={{ fontSize: ".88rem", marginTop: "1.2rem" }}>Case folders, notes and timelines are private to the participant and are not visible here.</p>
         </section>
         <section className="panel panel-pad stack">
           <h2 className="panel-title">Office assignment</h2>

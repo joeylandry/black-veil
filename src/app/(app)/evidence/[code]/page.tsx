@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCaseFile } from "@/components/add-to-case-file";
 import { DocViewer } from "@/components/doc-viewer";
+import { LinkedNotes } from "@/components/linked-notes";
 import { DocumentRenderer, documentWidth } from "@/components/documents/renderers";
 import { IconArrowLeft, IconChevronLeft, IconChevronRight } from "@/components/icons";
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
 import { getCanon, getReleasedEvidence, listReleasedEvidence } from "@/server/evidence";
-import { listFolderContents, listFolders } from "@/server/investigation";
+import { listFolderContents, listFolders, notesLinkedToEvidence } from "@/server/investigation";
 import { asParticipant } from "@/server/participant";
 
 export const metadata: Metadata = { title: "Document" };
@@ -25,11 +26,12 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
     const all = await listReleasedEvidence(tx, { sort: "released" });
     const folders = await listFolders(tx, user.id);
     const contents = await listFolderContents(tx, user.id);
-    return { doc, order: all.map((d) => d.code), folders, contents };
+    const notes = await notesLinkedToEvidence(tx, user.id, doc.id);
+    return { doc, order: all.map((d) => d.code), folders, contents, notes };
   });
   // Unreleased and nonexistent documents are indistinguishable.
   if (!data) notFound();
-  const { doc, order, folders, contents } = data;
+  const { doc, order, folders, contents, notes } = data;
   // The participant's case file, for the Add to Case File browser: every folder with the documents in it.
   const caseFile = folders.map((f) => ({
     id: f.id,
@@ -69,6 +71,7 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
                   <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronRight /></span>
                 )}
               </nav>
+              <LinkedNotes notes={notes.map((n) => ({ id: n.id, title: n.title, excerpt: n.body.slice(0, 110), folderId: n.folderId, folderName: n.folderName }))} />
               <AddToCaseFile evidenceId={doc.id} code={doc.code} title={doc.title} folders={caseFile} />
             </div>
           </div>

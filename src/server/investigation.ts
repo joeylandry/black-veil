@@ -4,16 +4,18 @@
  * evidence are rejected unless that evidence is released to the owner's office. Folder items are references
  * to the immutable archive record; nothing here copies or alters evidence.
  */
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor } from "@/lib/db/driver";
+import { compareWhen, normalizeWhen, type When } from "@/lib/timeline-when";
 import {
   caseFolderItems,
   caseFolders,
   caseNoteEvidence,
   caseNotes,
+  caseTimelineEvents,
+  caseTimelineEvidence,
   evidenceBatches,
   evidenceItems,
-  participantEvidenceClones,
 } from "@/lib/db/schema";
 
 export type FolderRow = { id: string; name: string; parentId: string | null; sortOrder: number; itemCount: number; noteCount: number };
@@ -42,6 +44,25 @@ export async function listFolderContents(tx: Executor, ownerId: string) {
     .innerJoin(evidenceItems, eq(evidenceItems.id, caseFolderItems.evidenceId))
     .where(eq(caseFolderItems.ownerId, ownerId))
     .orderBy(asc(caseFolderItems.sortOrder), asc(caseFolderItems.addedAt));
+}
+
+/** The owner's notes linked to a document, in any folder (newest first), for the document viewer. */
+export async function notesLinkedToEvidence(tx: Executor, ownerId: string, evidenceId: string) {
+  return tx
+    .selectDistinct({
+      id: caseNotes.id,
+      title: caseNotes.title,
+      body: caseNotes.body,
+      updatedAt: caseNotes.updatedAt,
+      folderId: caseFolders.id,
+      folderName: caseFolders.name,
+    })
+    .from(caseNoteEvidence)
+    .innerJoin(caseFolderItems, eq(caseFolderItems.id, caseNoteEvidence.folderItemId))
+    .innerJoin(caseNotes, eq(caseNotes.id, caseNoteEvidence.noteId))
+    .innerJoin(caseFolders, eq(caseFolders.id, caseNotes.folderId))
+    .where(and(eq(caseNoteEvidence.ownerId, ownerId), eq(caseFolderItems.evidenceId, evidenceId)))
+    .orderBy(desc(caseNotes.updatedAt));
 }
 
 /** True if the folder exists and belongs to the owner. */
@@ -143,38 +164,20 @@ export async function listFolderItems(tx: Executor, ownerId: string, folderId: s
 }
 
 /**
- * Saves a reference to an archive document in a folder. Returns "exists" if the folder already holds it
- * (one reference per document per folder, enforced by a unique constraint). When placing a clone, the clone
- * is marked placed and leaves My Clones.
+ * Saves a reference to an archive document in a folder. A document can be in any number of folders, once per
+ * folder (enforced by a unique constraint); returns "exists" if this folder already holds it.
  */
-export async function addEvidenceToFolder(
-  tx: Executor,
-  ownerId: string,
-  folderId: string,
-  evidenceId: string,
-  cloneId?: string | null,
-): Promise<"added" | "exists"> {
+export async function addEvidenceToFolder(tx: Executor, ownerId: string, folderId: string, evidenceId: string): Promise<"added" | "exists"> {
   const [{ next }] = await tx
     .select({ next: sql<number>`coalesce(max(${caseFolderItems.sortOrder}), 0) + 1` })
     .from(caseFolderItems)
     .where(eq(caseFolderItems.folderId, folderId));
-  let clone: { id: string; evidenceId: string } | undefined;
-  if (cloneId) {
-    [clone] = await tx
-      .select({ id: participantEvidenceClones.id, evidenceId: participantEvidenceClones.evidenceId })
-      .from(participantEvidenceClones)
-      .where(and(eq(participantEvidenceClones.id, cloneId), eq(participantEvidenceClones.ownerId, ownerId), isNull(participantEvidenceClones.placedAt)));
-    if (!clone || clone.evidenceId !== evidenceId) throw new Error("That clone is not available.");
-  }
   const inserted = await tx
     .insert(caseFolderItems)
-    .values({ ownerId, folderId, evidenceId, cloneId: clone?.id ?? null, sortOrder: Number(next) })
+    .values({ ownerId, folderId, evidenceId, sortOrder: Number(next) })
     .onConflictDoNothing()
     .returning({ id: caseFolderItems.id });
   if (!inserted.length) return "exists";
-  if (clone) {
-    await tx.update(participantEvidenceClones).set({ placedAt: new Date() }).where(eq(participantEvidenceClones.id, clone.id));
-  }
   await tx.update(caseFolders).set({ updatedAt: new Date() }).where(eq(caseFolders.id, folderId));
   return "added";
 }
@@ -191,33 +194,6 @@ export async function reorderFolderItems(tx: Executor, ownerId: string, folderId
       .set({ sortOrder: i + 1 })
       .where(and(eq(caseFolderItems.id, id), eq(caseFolderItems.folderId, folderId), eq(caseFolderItems.ownerId, ownerId)));
   }
-}
-
-/* ───────────────────────────── Clones ───────────────────────────── */
-
-/** A clone is a participant-owned, reusable reference to an archive document, waiting to be placed. */
-export async function createClone(tx: Executor, ownerId: string, evidenceId: string) {
-  const [row] = await tx.insert(participantEvidenceClones).values({ ownerId, evidenceId }).returning({ id: participantEvidenceClones.id });
-  return row.id;
-}
-
-export async function deleteClone(tx: Executor, ownerId: string, cloneId: string) {
-  await tx.delete(participantEvidenceClones).where(and(eq(participantEvidenceClones.id, cloneId), eq(participantEvidenceClones.ownerId, ownerId)));
-}
-
-export async function listUnplacedClones(tx: Executor, ownerId: string) {
-  return tx
-    .select({
-      id: participantEvidenceClones.id,
-      evidenceId: participantEvidenceClones.evidenceId,
-      createdAt: participantEvidenceClones.createdAt,
-      code: evidenceItems.code,
-      title: evidenceItems.title,
-    })
-    .from(participantEvidenceClones)
-    .innerJoin(evidenceItems, eq(evidenceItems.id, participantEvidenceClones.evidenceId))
-    .where(and(eq(participantEvidenceClones.ownerId, ownerId), isNull(participantEvidenceClones.placedAt)))
-    .orderBy(desc(participantEvidenceClones.createdAt));
 }
 
 /* ───────────────────────────── Notes (belong to one folder) ───────────────────────────── */
@@ -274,4 +250,91 @@ export async function updateNote(
 
 export async function deleteNote(tx: Executor, ownerId: string, noteId: string) {
   await tx.delete(caseNotes).where(and(eq(caseNotes.id, noteId), eq(caseNotes.ownerId, ownerId)));
+}
+
+/* ───────────────────────────── My Timeline ───────────────────────────── */
+
+export type TimelineEvent = When & { id: string; title: string; details: string; evidence: { id: string; code: string; title: string }[] };
+export type TimelineInput = When & { title: string; details: string; evidenceIds: string[] };
+
+/** The owner's timeline in date order (undated events last), each event with the released documents attached. */
+export async function listTimeline(tx: Executor, ownerId: string): Promise<TimelineEvent[]> {
+  const rows = await tx.select().from(caseTimelineEvents).where(eq(caseTimelineEvents.ownerId, ownerId));
+  const events = rows
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      details: e.details,
+      sortOrder: e.sortOrder,
+      datePrecision: e.datePrecision,
+      date: e.eventDate,
+      timeOfDay: e.timeOfDay,
+      time: e.eventTime ? e.eventTime.slice(0, 5) : null,
+    }))
+    .sort(compareWhen);
+  const links = events.length
+    ? await tx
+        .select({ eventId: caseTimelineEvidence.eventId, id: evidenceItems.id, code: evidenceItems.code, title: evidenceItems.title })
+        .from(caseTimelineEvidence)
+        // Inner join: evidence hidden by RLS drops out of view.
+        .innerJoin(evidenceItems, eq(evidenceItems.id, caseTimelineEvidence.evidenceId))
+        .where(inArray(caseTimelineEvidence.eventId, events.map((e) => e.id)))
+        .orderBy(asc(evidenceItems.code))
+    : [];
+  return events.map((e) => ({
+    id: e.id,
+    title: e.title,
+    details: e.details,
+    datePrecision: e.datePrecision,
+    date: e.date,
+    timeOfDay: e.timeOfDay,
+    time: e.time,
+    evidence: links.filter((l) => l.eventId === e.id).map(({ id, code, title }) => ({ id, code, title })),
+  }));
+}
+
+function whenColumns(input: When) {
+  const w = normalizeWhen(input);
+  return { datePrecision: w.datePrecision, eventDate: w.date, timeOfDay: w.timeOfDay, eventTime: w.time };
+}
+
+async function setTimelineEvidence(tx: Executor, ownerId: string, eventId: string, evidenceIds: string[]) {
+  await tx.delete(caseTimelineEvidence).where(and(eq(caseTimelineEvidence.eventId, eventId), eq(caseTimelineEvidence.ownerId, ownerId)));
+  const unique = [...new Set(evidenceIds)];
+  if (unique.length) await tx.insert(caseTimelineEvidence).values(unique.map((evidenceId) => ({ eventId, evidenceId, ownerId })));
+}
+
+export async function createTimelineEvent(tx: Executor, ownerId: string, input: TimelineInput) {
+  const [{ next }] = await tx
+    .select({ next: sql<number>`coalesce(max(${caseTimelineEvents.sortOrder}), 0) + 1` })
+    .from(caseTimelineEvents)
+    .where(eq(caseTimelineEvents.ownerId, ownerId));
+  const [row] = await tx
+    .insert(caseTimelineEvents)
+    .values({ ownerId, ...whenColumns(input), title: input.title, details: input.details, sortOrder: Number(next) })
+    .returning({ id: caseTimelineEvents.id });
+  await setTimelineEvidence(tx, ownerId, row.id, input.evidenceIds);
+  return row.id;
+}
+
+export async function updateTimelineEvent(tx: Executor, ownerId: string, eventId: string, input: TimelineInput) {
+  const [row] = await tx
+    .update(caseTimelineEvents)
+    .set({ ...whenColumns(input), title: input.title, details: input.details, updatedAt: new Date() })
+    .where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)))
+    .returning({ id: caseTimelineEvents.id });
+  if (!row) throw new Error("That event no longer exists.");
+  await setTimelineEvidence(tx, ownerId, eventId, input.evidenceIds);
+}
+
+/** Attaches one document to an event (no-op if already attached). */
+export async function attachTimelineEvidence(tx: Executor, ownerId: string, eventId: string, evidenceId: string) {
+  const [event] = await tx.select({ id: caseTimelineEvents.id }).from(caseTimelineEvents).where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)));
+  if (!event) throw new Error("That event no longer exists.");
+  const inserted = await tx.insert(caseTimelineEvidence).values({ eventId, evidenceId, ownerId }).onConflictDoNothing().returning({ eventId: caseTimelineEvidence.eventId });
+  return inserted.length ? "added" : "exists";
+}
+
+export async function deleteTimelineEvent(tx: Executor, ownerId: string, eventId: string) {
+  await tx.delete(caseTimelineEvents).where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)));
 }

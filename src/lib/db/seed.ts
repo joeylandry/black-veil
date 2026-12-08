@@ -3,6 +3,8 @@ import type { AppDb } from "./driver";
 import {
   caseFolderItems,
   caseFolders,
+  caseNoteEvidence,
+  caseNotes,
   adminAuditLog,
   evidenceBatches,
   evidenceItems,
@@ -209,10 +211,19 @@ export async function ensureDemoAccounts(db: AppDb) {
  * something in them. Folder names are generic organising labels; the items are released Batch 01 documents.
  * Skips any account that already has folders. Idempotent.
  */
-const DEMO_CASE_FILES: Record<string, { name: string; codes: string[]; children?: { name: string; codes: string[] }[] }[]> = {
+type DemoFolder = { name: string; codes: string[]; note?: { title: string; body: string; links: string[] }; children?: DemoFolder[] };
+const DEMO_CASE_FILES: Record<string, DemoFolder[]> = {
   // Merrimack's demo investigator (Batch 01 is released there in the preview seed).
   merrimack: [
-    { name: "Timeline", codes: ["BV-001", "BV-002"] },
+    {
+      name: "Timeline",
+      codes: ["BV-001", "BV-002"],
+      note: {
+        title: "Sample note",
+        body: "A sample note linked to the first document in this folder. Notes are private; write your own observations here.",
+        links: ["BV-001"],
+      },
+    },
     { name: "People", codes: ["BV-004"], children: [{ name: "Staff", codes: ["BV-006"] }, { name: "Guests", codes: ["BV-004"] }] },
     { name: "The Venue", codes: ["BV-005", "BV-003"] },
     { name: "Open Questions", codes: [] },
@@ -232,18 +243,23 @@ export async function seedDemoCaseFiles(db: AppDb) {
     const existing = await db.select({ id: caseFolders.id }).from(caseFolders).where(eq(caseFolders.ownerId, ownerId));
     if (existing.length) continue;
     let order = 0;
-    const make = async (name: string, codes: string[], parentId: string | null) => {
-      const [folder] = await db.insert(caseFolders).values({ ownerId, name, parentId, sortOrder: ++order }).returning({ id: caseFolders.id });
+    const make = async (f: DemoFolder, parentId: string | null) => {
+      const [folder] = await db.insert(caseFolders).values({ ownerId, name: f.name, parentId, sortOrder: ++order }).returning({ id: caseFolders.id });
+      const itemIds = new Map<string, string>();
       let i = 0;
-      for (const code of codes) {
+      for (const code of f.codes) {
         const evidenceId = evidence.get(code);
-        if (evidenceId) await db.insert(caseFolderItems).values({ ownerId, folderId: folder.id, evidenceId, sortOrder: ++i }).onConflictDoNothing();
+        if (!evidenceId) continue;
+        const [item] = await db.insert(caseFolderItems).values({ ownerId, folderId: folder.id, evidenceId, sortOrder: ++i }).onConflictDoNothing().returning({ id: caseFolderItems.id });
+        if (item) itemIds.set(code, item.id);
       }
-      return folder.id;
+      if (f.note) {
+        const [note] = await db.insert(caseNotes).values({ ownerId, folderId: folder.id, title: f.note.title, body: f.note.body }).returning({ id: caseNotes.id });
+        const links = f.note.links.map((c) => itemIds.get(c)).filter((x): x is string => Boolean(x));
+        if (links.length) await db.insert(caseNoteEvidence).values(links.map((folderItemId) => ({ noteId: note.id, folderItemId, ownerId })));
+      }
+      for (const child of f.children ?? []) await make(child, folder.id);
     };
-    for (const f of folders) {
-      const parent = await make(f.name, f.codes, null);
-      for (const c of f.children ?? []) await make(c.name, c.codes, parent);
-    }
+    for (const f of folders) await make(f, null);
   }
 }

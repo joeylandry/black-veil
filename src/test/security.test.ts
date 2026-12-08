@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { and, eq, sql } from "drizzle-orm";
 import { withGameMaster, withParticipant } from "@/lib/db/context";
-import { caseFolders, evidenceBatches, profiles, regionalEvidenceReleases } from "@/lib/db/schema";
+import { caseFolders, caseTimelineEvents, evidenceBatches, profiles, regionalEvidenceReleases } from "@/lib/db/schema";
 import { getReleasedEvidence, listReleasedEvidence } from "@/server/evidence";
-import { addEvidenceToFolder, createFolder, listFolders } from "@/server/investigation";
+import { addEvidenceToFolder, attachTimelineEvidence, createFolder, createTimelineEvent, listFolders, listTimeline } from "@/server/investigation";
 import { gameMaster, participant, rejectsWith, testDb } from "./helpers";
 
 describe("row level security", () => {
@@ -59,6 +59,24 @@ describe("row level security", () => {
     const bobFolder = await withParticipant(driver.db, bob.id, (tx) => createFolder(tx, bob.id, "Mine"));
     const [doc] = await withParticipant(driver.db, alice.id, (tx) => listReleasedEvidence(tx));
     await rejectsWith(withParticipant(driver.db, bob.id, (tx) => addEvidenceToFolder(tx, bob.id, bobFolder, doc.id)), /./);
+  });
+
+  it("keeps each participant's timeline private and limited to their released evidence", async () => {
+    const [doc] = await withParticipant(driver.db, alice.id, (tx) => listReleasedEvidence(tx));
+    const eventId = await withParticipant(driver.db, alice.id, (tx) =>
+      createTimelineEvent(tx, alice.id, { datePrecision: "day", date: "1926-10-31", timeOfDay: null, time: "21:40", title: "Alice's event", details: "", evidenceIds: [doc.id] }),
+    );
+    const mine = await withParticipant(driver.db, alice.id, (tx) => listTimeline(tx, alice.id));
+    assert.equal(mine.length, 1);
+    assert.deepEqual(mine[0].evidence.map((e) => e.code), [doc.code]);
+    assert.equal((await withParticipant(driver.db, bob.id, (tx) => listTimeline(tx, alice.id))).length, 0);
+    const changed = await withParticipant(driver.db, bob.id, (tx) => tx.update(caseTimelineEvents).set({ title: "Hijacked" }).where(eq(caseTimelineEvents.id, eventId)).returning());
+    assert.equal(changed.length, 0);
+    // Bob cannot attach to Alice's event, nor attach evidence not released to his office to his own.
+    await rejectsWith(withParticipant(driver.db, bob.id, (tx) => attachTimelineEvidence(tx, bob.id, eventId, doc.id)), /./);
+    const bobEvent = await withParticipant(driver.db, bob.id, (tx) => createTimelineEvent(tx, bob.id, { datePrecision: "none", date: null, timeOfDay: null, time: null, title: "Bob's event", details: "", evidenceIds: [] }));
+    await rejectsWith(withParticipant(driver.db, bob.id, (tx) => attachTimelineEvidence(tx, bob.id, bobEvent, doc.id)), /./);
+    await rejectsWith(withGameMaster(driver.db, gm.id, (tx) => tx.select({ id: caseTimelineEvents.id }).from(caseTimelineEvents)), /permission denied/);
   });
 
   it("gives Game Masters no access to private workspaces", async () => {
