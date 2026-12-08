@@ -94,3 +94,25 @@ export async function updateNoteAction(noteId: string, patch: { title: string; b
 export async function deleteNoteAction(noteId: string) {
   return run((tx, owner) => ws.deleteNote(tx, owner, id.parse(noteId)));
 }
+
+const timelineInput = z.object({
+  whenLabel: z.string().trim().max(80, "Keep the time short (80 characters)."),
+  title: z.string().trim().min(1, "Give the event a title.").max(160),
+  details: z.string().trim().max(5000),
+  evidenceIds: z.array(id).max(50),
+});
+export async function createTimelineEventAction(input: { whenLabel: string; title: string; details: string; evidenceIds: string[] }) {
+  return run((tx, owner) => ws.createTimelineEvent(tx, owner, timelineInput.parse(input)));
+}
+export async function updateTimelineEventAction(eventId: string, input: { whenLabel: string; title: string; details: string; evidenceIds: string[] }) {
+  return run((tx, owner) => ws.updateTimelineEvent(tx, owner, id.parse(eventId), timelineInput.parse(input)));
+}
+export async function attachTimelineEvidenceAction(eventId: string, evidenceId: string) {
+  return run((tx, owner) => ws.attachTimelineEvidence(tx, owner, id.parse(eventId), id.parse(evidenceId)));
+}
+export async function deleteTimelineEventAction(eventId: string) {
+  return run((tx, owner) => ws.deleteTimelineEvent(tx, owner, id.parse(eventId)));
+}
+export async function moveTimelineEventAction(eventId: string, direction: "up" | "down") {
+  return run((tx, owner) => ws.moveTimelineEvent(tx, owner, id.parse(eventId), z.enum(["up", "down"]).parse(direction)));
+}

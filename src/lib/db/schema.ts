@@ -268,6 +268,27 @@ export const caseNoteEvidence = pgTable(
   (t) => [primaryKey({ columns: [t.noteId, t.folderItemId] })],
 );
 
+export const caseTimelineEvents = pgTable("case_timeline_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  whenLabel: text("when_label").notNull().default(""),
+  title: text("title").notNull(),
+  details: text("details").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const caseTimelineEvidence = pgTable(
+  "case_timeline_evidence",
+  {
+    eventId: uuid("event_id").notNull(),
+    evidenceId: uuid("evidence_id").notNull(),
+    ownerId: uuid("owner_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.evidenceId] })],
+);
+
 export const scoreConfigurations = pgTable("score_configurations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),

@@ -5,8 +5,9 @@ import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
 import { getCanon, listReleasedEvidence } from "@/server/evidence";
-import { listFolderItems, listFolders, listNotes, listUnplacedClones } from "@/server/investigation";
+import { listFolderItems, listFolders, listNotes, listTimeline, listUnplacedClones } from "@/server/investigation";
 import { asParticipant } from "@/server/participant";
+import { Timeline } from "./timeline";
 import { Workspace } from "./workspace";
 
 export const metadata: Metadata = { title: "My Investigation" };
@@ -27,6 +28,7 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
       notes: selected ? await listNotes(tx, user.id, selected.id) : [],
       evidence: await listReleasedEvidence(tx, { sort: "released" }),
       clones: await listUnplacedClones(tx, user.id),
+      timeline: await listTimeline(tx, user.id),
     };
   });
 
@@ -50,14 +52,16 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
       <Workspace
         folders={data.folders}
         selectedId={data.selected?.id ?? null}
-        items={data.items.map((i) => ({ id: i.id, evidenceId: i.evidenceId, code: i.code, title: i.title, docType: i.docType, batchNumber: i.batchNumber }))}
+        items={data.items.map((i) => ({ id: i.id, evidenceId: i.evidenceId, code: i.code, title: i.title, docType: i.docType, batchNumber: i.batchNumber, cloneId: i.cloneId }))}
         notes={data.notes.map((n) => ({ ...n, updatedAt: n.updatedAt.toISOString() }))}
         evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title, docType: e.docType, batchNumber: e.batchNumber }))}
         clones={data.clones.map((c) => ({ id: c.id, evidenceId: c.evidenceId, code: c.code, title: c.title }))}
         thumbs={large}
         smallThumbs={small}
         initialTab={params.tab === "notes" ? "notes" : "evidence"}
+        initialNoteId={typeof params.note === "string" && data.notes.some((n) => n.id === params.note) ? params.note : null}
       />
+      <Timeline events={data.timeline} evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title }))} />
     </div>
   );
 }

@@ -25,12 +25,12 @@ import * as act from "./actions";
 import type { ActionResult } from "./actions";
 
 type Folder = { id: string; name: string; parentId: string | null; itemCount: number; noteCount: number };
-type Item = { id: string; evidenceId: string; code: string; title: string; docType: string; batchNumber: number };
+type Item = { id: string; evidenceId: string; code: string; title: string; docType: string; batchNumber: number; cloneId: string | null };
 type Note = { id: string; title: string; body: string; updatedAt: string; linkedItemIds: string[] };
 type Evidence = { id: string; code: string; title: string; docType: string; batchNumber: number };
 type Clone = { id: string; evidenceId: string; code: string; title: string };
 
-const EVIDENCE_MIME = "application/x-bv-evidence";
+export const EVIDENCE_MIME = "application/x-bv-evidence";
 const ITEM_MIME = "application/x-bv-item";
 
 /**
@@ -97,7 +97,7 @@ function Menu({ label, items, icon = <IconDots size={18} />, className = "icon-b
   );
 }
 
-function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel }: { open: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel }: { open: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !ref.current?.open) ref.current?.showModal();
@@ -129,6 +129,7 @@ export function Workspace(props: {
   thumbs: Record<string, ReactNode>;
   smallThumbs: Record<string, ReactNode>;
   initialTab: "evidence" | "notes";
+  initialNoteId?: string | null;
 }) {
   const { folders, selectedId, items, notes, evidence, clones, thumbs, smallThumbs } = props;
   const router = useRouter();
@@ -139,7 +140,7 @@ export function Workspace(props: {
   const [tab, setTab] = useState<"evidence" | "notes">(props.initialTab);
   const [view, setView] = useState<"grid" | "list">("grid");
   // The open note belongs to the folder it was opened in; switching folders closes it.
-  const [openNote, setOpenNote] = useState<{ folderId: string | null; noteId: string | null }>({ folderId: null, noteId: null });
+  const [openNote, setOpenNote] = useState<{ folderId: string | null; noteId: string | null }>({ folderId: selectedId, noteId: props.initialNoteId ?? null });
   const activeNoteId = openNote.folderId === selectedId ? openNote.noteId : null;
   const setActiveNoteId = (noteId: string | null) => setOpenNote({ folderId: selectedId, noteId });
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; run: () => void } | null>(null);
@@ -239,6 +240,11 @@ export function Workspace(props: {
                 onClone={(item) => call(() => act.createCloneAction(item.evidenceId), () => show("Clone created. Find it under My Clones."))}
                 onAddEvidence={() => setPickerOpen(true)}
                 onAddNote={addNote}
+                notesFor={(item) => notes.filter((n) => n.linkedItemIds.includes(item.id))}
+                onOpenNote={(noteId) => {
+                  setTab("notes");
+                  setActiveNoteId(noteId);
+                }}
               />
             ) : (
               <NotesPane
@@ -516,6 +522,8 @@ function EvidencePane({
   onClone,
   onAddEvidence,
   onAddNote,
+  notesFor,
+  onOpenNote,
 }: {
   folder: Folder;
   items: Item[];
@@ -528,6 +536,8 @@ function EvidencePane({
   onClone: (item: Item) => void;
   onAddEvidence: () => void;
   onAddNote: () => void;
+  notesFor: (item: Item) => Note[];
+  onOpenNote: (noteId: string) => void;
 }) {
   const router = useRouter();
   const [over, setOver] = useState(false);
@@ -565,7 +575,9 @@ function EvidencePane({
     onReorder(ids);
   };
 
-  const card = (item: Item) => (
+  const card = (item: Item) => {
+    const linked = notesFor(item);
+    return (
     <li
       key={item.id}
       className={`ws-card ${dragItem === item.id ? "is-dragging" : ""}`}
@@ -589,10 +601,28 @@ function EvidencePane({
       <Link href={`/evidence/${item.code}`} className="ws-card-link">
         {view === "grid" ? thumbs[item.evidenceId] : smallThumbs[item.evidenceId]}
         <span className="meta">
-          <span className="t"><IconDoc size={16} /> {item.title}</span>
+          <span className="t">
+            <IconDoc size={16} />
+            <span>
+              {item.title}
+              {item.cloneId && <span className="tag-clone">Clone</span>}
+            </span>
+          </span>
           <span className="c">{item.code}</span>
         </span>
       </Link>
+      {linked.length > 0 && (
+        <button
+          type="button"
+          className="ws-card-notes"
+          title={`Linked notes: ${linked.map((n) => n.title).join(", ")}`}
+          aria-label={`${linked.length} linked ${linked.length === 1 ? "note" : "notes"} — open ${linked[0].title}`}
+          onClick={() => onOpenNote(linked[0].id)}
+        >
+          <IconNote size={14} />
+          {linked.length}
+        </button>
+      )}
       <div className="ws-card-menu">
         <Menu
           label={`Actions for ${item.title}`}
@@ -604,7 +634,8 @@ function EvidencePane({
         />
       </div>
     </li>
-  );
+    );
+  };
 
   return (
     <div
@@ -868,7 +899,7 @@ function EvidenceTray({
               {thumbs[c.evidenceId]}
               <span className="meta">
                 <strong>{c.title}</strong>
-                <span>{c.code} · clone</span>
+                <span>{c.code} <span className="tag-clone">Clone</span></span>
               </span>
               <span className="tray-actions">
                 <button type="button" className="btn btn-sm" disabled={!folder} onClick={() => onPlaceClone(c)} aria-label={`Add clone of ${c.title} to ${folder?.name ?? "folder"}`}>

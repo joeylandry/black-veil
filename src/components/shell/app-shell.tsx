@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconFolder, IconHome, IconLayers, IconPin, IconTerminal, IconTrophy } from "@/components/icons";
 import type { SessionUser } from "@/server/auth";
@@ -13,9 +14,9 @@ export const PARTICIPANT_NAV: NavItem[] = [
   { href: "/leaderboards", label: "Leaderboards", icon: <IconTrophy size={22} /> },
 ];
 
-export function Brand() {
+export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <div className="brand">
+    <Link className="brand" href={href} aria-label="The Black Veil — home">
       <p className="brand-title">
         <small>THE</small>
         <span>BLACK VEIL</span>
@@ -27,7 +28,7 @@ export function Brand() {
         INVESTIGATIVE INITIATIVE
       </p>
       <div className="brand-rule" />
-    </div>
+    </Link>
   );
 }
 
@@ -51,7 +52,7 @@ export function AppShell({
   return (
     <div className="shell">
       <aside className="sidebar">
-        <Brand />
+        <Brand href={inAdmin ? "/admin" : "/"} />
         <NavLinks items={nav} label={navLabel} />
       </aside>
       <div className="main">
@@ -59,7 +60,9 @@ export function AppShell({
           <div style={{ display: "flex", alignItems: "center", gap: ".75rem", minWidth: 0 }}>
             <MobileNavToggle />
             <p className="topbar-title">
-              <b>Fidelity LEAP</b> Investigative Initiative{inAdmin ? " · Game Master" : ""}
+              <Link href={inAdmin ? "/admin" : "/"} className="topbar-home">
+                <b>Fidelity LEAP</b> Investigative Initiative{inAdmin ? " · Game Master" : ""}
+              </Link>
             </p>
           </div>
           <div className="topbar-right">

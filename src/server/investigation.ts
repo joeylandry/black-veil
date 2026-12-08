@@ -11,6 +11,8 @@ import {
   caseFolders,
   caseNoteEvidence,
   caseNotes,
+  caseTimelineEvents,
+  caseTimelineEvidence,
   evidenceBatches,
   evidenceItems,
   participantEvidenceClones,
@@ -42,6 +44,25 @@ export async function listFolderContents(tx: Executor, ownerId: string) {
     .innerJoin(evidenceItems, eq(evidenceItems.id, caseFolderItems.evidenceId))
     .where(eq(caseFolderItems.ownerId, ownerId))
     .orderBy(asc(caseFolderItems.sortOrder), asc(caseFolderItems.addedAt));
+}
+
+/** The owner's notes linked to a document, in any folder (newest first), for the document viewer. */
+export async function notesLinkedToEvidence(tx: Executor, ownerId: string, evidenceId: string) {
+  return tx
+    .selectDistinct({
+      id: caseNotes.id,
+      title: caseNotes.title,
+      body: caseNotes.body,
+      updatedAt: caseNotes.updatedAt,
+      folderId: caseFolders.id,
+      folderName: caseFolders.name,
+    })
+    .from(caseNoteEvidence)
+    .innerJoin(caseFolderItems, eq(caseFolderItems.id, caseNoteEvidence.folderItemId))
+    .innerJoin(caseNotes, eq(caseNotes.id, caseNoteEvidence.noteId))
+    .innerJoin(caseFolders, eq(caseFolders.id, caseNotes.folderId))
+    .where(and(eq(caseNoteEvidence.ownerId, ownerId), eq(caseFolderItems.evidenceId, evidenceId)))
+    .orderBy(desc(caseNotes.updatedAt));
 }
 
 /** True if the folder exists and belongs to the owner. */
@@ -116,6 +137,7 @@ export type FolderItemRow = {
   batchNumber: number;
   hasAsset: boolean;
   sortOrder: number;
+  cloneId: string | null;
 };
 
 export async function listFolderItems(tx: Executor, ownerId: string, folderId: string): Promise<FolderItemRow[]> {
@@ -123,6 +145,7 @@ export async function listFolderItems(tx: Executor, ownerId: string, folderId: s
     .select({
       id: caseFolderItems.id,
       evidenceId: caseFolderItems.evidenceId,
+      cloneId: caseFolderItems.cloneId,
       sortOrder: caseFolderItems.sortOrder,
       code: evidenceItems.code,
       title: evidenceItems.title,
@@ -274,4 +297,91 @@ export async function updateNote(
 
 export async function deleteNote(tx: Executor, ownerId: string, noteId: string) {
   await tx.delete(caseNotes).where(and(eq(caseNotes.id, noteId), eq(caseNotes.ownerId, ownerId)));
+}
+
+/* ───────────────────────────── My Timeline ───────────────────────────── */
+
+export type TimelineEvent = { id: string; whenLabel: string; title: string; details: string; evidence: { id: string; code: string; title: string }[] };
+export type TimelineInput = { whenLabel: string; title: string; details: string; evidenceIds: string[] };
+
+/** The owner's timeline in their chosen order, each event with the released documents attached to it. */
+export async function listTimeline(tx: Executor, ownerId: string): Promise<TimelineEvent[]> {
+  const events = await tx
+    .select()
+    .from(caseTimelineEvents)
+    .where(eq(caseTimelineEvents.ownerId, ownerId))
+    .orderBy(asc(caseTimelineEvents.sortOrder), asc(caseTimelineEvents.createdAt));
+  const links = events.length
+    ? await tx
+        .select({ eventId: caseTimelineEvidence.eventId, id: evidenceItems.id, code: evidenceItems.code, title: evidenceItems.title })
+        .from(caseTimelineEvidence)
+        // Inner join: evidence hidden by RLS drops out of view.
+        .innerJoin(evidenceItems, eq(evidenceItems.id, caseTimelineEvidence.evidenceId))
+        .where(inArray(caseTimelineEvidence.eventId, events.map((e) => e.id)))
+        .orderBy(asc(evidenceItems.code))
+    : [];
+  return events.map((e) => ({
+    id: e.id,
+    whenLabel: e.whenLabel,
+    title: e.title,
+    details: e.details,
+    evidence: links.filter((l) => l.eventId === e.id).map(({ id, code, title }) => ({ id, code, title })),
+  }));
+}
+
+async function setTimelineEvidence(tx: Executor, ownerId: string, eventId: string, evidenceIds: string[]) {
+  await tx.delete(caseTimelineEvidence).where(and(eq(caseTimelineEvidence.eventId, eventId), eq(caseTimelineEvidence.ownerId, ownerId)));
+  const unique = [...new Set(evidenceIds)];
+  if (unique.length) await tx.insert(caseTimelineEvidence).values(unique.map((evidenceId) => ({ eventId, evidenceId, ownerId })));
+}
+
+export async function createTimelineEvent(tx: Executor, ownerId: string, input: TimelineInput) {
+  const [{ next }] = await tx
+    .select({ next: sql<number>`coalesce(max(${caseTimelineEvents.sortOrder}), 0) + 1` })
+    .from(caseTimelineEvents)
+    .where(eq(caseTimelineEvents.ownerId, ownerId));
+  const [row] = await tx
+    .insert(caseTimelineEvents)
+    .values({ ownerId, whenLabel: input.whenLabel, title: input.title, details: input.details, sortOrder: Number(next) })
+    .returning({ id: caseTimelineEvents.id });
+  await setTimelineEvidence(tx, ownerId, row.id, input.evidenceIds);
+  return row.id;
+}
+
+export async function updateTimelineEvent(tx: Executor, ownerId: string, eventId: string, input: TimelineInput) {
+  const [row] = await tx
+    .update(caseTimelineEvents)
+    .set({ whenLabel: input.whenLabel, title: input.title, details: input.details, updatedAt: new Date() })
+    .where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)))
+    .returning({ id: caseTimelineEvents.id });
+  if (!row) throw new Error("That event no longer exists.");
+  await setTimelineEvidence(tx, ownerId, eventId, input.evidenceIds);
+}
+
+/** Attaches one document to an event (no-op if already attached). */
+export async function attachTimelineEvidence(tx: Executor, ownerId: string, eventId: string, evidenceId: string) {
+  const [event] = await tx.select({ id: caseTimelineEvents.id }).from(caseTimelineEvents).where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)));
+  if (!event) throw new Error("That event no longer exists.");
+  const inserted = await tx.insert(caseTimelineEvidence).values({ eventId, evidenceId, ownerId }).onConflictDoNothing().returning({ eventId: caseTimelineEvidence.eventId });
+  return inserted.length ? "added" : "exists";
+}
+
+export async function deleteTimelineEvent(tx: Executor, ownerId: string, eventId: string) {
+  await tx.delete(caseTimelineEvents).where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)));
+}
+
+/** Swaps an event with its neighbour. */
+export async function moveTimelineEvent(tx: Executor, ownerId: string, eventId: string, direction: "up" | "down") {
+  const events = await tx
+    .select({ id: caseTimelineEvents.id })
+    .from(caseTimelineEvents)
+    .where(eq(caseTimelineEvents.ownerId, ownerId))
+    .orderBy(asc(caseTimelineEvents.sortOrder), asc(caseTimelineEvents.createdAt));
+  const i = events.findIndex((e) => e.id === eventId);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= events.length) return;
+  [events[i], events[j]] = [events[j], events[i]];
+  for (const [index, e] of events.entries()) {
+    await tx.update(caseTimelineEvents).set({ sortOrder: index + 1 }).where(eq(caseTimelineEvents.id, e.id));
+  }
 }
