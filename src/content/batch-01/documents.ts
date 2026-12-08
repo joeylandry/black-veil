@@ -247,7 +247,6 @@ export type SeedEvidence = {
   renderer: string;
   preparedDate: string | null;
   classification: "BLACK VEIL INTERNAL" | "BLACK VEIL CONFIDENTIAL" | "BLACK VEIL HIGHLY CONFIDENTIAL" | null;
-  provenance: string;
   content: Record<string, unknown>;
 };
 
@@ -259,7 +258,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "police-report",
     preparedDate: "1926-11-01",
     classification: null,
-    provenance: "Boston Police Department. Copy recovered with the restored archive.",
     content: {
       department: "Boston Police Department",
       heading: "Report of Occurrence",
@@ -305,7 +303,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "medical-report",
     preparedDate: "1926-11-01",
     classification: null,
-    provenance: "Office of the Medical Examiner, Suffolk County. Copy recovered with the restored archive.",
     content: {
       letterhead: ["Commonwealth of Massachusetts", "Office of the Medical Examiner", "Suffolk County"],
       heading: "Preliminary Report",
@@ -347,7 +344,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "programme",
     preparedDate: "1926-10-31",
     classification: "BLACK VEIL INTERNAL",
-    provenance: "Printed for the house. Recovered from the Black Veil archive.",
     content: {
       venue: EVENT.venue,
       title: "The Masquerade",
@@ -364,7 +360,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "registry",
     preparedDate: "1926-10-31",
     classification: "BLACK VEIL CONFIDENTIAL",
-    provenance: "Bound ledger. Recovered from the Black Veil archive.",
     content: {
       title: "The Black Veil",
       subtitle: `Masquerade · ${EVENT.eventDate}`,
@@ -383,7 +378,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "floor-plan",
     preparedDate: null,
     classification: null,
-    provenance: "Architectural drawing of the premises. Recovered from the Black Veil archive.",
     content: floorPlan as unknown as Record<string, unknown>,
   },
   {
@@ -393,7 +387,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "employee-register",
     preparedDate: null,
     classification: "BLACK VEIL CONFIDENTIAL",
-    provenance: "Household record. Recovered from the Black Veil archive.",
     content: {
       title: "Register of Employees",
       subtitle: "Household Establishment · 1926",
@@ -408,7 +401,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "engagements-register",
     preparedDate: "1926-10-31",
     classification: "BLACK VEIL CONFIDENTIAL",
-    provenance: "Organizational record. Recovered from the Black Veil archive.",
     content: {
       title: "Register of Special Engagements",
       subtitle: `The Masquerade · ${EVENT.eventDate}`,
@@ -423,7 +415,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "service-orders",
     preparedDate: "1926-10-31",
     classification: null,
-    provenance: "Working sheet from the Butler's Office. Recovered from the Black Veil archive.",
     content: {
       office: "Butler's Office",
       title: "Masquerade Staff and Service Orders",
@@ -443,7 +434,6 @@ export const BATCH_01: SeedEvidence[] = [
     renderer: "photograph",
     preparedDate: "1926-10-31",
     classification: null,
-    provenance: "Gelatin silver print. Recovered from the Black Veil archive.",
     content: {
       subjects: ["{{victim}}", "{{wife}}"],
       reverseInscription: `The Black Veil Masquerade — ${EVENT.eventDate}.`,

@@ -20,7 +20,6 @@ const participantItemColumns = {
   renderer: evidenceItems.renderer,
   preparedDate: evidenceItems.preparedDate,
   classification: evidenceItems.classification,
-  provenance: evidenceItems.provenance,
   sortOrder: evidenceItems.sortOrder,
 };
 
@@ -82,7 +81,6 @@ export async function listEvidenceTypes(tx: Executor) {
 }
 
 export type EvidenceDocument = EvidenceSummary & {
-  provenance: string | null;
   preparedDate: string | null;
 };
 

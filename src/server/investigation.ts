@@ -34,6 +34,15 @@ export async function listFolders(tx: Executor, ownerId: string): Promise<Folder
   return rows.map((r) => ({ ...r, itemCount: Number(r.itemCount), noteCount: Number(r.noteCount) }));
 }
 
+/** Ids of the owner's folders that already hold this document (originals or clones). */
+export async function foldersHoldingEvidence(tx: Executor, ownerId: string, evidenceId: string) {
+  const rows = await tx
+    .selectDistinct({ folderId: caseFolderItems.folderId })
+    .from(caseFolderItems)
+    .where(and(eq(caseFolderItems.ownerId, ownerId), eq(caseFolderItems.evidenceId, evidenceId)));
+  return new Set(rows.map((r) => r.folderId));
+}
+
 export async function createFolder(tx: Executor, ownerId: string, name: string, parentId: string | null = null) {
   const [{ next }] = await tx
     .select({ next: sql<number>`coalesce(max(${caseFolders.sortOrder}), 0) + 1` })

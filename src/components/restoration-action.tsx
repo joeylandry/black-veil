@@ -25,7 +25,14 @@ export function RestorationAction({ stage, fallbackHref }: { stage: StageView; f
         </Link>
       );
     }
-    return <p className="muted" style={{ margin: 0 }}>Activity details will appear here when they are published.</p>;
+    return (
+      <div className="action-pending">
+        <button type="button" className="btn btn-primary btn-lg" disabled style={{ minWidth: 300 }}>
+          <IconTerminal /> <span className="grow">{label}</span> <IconArrowRight />
+        </button>
+        <p className="faint">Activity details will appear here when they are published.</p>
+      </div>
+    );
   }
   return (
     <a className="btn btn-primary btn-lg btn-block" href={next.launchUrl} target="_blank" rel="noopener noreferrer">

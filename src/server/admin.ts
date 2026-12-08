@@ -309,7 +309,6 @@ export type EvidenceInput = {
   batchId: string;
   renderer: string;
   classification: Classification | null;
-  provenance: string | null;
   preparedDate: string | null;
   sortOrder: number;
   isReady: boolean;

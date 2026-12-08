@@ -22,7 +22,6 @@ export type EvidenceFormValues = {
   batchId: string;
   renderer: string;
   classification: string | null;
-  provenance: string | null;
   preparedDate: string | null;
   sortOrder: number;
   isReady: boolean;
@@ -75,10 +74,6 @@ export function EvidenceForm({ values, batches }: { values: EvidenceFormValues; 
         </label>
         <label className="check" style={{ alignSelf: "end", paddingBottom: ".7rem" }}>
           <input type="checkbox" name="isReady" defaultChecked={values.isReady} /> Ready for release
-        </label>
-        <label className="field span-4">
-          <span className="field-label">Provenance note (shown to participants)</span>
-          <textarea className="input textarea" name="provenance" style={{ minHeight: 70 }} maxLength={1000} defaultValue={values.provenance ?? ""} />
         </label>
         {values.id && values.renderer !== "asset" && (
           <details className="sub-panel span-4">

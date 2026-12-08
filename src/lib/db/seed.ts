@@ -95,7 +95,6 @@ export async function seedBase(db: AppDb) {
         content: item.content,
         preparedDate: item.preparedDate,
         classification: item.classification,
-        provenance: item.provenance,
         sortOrder: i + 1,
         isReady: true,
       })),
@@ -108,7 +107,7 @@ export async function refreshBatchOneContent(db: AppDb) {
   for (const item of BATCH_01) {
     await db
       .update(evidenceItems)
-      .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, provenance: item.provenance, preparedDate: item.preparedDate, updatedAt: new Date() })
+      .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, preparedDate: item.preparedDate, updatedAt: new Date() })
       .where(eq(evidenceItems.code, item.code));
   }
 }
