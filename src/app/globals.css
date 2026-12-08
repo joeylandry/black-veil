@@ -106,7 +106,7 @@ img { max-width: 100%; display: block; }
   border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: rgba(6, 10, 16, .6); color: var(--ivory);
 }
-.input-wrap > svg + .input { padding-left: 2.75rem; }
+.input-wrap > svg ~ .input { padding-left: 2.75rem; }
 .input::placeholder, .textarea::placeholder { color: var(--ivory-3); }
 .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(220,183,109,.15); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
