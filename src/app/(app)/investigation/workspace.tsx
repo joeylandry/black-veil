@@ -33,6 +33,23 @@ type Clone = { id: string; evidenceId: string; code: string; title: string };
 const EVIDENCE_MIME = "application/x-bv-evidence";
 const ITEM_MIME = "application/x-bv-item";
 
+/**
+ * Uses a small card as the drag preview. Without it some browsers (Safari in particular) snapshot the
+ * surrounding scroll list instead of the one item being dragged.
+ */
+function setDragGhost(e: React.DragEvent, title: string, code: string) {
+  const ghost = document.createElement("div");
+  ghost.className = "drag-ghost";
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  const span = document.createElement("span");
+  span.textContent = code;
+  ghost.append(strong, span);
+  document.body.appendChild(ghost);
+  e.dataTransfer.setDragImage(ghost, 18, 18);
+  setTimeout(() => ghost.remove(), 0);
+}
+
 /* ───────────────────────────── Small shared pieces ───────────────────────────── */
 
 function useToast() {
@@ -556,6 +573,7 @@ function EvidencePane({
       onDragStart={(e) => {
         e.dataTransfer.setData(ITEM_MIME, item.id);
         e.dataTransfer.effectAllowed = "move";
+        setDragGhost(e, item.title, item.code);
         setDragItem(item.id);
       }}
       onDragEnd={() => setDragItem(null)}
@@ -810,6 +828,7 @@ function EvidenceTray({
                   onDragStart={(ev) => {
                     ev.dataTransfer.setData(EVIDENCE_MIME, JSON.stringify({ evidenceId: e.id }));
                     ev.dataTransfer.effectAllowed = "copy";
+                    setDragGhost(ev, e.title, e.code);
                   }}
                 >
                   {thumbs[e.id]}
@@ -843,6 +862,7 @@ function EvidenceTray({
               onDragStart={(ev) => {
                 ev.dataTransfer.setData(EVIDENCE_MIME, JSON.stringify({ evidenceId: c.evidenceId, cloneId: c.id }));
                 ev.dataTransfer.effectAllowed = "copy";
+                setDragGhost(ev, c.title, `${c.code} · clone`);
               }}
             >
               {thumbs[c.evidenceId]}

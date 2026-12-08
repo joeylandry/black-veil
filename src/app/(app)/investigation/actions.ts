@@ -49,9 +49,18 @@ export async function addEvidenceAction(folderId: string, evidenceId: string, cl
   return run((tx, owner) => ws.addEvidenceToFolder(tx, owner, id.parse(folderId), id.parse(evidenceId), cloneId ? id.parse(cloneId) : null));
 }
 /** Add to Case File from the document viewer: into an existing folder, or a new one created on the spot. */
-export async function addToCaseFileAction(evidenceId: string, target: { folderId?: string; newFolderName?: string }) {
+/** Saves a document to a folder, or to a new folder (optionally inside `parentId`) created on the spot. */
+export async function addToCaseFileAction(evidenceId: string, target: { folderId?: string; newFolderName?: string; parentId?: string | null }) {
   return run(async (tx, owner) => {
-    const folderId = target.folderId ? id.parse(target.folderId) : await ws.createFolder(tx, owner, folderName.parse(target.newFolderName ?? ""));
+    let folderId: string;
+    if (target.folderId) {
+      folderId = id.parse(target.folderId);
+      if (!(await ws.ownsFolder(tx, owner, folderId))) throw new Error("That folder no longer exists.");
+    } else {
+      const parentId = target.parentId ? id.parse(target.parentId) : null;
+      if (parentId && !(await ws.ownsFolder(tx, owner, parentId))) throw new Error("That folder no longer exists.");
+      folderId = await ws.createFolder(tx, owner, folderName.parse(target.newFolderName ?? ""), parentId);
+    }
     return { result: await ws.addEvidenceToFolder(tx, owner, folderId, id.parse(evidenceId)), folderId };
   });
 }

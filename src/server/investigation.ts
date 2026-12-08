@@ -34,13 +34,20 @@ export async function listFolders(tx: Executor, ownerId: string): Promise<Folder
   return rows.map((r) => ({ ...r, itemCount: Number(r.itemCount), noteCount: Number(r.noteCount) }));
 }
 
-/** Ids of the owner's folders that already hold this document (originals or clones). */
-export async function foldersHoldingEvidence(tx: Executor, ownerId: string, evidenceId: string) {
-  const rows = await tx
-    .selectDistinct({ folderId: caseFolderItems.folderId })
+/** Every document reference in the owner's folders (code and title only), for the Add to Case File browser. */
+export async function listFolderContents(tx: Executor, ownerId: string) {
+  return tx
+    .select({ folderId: caseFolderItems.folderId, evidenceId: caseFolderItems.evidenceId, code: evidenceItems.code, title: evidenceItems.title })
     .from(caseFolderItems)
-    .where(and(eq(caseFolderItems.ownerId, ownerId), eq(caseFolderItems.evidenceId, evidenceId)));
-  return new Set(rows.map((r) => r.folderId));
+    .innerJoin(evidenceItems, eq(evidenceItems.id, caseFolderItems.evidenceId))
+    .where(eq(caseFolderItems.ownerId, ownerId))
+    .orderBy(asc(caseFolderItems.sortOrder), asc(caseFolderItems.addedAt));
+}
+
+/** True if the folder exists and belongs to the owner. */
+export async function ownsFolder(tx: Executor, ownerId: string, folderId: string) {
+  const rows = await tx.select({ id: caseFolders.id }).from(caseFolders).where(and(eq(caseFolders.id, folderId), eq(caseFolders.ownerId, ownerId)));
+  return rows.length > 0;
 }
 
 export async function createFolder(tx: Executor, ownerId: string, name: string, parentId: string | null = null) {
