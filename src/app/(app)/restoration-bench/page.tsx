@@ -26,13 +26,17 @@ export default async function RestorationBenchPage({ searchParams }: PageProps<"
       </header>
       <div className="bench">
         <nav aria-label="Restoration stages">
-          <Pipeline stages={stages} selectedId={selected?.id} linkTo={(s) => `/restoration-bench?stage=${s.position}`} showSubline={false} />
+          <Pipeline stages={stages} selectedId={selected?.id} linkTo={(s) => `/restoration-bench?stage=${s.position}`} />
         </nav>
         {selected && (
           <section className="panel bench-detail" aria-labelledby="detail-title">
             <div className="section-head">
               <p className="eyebrow">{selected.isCurrent ? "Current Restoration" : selected.status === "closed" ? "Completed Restoration" : "Upcoming Restoration"}</p>
-              <span className={`status tone-${statusTone(selected)}`}>{selected.label}</span>
+              {selected.status === "queued" ? (
+                <span className="status tone-blue">Uploading</span>
+              ) : (
+                <span className={`status tone-${statusTone(selected)}`}>{selected.label}</span>
+              )}
             </div>
             <h2 id="detail-title">{selected.title}</h2>
             <p className="desc">{selected.description ?? "Details for this restoration will be published soon."}</p>

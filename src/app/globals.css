@@ -305,7 +305,6 @@ a.pipeline-card:hover, button.pipeline-card:hover { border-color: var(--line-str
 
 /* ═════════════════════════════ Restoration Bench page ═════════════════════════════ */
 .bench { display: grid; grid-template-columns: minmax(340px, 520px) minmax(0, 1fr); gap: 2.25rem; align-items: start; }
-.bench .pipeline-card { min-height: 54px; }
 .bench-detail { position: sticky; top: calc(var(--header-h) + 1.5rem); padding: 2rem 2rem 2.2rem; }
 .bench-detail h2 { margin: .7rem 0 .9rem; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem, 3vw, 2.7rem); line-height: 1.1; }
 .bench-detail .desc { margin: 0 0 1.6rem; font-size: 1.1rem; color: var(--ivory-2); }
