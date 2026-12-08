@@ -46,35 +46,38 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
 
   return (
     <div className="content viewer-page">
-      <div className="viewer-bar">
-        <Link className="link-gold" href="/evidence">
-          <IconArrowLeft size={18} /> Evidence Archive
-        </Link>
-        <div className="viewer-heading">
-          <p className="eyebrow">{doc.code}</p>
-          <h1 className="viewer-title">{doc.title}</h1>
-        </div>
-        <div className="viewer-actions">
-          <nav className="prevnext" aria-label="Documents">
-            {prev ? (
-              <Link className="icon-btn" href={`/evidence/${prev}`} aria-label={`Previous document, ${prev}`}><IconChevronLeft /></Link>
-            ) : (
-              <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronLeft /></span>
-            )}
-            <span className="faint">{index + 1} / {order.length}</span>
-            {next ? (
-              <Link className="icon-btn" href={`/evidence/${next}`} aria-label={`Next document, ${next}`}><IconChevronRight /></Link>
-            ) : (
-              <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronRight /></span>
-            )}
-          </nav>
-          <AddToCaseFile evidenceId={doc.id} title={doc.title} folders={pickerFolders} />
-        </div>
-      </div>
-      <DocViewer naturalWidth={documentWidth(doc.renderer)}>
+      <DocViewer
+        naturalWidth={documentWidth(doc.renderer)}
+        header={
+          <div className="viewer-bar">
+            <Link className="link-gold" href="/evidence">
+              <IconArrowLeft size={18} /> Evidence Archive
+            </Link>
+            <div className="viewer-heading">
+              <p className="eyebrow">{doc.code}</p>
+              <h1 className="viewer-title">{doc.title}</h1>
+            </div>
+            <div className="viewer-actions">
+              <nav className="prevnext" aria-label="Documents">
+                {prev ? (
+                  <Link className="icon-btn" href={`/evidence/${prev}`} aria-label={`Previous document, ${prev}`}><IconChevronLeft /></Link>
+                ) : (
+                  <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronLeft /></span>
+                )}
+                <span className="faint">{index + 1} / {order.length}</span>
+                {next ? (
+                  <Link className="icon-btn" href={`/evidence/${next}`} aria-label={`Next document, ${next}`}><IconChevronRight /></Link>
+                ) : (
+                  <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronRight /></span>
+                )}
+              </nav>
+              <AddToCaseFile evidenceId={doc.id} title={doc.title} folders={pickerFolders} />
+            </div>
+          </div>
+        }
+      >
         <DocumentRenderer doc={renderable} />
       </DocViewer>
-      {doc.provenance && <p className="provenance">Provenance: {doc.provenance}</p>}
     </div>
   );
 }
