@@ -8,8 +8,8 @@ import { IconArrowLeft, IconChevronLeft, IconChevronRight } from "@/components/i
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
-import { batchLabel, getCanon, getReleasedEvidence, listReleasedEvidence } from "@/server/evidence";
-import { listFolders } from "@/server/investigation";
+import { getCanon, getReleasedEvidence, listReleasedEvidence } from "@/server/evidence";
+import { foldersHoldingEvidence, listFolders } from "@/server/investigation";
 import { asParticipant } from "@/server/participant";
 
 export const metadata: Metadata = { title: "Document" };
@@ -24,11 +24,21 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
     if (!doc) return null;
     const all = await listReleasedEvidence(tx, { sort: "released" });
     const folders = await listFolders(tx, user.id);
-    return { doc, order: all.map((d) => d.code), folders };
+    const holding = await foldersHoldingEvidence(tx, user.id, doc.id);
+    return { doc, order: all.map((d) => d.code), folders, holding };
   });
   // Unreleased and nonexistent documents are indistinguishable.
   if (!data) notFound();
-  const { doc, order, folders } = data;
+  const { doc, order, folders, holding } = data;
+  // Folders in tree order (children under their parent), for the Add to Case File dialog.
+  const pickerFolders: { id: string; name: string; depth: number; itemCount: number; hasDoc: boolean }[] = [];
+  const walk = (parentId: string | null, depth: number) => {
+    for (const f of folders.filter((x) => x.parentId === parentId)) {
+      pickerFolders.push({ id: f.id, name: f.name, depth, itemCount: f.itemCount, hasDoc: holding.has(f.id) });
+      walk(f.id, depth + 1);
+    }
+  };
+  walk(null, 0);
   const index = order.indexOf(doc.code);
   const prev = index > 0 ? order[index - 1] : null;
   const next = index >= 0 && index < order.length - 1 ? order[index + 1] : null;
@@ -41,7 +51,7 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
           <IconArrowLeft size={18} /> Evidence Archive
         </Link>
         <div className="viewer-heading">
-          <p className="eyebrow">{doc.code} · {batchLabel(doc.batchNumber)} · {doc.docType}</p>
+          <p className="eyebrow">{doc.code}</p>
           <h1 className="viewer-title">{doc.title}</h1>
         </div>
         <div className="viewer-actions">
@@ -58,7 +68,7 @@ export default async function EvidenceViewerPage({ params }: PageProps<"/evidenc
               <span className="icon-btn" aria-disabled="true" style={{ opacity: 0.35 }}><IconChevronRight /></span>
             )}
           </nav>
-          <AddToCaseFile evidenceId={doc.id} title={doc.title} folders={folders.map((f) => ({ id: f.id, name: f.name }))} />
+          <AddToCaseFile evidenceId={doc.id} title={doc.title} folders={pickerFolders} />
         </div>
       </div>
       <DocViewer naturalWidth={documentWidth(doc.renderer)}>

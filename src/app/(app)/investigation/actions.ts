@@ -17,6 +17,7 @@ async function run<T>(fn: (tx: Executor, ownerId: string) => Promise<T>): Promis
   try {
     const data = await asParticipant(user, (tx) => fn(tx, user.id));
     revalidatePath("/investigation");
+    revalidatePath("/evidence/[code]", "page");
     return { ok: true, data };
   } catch (error) {
     if (error instanceof z.ZodError) return { ok: false, error: error.issues[0].message };

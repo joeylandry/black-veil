@@ -395,6 +395,36 @@ a.pipeline-card:hover, button.pipeline-card:hover { border-color: var(--line-str
 .choice input { accent-color: var(--gold); }
 @media (max-width: 900px) { .viewer-bar { grid-template-columns: 1fr; } }
 
+/* Add to Case File dialog */
+.atcf { position: relative; }
+.atcf-x { position: absolute; top: .9rem; right: .9rem; z-index: 1; }
+.atcf .dialog-title { padding-right: 2.5rem; }
+.atcf .dialog-sub { margin: .35rem 0 0; }
+.atcf-list { display: grid; gap: .4rem; margin: 0; padding: 3px; border: 0; min-width: 0; max-height: 320px; overflow: auto; }
+.atcf-option { display: flex; align-items: center; gap: .7rem; padding: .7rem .85rem; border-radius: 10px; border: 1px solid var(--line-cool); background: rgba(255,255,255,.02); color: var(--ivory); cursor: pointer; transition: border-color .15s, background .15s; }
+.atcf-option > svg { flex: none; color: var(--ivory-2); }
+.atcf-option:hover { border-color: rgba(220,183,109,.5); }
+.atcf-option:has(input:checked) { border-color: var(--gold); background: rgba(220,183,109,.08); }
+.atcf-option:has(input:checked) > svg { color: var(--gold); }
+.atcf-option:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.atcf-option.is-done { cursor: default; color: var(--ivory-2); background: transparent; border-style: dashed; }
+.atcf-option.is-done:hover { border-color: var(--line-cool); }
+.atcf-radio { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ivory-3); display: grid; place-items: center; }
+.atcf-option:has(input:checked) .atcf-radio { border-color: var(--gold); }
+.atcf-option:has(input:checked) .atcf-radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.atcf-option.is-done .atcf-radio { opacity: .35; }
+.atcf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atcf-count { flex: none; color: var(--ivory-3); font-size: .85rem; }
+.atcf-tag { flex: none; display: inline-flex; align-items: center; gap: .3rem; color: var(--gold); font-size: .85rem; }
+.atcf-new { display: grid; gap: .6rem; border-radius: 10px; }
+.atcf-new.is-open { padding: 0 0 .7rem; border: 1px solid var(--gold); background: rgba(220,183,109,.08); }
+.atcf-new.is-open .atcf-option { border-color: transparent; background: none; }
+.atcf-new.is-open .input { margin: 0 .85rem; width: auto; padding-left: .9rem; }
+.atcf-done { justify-items: center; text-align: center; padding-top: 2rem; }
+.atcf-done p { margin: 0; }
+.atcf-done-mark { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--gold); border: 1px solid var(--gold); background: rgba(220,183,109,.1); }
+.atcf-done .dialog-actions { margin-top: .6rem; justify-content: center; }
+
 /* ═════════════════════════════ My Investigation workspace ═════════════════════════════ */
 .menu-anchor { position: relative; }
 .workspace { display: grid; grid-template-columns: 280px minmax(0, 1fr) 360px; gap: 1.1rem; align-items: start; }
