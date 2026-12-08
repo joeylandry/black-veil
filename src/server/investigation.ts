@@ -4,7 +4,7 @@
  * evidence are rejected unless that evidence is released to the owner's office. Folder items are references
  * to the immutable archive record; nothing here copies or alters evidence.
  */
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor } from "@/lib/db/driver";
 import {
   caseFolderItems,
@@ -15,7 +15,6 @@ import {
   caseTimelineEvidence,
   evidenceBatches,
   evidenceItems,
-  participantEvidenceClones,
 } from "@/lib/db/schema";
 
 export type FolderRow = { id: string; name: string; parentId: string | null; sortOrder: number; itemCount: number; noteCount: number };
@@ -137,7 +136,6 @@ export type FolderItemRow = {
   batchNumber: number;
   hasAsset: boolean;
   sortOrder: number;
-  cloneId: string | null;
 };
 
 export async function listFolderItems(tx: Executor, ownerId: string, folderId: string): Promise<FolderItemRow[]> {
@@ -145,7 +143,6 @@ export async function listFolderItems(tx: Executor, ownerId: string, folderId: s
     .select({
       id: caseFolderItems.id,
       evidenceId: caseFolderItems.evidenceId,
-      cloneId: caseFolderItems.cloneId,
       sortOrder: caseFolderItems.sortOrder,
       code: evidenceItems.code,
       title: evidenceItems.title,
@@ -166,38 +163,20 @@ export async function listFolderItems(tx: Executor, ownerId: string, folderId: s
 }
 
 /**
- * Saves a reference to an archive document in a folder. Returns "exists" if the folder already holds it
- * (one reference per document per folder, enforced by a unique constraint). When placing a clone, the clone
- * is marked placed and leaves My Clones.
+ * Saves a reference to an archive document in a folder. A document can be in any number of folders, once per
+ * folder (enforced by a unique constraint); returns "exists" if this folder already holds it.
  */
-export async function addEvidenceToFolder(
-  tx: Executor,
-  ownerId: string,
-  folderId: string,
-  evidenceId: string,
-  cloneId?: string | null,
-): Promise<"added" | "exists"> {
+export async function addEvidenceToFolder(tx: Executor, ownerId: string, folderId: string, evidenceId: string): Promise<"added" | "exists"> {
   const [{ next }] = await tx
     .select({ next: sql<number>`coalesce(max(${caseFolderItems.sortOrder}), 0) + 1` })
     .from(caseFolderItems)
     .where(eq(caseFolderItems.folderId, folderId));
-  let clone: { id: string; evidenceId: string } | undefined;
-  if (cloneId) {
-    [clone] = await tx
-      .select({ id: participantEvidenceClones.id, evidenceId: participantEvidenceClones.evidenceId })
-      .from(participantEvidenceClones)
-      .where(and(eq(participantEvidenceClones.id, cloneId), eq(participantEvidenceClones.ownerId, ownerId), isNull(participantEvidenceClones.placedAt)));
-    if (!clone || clone.evidenceId !== evidenceId) throw new Error("That clone is not available.");
-  }
   const inserted = await tx
     .insert(caseFolderItems)
-    .values({ ownerId, folderId, evidenceId, cloneId: clone?.id ?? null, sortOrder: Number(next) })
+    .values({ ownerId, folderId, evidenceId, sortOrder: Number(next) })
     .onConflictDoNothing()
     .returning({ id: caseFolderItems.id });
   if (!inserted.length) return "exists";
-  if (clone) {
-    await tx.update(participantEvidenceClones).set({ placedAt: new Date() }).where(eq(participantEvidenceClones.id, clone.id));
-  }
   await tx.update(caseFolders).set({ updatedAt: new Date() }).where(eq(caseFolders.id, folderId));
   return "added";
 }
@@ -214,33 +193,6 @@ export async function reorderFolderItems(tx: Executor, ownerId: string, folderId
       .set({ sortOrder: i + 1 })
       .where(and(eq(caseFolderItems.id, id), eq(caseFolderItems.folderId, folderId), eq(caseFolderItems.ownerId, ownerId)));
   }
-}
-
-/* ───────────────────────────── Clones ───────────────────────────── */
-
-/** A clone is a participant-owned, reusable reference to an archive document, waiting to be placed. */
-export async function createClone(tx: Executor, ownerId: string, evidenceId: string) {
-  const [row] = await tx.insert(participantEvidenceClones).values({ ownerId, evidenceId }).returning({ id: participantEvidenceClones.id });
-  return row.id;
-}
-
-export async function deleteClone(tx: Executor, ownerId: string, cloneId: string) {
-  await tx.delete(participantEvidenceClones).where(and(eq(participantEvidenceClones.id, cloneId), eq(participantEvidenceClones.ownerId, ownerId)));
-}
-
-export async function listUnplacedClones(tx: Executor, ownerId: string) {
-  return tx
-    .select({
-      id: participantEvidenceClones.id,
-      evidenceId: participantEvidenceClones.evidenceId,
-      createdAt: participantEvidenceClones.createdAt,
-      code: evidenceItems.code,
-      title: evidenceItems.title,
-    })
-    .from(participantEvidenceClones)
-    .innerJoin(evidenceItems, eq(evidenceItems.id, participantEvidenceClones.evidenceId))
-    .where(and(eq(participantEvidenceClones.ownerId, ownerId), isNull(participantEvidenceClones.placedAt)))
-    .orderBy(desc(participantEvidenceClones.createdAt));
 }
 
 /* ───────────────────────────── Notes (belong to one folder) ───────────────────────────── */

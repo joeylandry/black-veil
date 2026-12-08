@@ -41,10 +41,7 @@ export function LinkedNotes({ notes }: { notes: LinkedNote[] }) {
       {open && (
         <div id={panelId} className="atcf-pop" role="dialog" aria-label="Linked notes">
           <div className="atcf-head">
-            <div>
-              <p className="atcf-title">Your notes</p>
-              <p className="atcf-doc">Linked to this document</p>
-            </div>
+            <p className="atcf-title">Notes on this document</p>
             <button type="button" className="icon-btn atcf-x" aria-label="Close" onClick={() => setOpen(false)}><IconX size={16} /></button>
           </div>
           <ul className="atcf-browse">

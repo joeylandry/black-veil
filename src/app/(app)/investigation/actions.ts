@@ -45,8 +45,8 @@ export async function nestFolderAction(folderId: string, parentId: string | null
   return run((tx, owner) => ws.setFolderParent(tx, owner, id.parse(folderId), parentId ? id.parse(parentId) : null));
 }
 
-export async function addEvidenceAction(folderId: string, evidenceId: string, cloneId?: string | null) {
-  return run((tx, owner) => ws.addEvidenceToFolder(tx, owner, id.parse(folderId), id.parse(evidenceId), cloneId ? id.parse(cloneId) : null));
+export async function addEvidenceAction(folderId: string, evidenceId: string) {
+  return run((tx, owner) => ws.addEvidenceToFolder(tx, owner, id.parse(folderId), id.parse(evidenceId)));
 }
 /** Add to Case File from the document viewer: into an existing folder, or a new one created on the spot. */
 /** Saves a document to a folder, or to a new folder (optionally inside `parentId`) created on the spot. */
@@ -69,13 +69,6 @@ export async function removeFolderItemAction(itemId: string) {
 }
 export async function reorderFolderItemsAction(folderId: string, orderedIds: string[]) {
   return run((tx, owner) => ws.reorderFolderItems(tx, owner, id.parse(folderId), z.array(id).max(500).parse(orderedIds)));
-}
-
-export async function createCloneAction(evidenceId: string) {
-  return run((tx, owner) => ws.createClone(tx, owner, id.parse(evidenceId)));
-}
-export async function deleteCloneAction(cloneId: string) {
-  return run((tx, owner) => ws.deleteClone(tx, owner, id.parse(cloneId)));
 }
 
 const noteTitle = z.string().trim().min(1, "Give the note a title.").max(160);

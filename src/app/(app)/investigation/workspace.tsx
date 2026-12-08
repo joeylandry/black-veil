@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
-  IconCopy,
+  IconCheck,
   IconDoc,
   IconDots,
   IconFolder,
@@ -19,16 +19,14 @@ import {
   IconPlusCircle,
   IconSearch,
   IconTrash,
-  IconX,
 } from "@/components/icons";
 import * as act from "./actions";
 import type { ActionResult } from "./actions";
 
 type Folder = { id: string; name: string; parentId: string | null; itemCount: number; noteCount: number };
-type Item = { id: string; evidenceId: string; code: string; title: string; docType: string; batchNumber: number; cloneId: string | null };
+type Item = { id: string; evidenceId: string; code: string; title: string; docType: string; batchNumber: number };
 type Note = { id: string; title: string; body: string; updatedAt: string; linkedItemIds: string[] };
 type Evidence = { id: string; code: string; title: string; docType: string; batchNumber: number };
-type Clone = { id: string; evidenceId: string; code: string; title: string };
 
 export const EVIDENCE_MIME = "application/x-bv-evidence";
 const ITEM_MIME = "application/x-bv-item";
@@ -125,13 +123,12 @@ export function Workspace(props: {
   items: Item[];
   notes: Note[];
   evidence: Evidence[];
-  clones: Clone[];
   thumbs: Record<string, ReactNode>;
   smallThumbs: Record<string, ReactNode>;
   initialTab: "evidence" | "notes";
   initialNoteId?: string | null;
 }) {
-  const { folders, selectedId, items, notes, evidence, clones, thumbs, smallThumbs } = props;
+  const { folders, selectedId, items, notes, evidence, thumbs, smallThumbs } = props;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { toast, show } = useToast();
@@ -153,9 +150,9 @@ export function Workspace(props: {
       else ok?.(res);
     });
 
-  const addToFolder = (evidenceId: string, cloneId?: string | null) => {
+  const addToFolder = (evidenceId: string) => {
     if (!selected) return show("Create or select a folder first.", true);
-    call(() => act.addEvidenceAction(selected.id, evidenceId, cloneId), (r) =>
+    call(() => act.addEvidenceAction(selected.id, evidenceId), (r) =>
       show(r.data === "exists" ? `Already in “${selected.name}”.` : `Added to “${selected.name}”.`),
     );
   };
@@ -234,10 +231,9 @@ export function Workspace(props: {
                 view={view}
                 thumbs={thumbs}
                 smallThumbs={smallThumbs}
-                onDropEvidence={(evidenceId, cloneId) => addToFolder(evidenceId, cloneId)}
+                onDropEvidence={(evidenceId) => addToFolder(evidenceId)}
                 onReorder={(ids) => call(() => act.reorderFolderItemsAction(selected.id, ids))}
                 onRemove={(item) => call(() => act.removeFolderItemAction(item.id), () => show(`Removed from “${selected.name}”.`))}
-                onClone={(item) => call(() => act.createCloneAction(item.evidenceId), () => show("Clone created. Find it under My Clones."))}
                 onAddEvidence={() => setPickerOpen(true)}
                 onAddNote={addNote}
                 notesFor={(item) => notes.filter((n) => n.linkedItemIds.includes(item.id))}
@@ -272,12 +268,9 @@ export function Workspace(props: {
       <EvidenceTray
         folder={selected}
         evidence={evidence}
-        clones={clones}
+        inFolder={new Set(items.map((i) => i.evidenceId))}
         thumbs={smallThumbs}
         onAdd={(id) => addToFolder(id)}
-        onPlaceClone={(c) => addToFolder(c.evidenceId, c.id)}
-        onClone={(e) => call(() => act.createCloneAction(e.id), () => show("Clone created. Find it under My Clones."))}
-        onDiscardClone={(c) => call(() => act.deleteCloneAction(c.id))}
       />
 
       <EvidencePicker
@@ -428,7 +421,7 @@ function FolderColumn({
       )}
       <p className="ws-tip">
         <IconInfo size={18} />
-        <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. Clone a document to file it in more than one folder.</span>
+        <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. A document can be in as many folders as you like.</span>
       </p>
       {nesting && (
         <NestDialog folder={nesting} folders={folders} onClose={() => setNesting(null)} onPick={(parent) => { onNest(nesting.id, parent); setNesting(null); }} />
@@ -519,7 +512,6 @@ function EvidencePane({
   onDropEvidence,
   onReorder,
   onRemove,
-  onClone,
   onAddEvidence,
   onAddNote,
   notesFor,
@@ -530,10 +522,9 @@ function EvidencePane({
   view: "grid" | "list";
   thumbs: Record<string, ReactNode>;
   smallThumbs: Record<string, ReactNode>;
-  onDropEvidence: (evidenceId: string, cloneId?: string | null) => void;
+  onDropEvidence: (evidenceId: string) => void;
   onReorder: (ids: string[]) => void;
   onRemove: (item: Item) => void;
-  onClone: (item: Item) => void;
   onAddEvidence: () => void;
   onAddNote: () => void;
   notesFor: (item: Item) => Note[];
@@ -562,8 +553,8 @@ function EvidencePane({
     setOver(false);
     const raw = e.dataTransfer.getData(EVIDENCE_MIME);
     if (raw) {
-      const { evidenceId, cloneId } = JSON.parse(raw) as { evidenceId: string; cloneId?: string };
-      onDropEvidence(evidenceId, cloneId);
+      const { evidenceId } = JSON.parse(raw) as { evidenceId: string };
+      onDropEvidence(evidenceId);
     }
   };
   const acceptsDrop = (e: React.DragEvent) => e.dataTransfer.types.includes(EVIDENCE_MIME);
@@ -603,10 +594,7 @@ function EvidencePane({
         <span className="meta">
           <span className="t">
             <IconDoc size={16} />
-            <span>
-              {item.title}
-              {item.cloneId && <span className="tag-clone">Clone</span>}
-            </span>
+            <span>{item.title}</span>
           </span>
           <span className="c">{item.code}</span>
         </span>
@@ -628,7 +616,6 @@ function EvidencePane({
           label={`Actions for ${item.title}`}
           items={[
             { label: "Open document", onSelect: () => router.push(`/evidence/${item.code}`) },
-            { label: "Clone", hint: "Keep a copy to file in another folder", onSelect: () => onClone(item) },
             { label: `Remove from ${folder.name}`, hint: "The archive document is not affected", danger: true, onSelect: () => onRemove(item) },
           ]}
         />
@@ -791,23 +778,16 @@ function NoteEditor({ note, items, onSave, onDelete }: { note: Note; items: Item
 function EvidenceTray({
   folder,
   evidence,
-  clones,
+  inFolder,
   thumbs,
   onAdd,
-  onPlaceClone,
-  onClone,
-  onDiscardClone,
 }: {
   folder: Folder | null;
   evidence: Evidence[];
-  clones: Clone[];
+  inFolder: Set<string>;
   thumbs: Record<string, ReactNode>;
   onAdd: (evidenceId: string) => void;
-  onPlaceClone: (c: Clone) => void;
-  onClone: (e: Evidence) => void;
-  onDiscardClone: (c: Clone) => void;
 }) {
-  const [tab, setTab] = useState<"all" | "clones">("all");
   const [q, setQ] = useState("");
   const [batch, setBatch] = useState("");
   const [type, setType] = useState("");
@@ -825,89 +805,49 @@ function EvidenceTray({
       <div className="ws-col-head">
         <h2 id="tray-title" className="ws-col-title"><IconLayers size={24} /> Add Evidence</h2>
       </div>
-      <div className="tray-tabs" role="tablist" aria-label="Evidence source">
-        <button role="tab" type="button" aria-selected={tab === "all"} onClick={() => setTab("all")}>All Evidence</button>
-        <button role="tab" type="button" aria-selected={tab === "clones"} onClick={() => setTab("clones")}>My Clones{clones.length ? ` (${clones.length})` : ""}</button>
-      </div>
       <p className="tray-target">{folder ? <>Adding to <strong>{folder.name}</strong></> : "Select a folder to add evidence"}</p>
-
-      {tab === "all" ? (
-        <>
-          <div className="input-wrap">
-            <IconSearch size={18} />
-            <input className="input" type="search" aria-label="Search evidence" placeholder="Search evidence…" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <div className="tray-filters">
-            <select className="select" aria-label="Filter by batch" value={batch} onChange={(e) => setBatch(e.target.value)}>
-              <option value="">Batch</option>
-              {batches.map((b) => <option key={b} value={b}>Batch {String(b).padStart(2, "0")}</option>)}
-            </select>
-            <select className="select" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">Type</option>
-              {types.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          {evidence.length === 0 ? (
-            <p className="muted">No evidence has been released to your office yet.</p>
-          ) : (
-            <ul className="tray-list">
-              {list.map((e) => (
-                <li
-                  key={e.id}
-                  className="tray-item"
-                  draggable
-                  onDragStart={(ev) => {
-                    ev.dataTransfer.setData(EVIDENCE_MIME, JSON.stringify({ evidenceId: e.id }));
-                    ev.dataTransfer.effectAllowed = "copy";
-                    setDragGhost(ev, e.title, e.code);
-                  }}
-                >
-                  {thumbs[e.id]}
-                  <span className="meta">
-                    <strong>{e.title}</strong>
-                    <span>{e.code}</span>
-                  </span>
-                  <span className="tray-actions">
-                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Add ${e.title} to ${folder?.name ?? "folder"}`} disabled={!folder} onClick={() => onAdd(e.id)}>
-                      <IconPlus size={18} />
-                    </button>
-                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Clone ${e.title}`} onClick={() => onClone(e)}>
-                      <IconCopy size={17} />
-                    </button>
-                    <span className="grip" aria-hidden><IconGrip size={18} /></span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : clones.length === 0 ? (
-        <p className="muted tray-help">Clones you make wait here until you place them in a folder. Clone a document with the copy button in All Evidence or from a folder card&apos;s menu.</p>
+      <div className="input-wrap">
+        <IconSearch size={18} />
+        <input className="input" type="search" aria-label="Search evidence" placeholder="Search evidence…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <div className="tray-filters">
+        <select className="select" aria-label="Filter by batch" value={batch} onChange={(e) => setBatch(e.target.value)}>
+          <option value="">Batch</option>
+          {batches.map((b) => <option key={b} value={b}>Batch {String(b).padStart(2, "0")}</option>)}
+        </select>
+        <select className="select" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">Type</option>
+          {types.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+      {evidence.length === 0 ? (
+        <p className="muted">No evidence has been released to your office yet.</p>
       ) : (
         <ul className="tray-list">
-          {clones.map((c) => (
+          {list.map((e) => (
             <li
-              key={c.id}
+              key={e.id}
               className="tray-item"
               draggable
               onDragStart={(ev) => {
-                ev.dataTransfer.setData(EVIDENCE_MIME, JSON.stringify({ evidenceId: c.evidenceId, cloneId: c.id }));
+                ev.dataTransfer.setData(EVIDENCE_MIME, JSON.stringify({ evidenceId: e.id }));
                 ev.dataTransfer.effectAllowed = "copy";
-                setDragGhost(ev, c.title, `${c.code} · clone`);
+                setDragGhost(ev, e.title, e.code);
               }}
             >
-              {thumbs[c.evidenceId]}
+              {thumbs[e.id]}
               <span className="meta">
-                <strong>{c.title}</strong>
-                <span>{c.code} <span className="tag-clone">Clone</span></span>
+                <strong>{e.title}</strong>
+                <span>{e.code}</span>
               </span>
               <span className="tray-actions">
-                <button type="button" className="btn btn-sm" disabled={!folder} onClick={() => onPlaceClone(c)} aria-label={`Add clone of ${c.title} to ${folder?.name ?? "folder"}`}>
-                  Add to Folder
-                </button>
-                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Discard clone of ${c.title}`} onClick={() => onDiscardClone(c)}>
-                  <IconX size={16} />
-                </button>
+                {folder && inFolder.has(e.id) ? (
+                  <span className="tray-in" title={`Already in ${folder.name}`}><IconCheck size={15} /> In folder</span>
+                ) : (
+                  <button type="button" className="icon-btn icon-btn-sm" aria-label={`Add ${e.title} to ${folder?.name ?? "folder"}`} disabled={!folder} onClick={() => onAdd(e.id)}>
+                    <IconPlus size={18} />
+                  </button>
+                )}
                 <span className="grip" aria-hidden><IconGrip size={18} /></span>
               </span>
             </li>
