@@ -1,0 +1,45 @@
+import { IconCheckCircle } from "@/components/icons";
+import { RestorationAction } from "@/components/restoration-action";
+import { statusTone } from "@/components/stage-icon";
+import type { StageView } from "@/server/program";
+
+/**
+ * The restoration card shared by Home (Current Restoration) and the Restoration Bench detail panel:
+ * status badge, title, description, restoration progress, activities and the one primary action.
+ */
+export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: StageView; eyebrow: string; fallbackHref?: string; titleId: string }) {
+  const queued = stage.status === "queued";
+  const tone = queued ? "blue" : statusTone(stage);
+  return (
+    <>
+      <div className="section-head">
+        <p className="eyebrow">{eyebrow}</p>
+        <span className={`status tone-${tone}`}>{queued ? "Uploading" : stage.label}</span>
+      </div>
+      <h2 id={titleId}>{stage.title}</h2>
+      <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>
+      {!queued && (
+        <div className={`progress-box tone-${tone}`}>
+          <header>
+            <span className="label">Restoration progress</span>
+            <span className={stage.pct !== null ? "value" : "faint"}>{stage.pct !== null ? `${stage.pct}%` : "Not yet configured"}</span>
+          </header>
+          <div className="progress" role="progressbar" aria-label="Restoration progress" aria-valuenow={stage.pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${stage.pct ?? 0}%` }} />
+          </div>
+        </div>
+      )}
+      {stage.activities.length > 1 && (
+        <ul className="activity-list" aria-label="Activities">
+          {stage.activities.map((a) => (
+            <li key={a.id}>
+              <IconCheckCircle size={18} className={a.done ? "done" : ""} />
+              {a.title}
+            </li>
+          ))}
+        </ul>
+      )}
+      <RestorationAction stage={stage} fallbackHref={fallbackHref} />
+    </>
+  );
+}

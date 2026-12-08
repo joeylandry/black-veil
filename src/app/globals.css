@@ -252,8 +252,15 @@ img { max-width: 100%; display: block; }
 .hero h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.2rem, 3.4vw, 3rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); }
 .hero p { margin: 1.1rem 0 0; font-size: 1.12rem; line-height: 1.6; color: var(--ivory); }
 .current-card { padding: 1.5rem 1.6rem 1.7rem; }
-.current-card h2 { margin: .35rem 0 .25rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; }
-.current-card p { margin: 0 0 1.3rem; color: var(--ivory-2); font-size: 1.08rem; }
+.current-card .eyebrow { margin: 0; }
+.current-card h2 { margin: .5rem 0 .35rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; line-height: 1.15; }
+.current-card .desc { margin: 0 0 1.3rem; color: var(--ivory-2); font-size: 1.08rem; }
+.current-card .progress-box { margin-bottom: 1.3rem; }
+.progress-box .value { color: var(--tone, var(--gold)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress-box .progress > span { background: var(--tone, var(--green)); }
+.action-pending { display: grid; justify-items: start; gap: .6rem; }
+.action-pending p { margin: 0; font-size: .92rem; }
+.action-pending .btn .grow { text-align: left; }
 .latest { padding: 1.3rem 1.6rem 1.5rem; }
 .latest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem; border-top: 1px solid var(--line-cool); padding-top: 1.25rem; }
 .latest-item { display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: .85rem; padding: 1rem .75rem 1.1rem; border-radius: 10px; border: 1px solid transparent; text-align: center; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
@@ -305,13 +312,11 @@ a.pipeline-card:hover, button.pipeline-card:hover { border-color: var(--line-str
 
 /* ═════════════════════════════ Restoration Bench page ═════════════════════════════ */
 .bench { display: grid; grid-template-columns: minmax(340px, 520px) minmax(0, 1fr); gap: 2.25rem; align-items: start; }
-.bench-detail { position: sticky; top: calc(var(--header-h) + 1.5rem); padding: 2rem 2rem 2.2rem; }
-.bench-detail h2 { margin: .7rem 0 .9rem; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem, 3vw, 2.7rem); line-height: 1.1; }
-.bench-detail .desc { margin: 0 0 1.6rem; font-size: 1.1rem; color: var(--ivory-2); }
+.bench-detail { position: sticky; top: calc(var(--header-h) + 1.5rem); }
 .progress-box { padding: 1.2rem 1.3rem 1.35rem; border-radius: 10px; border: 1px solid var(--line-cool); background: rgba(8,12,19,.5); margin-bottom: 1.6rem; }
 .progress-box header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .8rem; }
 .progress-box .label { font-size: .82rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ivory-2); }
-.activity-list { margin: 0 0 1.6rem; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.activity-list { margin: 0 0 1.3rem; padding: 0; list-style: none; display: grid; gap: .45rem; }
 .activity-list li { display: flex; align-items: center; gap: .7rem; color: var(--ivory-2); }
 .activity-list .done { color: var(--green); }
 

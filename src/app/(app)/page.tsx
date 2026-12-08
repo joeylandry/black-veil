@@ -3,8 +3,7 @@ import Link from "next/link";
 import { IconArrowRight, IconDoc } from "@/components/icons";
 import { DocThumb } from "@/components/documents/doc-thumb";
 import { Pipeline } from "@/components/pipeline";
-import { RestorationAction } from "@/components/restoration-action";
-import { statusTone } from "@/components/stage-icon";
+import { StageCard } from "@/components/stage-card";
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
@@ -35,20 +34,15 @@ export default async function HomePage() {
         </section>
 
         <section className="panel current-card" aria-labelledby="current-title">
-          <div className="section-head">
-            <p className="eyebrow">Current Restoration</p>
-            {current && <span className={`status tone-${statusTone(current)}`}>{current.label}</span>}
-          </div>
           {current ? (
-            <>
-              <h2 id="current-title">{current.title}</h2>
-              <p>{current.description ?? "Details for this restoration will be published soon."}</p>
-              <RestorationAction stage={current} fallbackHref={`/restoration-bench?stage=${current.position}`} />
-            </>
+            <StageCard stage={current} eyebrow="Current Restoration" fallbackHref={`/restoration-bench?stage=${current.position}`} titleId="current-title" />
           ) : (
             <>
+              <div className="section-head">
+                <p className="eyebrow">Current Restoration</p>
+              </div>
               <h2 id="current-title">Awaiting the first restoration</h2>
-              <p>The restoration bench opens when the program begins.</p>
+              <p className="desc">The restoration bench opens when the program begins.</p>
             </>
           )}
         </section>
