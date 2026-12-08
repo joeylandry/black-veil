@@ -16,7 +16,6 @@ import {
   IconNote,
   IconPencil,
   IconPlus,
-  IconPlusCircle,
   IconSearch,
   IconTrash,
 } from "@/components/icons";
@@ -534,7 +533,7 @@ function EvidencePane({
   const [over, setOver] = useState(false);
   const [dragItem, setDragItem] = useState<string | null>(null);
   const [addMenu, setAddMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     if (!addMenu) return;
@@ -639,28 +638,23 @@ function EvidencePane({
     >
       <ul className={view === "grid" ? "ws-grid" : "ws-list"}>
         {items.map(card)}
-        <li className="ws-drop">
-          <div className="ws-drop-inner">
-            <IconPlusCircle size={30} />
-            <span>Drop evidence here<br />or add an item</span>
-          </div>
-          <div className="ws-add" ref={menuRef}>
-            <button type="button" className="icon-btn is-gold" aria-label={`Add to ${folder.name}`} aria-haspopup="menu" aria-expanded={addMenu} onClick={() => setAddMenu((v) => !v)}>
-              <IconPlus size={20} />
-            </button>
-            {addMenu && (
-              <div className="menu" role="menu">
-                <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddEvidence(); }}>
-                  <IconSearch size={18} />
-                  <span>Add Evidence…<small>Search and add from the archive</small></span>
-                </button>
-                <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddNote(); }}>
-                  <IconNote size={18} />
-                  <span>Add Note<small>Create a new note in this folder</small></span>
-                </button>
-              </div>
-            )}
-          </div>
+        <li className="ws-drop" ref={menuRef}>
+          <button type="button" className="ws-drop-btn" aria-label={`Add to ${folder.name}`} aria-haspopup="menu" aria-expanded={addMenu} onClick={() => setAddMenu((v) => !v)}>
+            <span className="ws-drop-plus" aria-hidden><IconPlus size={22} /></span>
+            <span>{over ? "Drop to add" : "Add or drop evidence"}</span>
+          </button>
+          {addMenu && (
+            <div className="menu" role="menu">
+              <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddEvidence(); }}>
+                <IconSearch size={18} />
+                <span>Add Evidence…<small>Search and add from the archive</small></span>
+              </button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddNote(); }}>
+                <IconNote size={18} />
+                <span>Add Note<small>Create a new note in this folder</small></span>
+              </button>
+            </div>
+          )}
         </li>
       </ul>
     </div>

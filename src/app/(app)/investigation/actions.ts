@@ -88,16 +88,24 @@ export async function deleteNoteAction(noteId: string) {
   return run((tx, owner) => ws.deleteNote(tx, owner, id.parse(noteId)));
 }
 
-const timelineInput = z.object({
-  whenLabel: z.string().trim().max(80, "Keep the time short (80 characters)."),
-  title: z.string().trim().min(1, "Give the event a title.").max(160),
-  details: z.string().trim().max(5000),
-  evidenceIds: z.array(id).max(50),
-});
-export async function createTimelineEventAction(input: { whenLabel: string; title: string; details: string; evidenceIds: string[] }) {
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.").refine((d) => !Number.isNaN(Date.parse(d)), "Choose a valid date.");
+const timelineInput = z
+  .object({
+    datePrecision: z.enum(["day", "month", "year", "none"]),
+    date: isoDate.nullable(),
+    timeOfDay: z.enum(["morning", "afternoon", "evening", "night"]).nullable(),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a valid time.").nullable(),
+    title: z.string().trim().min(1, "Give the event a title.").max(160),
+    details: z.string().trim().max(5000),
+    evidenceIds: z.array(id).max(50),
+  })
+  .refine((v) => v.datePrecision === "none" || v.date !== null, { message: "Choose when it happened, or pick Unknown." });
+type TimelineFields = z.input<typeof timelineInput>;
+
+export async function createTimelineEventAction(input: TimelineFields) {
   return run((tx, owner) => ws.createTimelineEvent(tx, owner, timelineInput.parse(input)));
 }
-export async function updateTimelineEventAction(eventId: string, input: { whenLabel: string; title: string; details: string; evidenceIds: string[] }) {
+export async function updateTimelineEventAction(eventId: string, input: TimelineFields) {
   return run((tx, owner) => ws.updateTimelineEvent(tx, owner, id.parse(eventId), timelineInput.parse(input)));
 }
 export async function attachTimelineEvidenceAction(eventId: string, evidenceId: string) {
@@ -105,7 +113,4 @@ export async function attachTimelineEvidenceAction(eventId: string, evidenceId: 
 }
 export async function deleteTimelineEventAction(eventId: string) {
   return run((tx, owner) => ws.deleteTimelineEvent(tx, owner, id.parse(eventId)));
-}
-export async function moveTimelineEventAction(eventId: string, direction: "up" | "down") {
-  return run((tx, owner) => ws.moveTimelineEvent(tx, owner, id.parse(eventId), z.enum(["up", "down"]).parse(direction)));
 }

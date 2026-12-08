@@ -525,12 +525,6 @@ button.atcf-chip:hover:not(:disabled) { background: var(--gold); color: #17120a;
 .ws-card-menu { position: absolute; top: 2px; right: 2px; }
 .ws-list .ws-card-link { grid-template-columns: auto 1fr; align-items: center; padding: .5rem .7rem; padding-right: 3rem; }
 .ws-list .ws-card-menu { top: 50%; transform: translateY(-50%); right: .5rem; }
-.ws-drop { position: relative; min-height: 190px; border-radius: 10px; border: 1.5px dashed rgba(220,183,109,.45); display: grid; place-items: center; grid-column: span 2; }
-.ws-list .ws-drop { min-height: 110px; grid-column: auto; }
-.ws-drop-inner { display: grid; justify-items: center; gap: .6rem; text-align: center; color: var(--ivory-2); padding: 1rem; font-size: .95rem; }
-.ws-add { position: absolute; top: .7rem; right: .7rem; }
-.ws-add .menu { min-width: 250px; }
-.ws-add .menu-item svg { flex: none; color: var(--ivory-2); }
 
 .ws-center { container-type: inline-size; }
 .ws-notes { display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 1rem; }
@@ -585,7 +579,6 @@ button.atcf-chip:hover:not(:disabled) { background: var(--gold); color: #17120a;
   .workspace { grid-template-columns: 1fr; }
   .workspace > .panel { min-height: 0; }
   .ws-notes { grid-template-columns: 1fr; }
-  .ws-drop { grid-column: auto; }
   .folder-row .menu-anchor { opacity: 1; }
 }
 
@@ -770,7 +763,8 @@ a.brand:focus-visible, .topbar-home:focus-visible { outline: 2px solid var(--gol
 .tl-event:hover .tl-card { border-color: var(--line-strong); }
 .tl-event.is-over .tl-card { border-color: var(--gold); border-style: dashed; background: rgba(220,183,109,.06); }
 .tl-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
-.tl-when { margin: 0 0 .15rem; color: var(--gold); font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.tl-when-label { margin: 0 0 .15rem; color: var(--gold); font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.tl-when-label.is-undated { color: var(--ivory-3); }
 .tl-title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 1.2rem; color: var(--ivory); }
 .tl-details { margin: .45rem 0 0; color: var(--ivory-2); font-size: .92rem; line-height: 1.55; white-space: pre-wrap; }
 .tl-actions { display: flex; gap: .1rem; flex: none; opacity: .55; transition: opacity .15s; }
@@ -785,9 +779,23 @@ a.brand:focus-visible, .topbar-home:focus-visible { outline: 2px solid var(--gol
 .tl-attach { width: auto; min-height: 34px; padding-top: .25rem; padding-bottom: .25rem; font-size: .85rem; }
 .tl-drop-hint { margin: .5rem 0 0; color: var(--gold); font-size: .85rem; }
 .tl-form { display: grid; gap: .8rem; border-color: rgba(220,183,109,.5); }
-.tl-form-row { display: flex; gap: .8rem; flex-wrap: wrap; }
-.tl-when-field { width: 170px; }
+.tl-when { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tl-when legend { width: 100%; padding: 0; margin-bottom: .45rem; }
+.tl-when .select, .tl-when .input { width: auto; min-height: 40px; }
+.tl-when .input[type="date"], .tl-when .input[type="time"] { color-scheme: dark; }
+.tl-year { width: 6.5rem !important; }
 .tl-form .textarea { min-height: 80px; }
 .tl-form .form-error { margin: 0; }
-@media (max-width: 640px) { .timeline-head { flex-direction: column; } .tl-when-field { width: 100%; } }
+@media (max-width: 640px) { .timeline-head { flex-direction: column; } .tl-when .select, .tl-when .input { flex: 1 1 100%; } }
 .tray-in { display: inline-flex; align-items: center; gap: .25rem; color: var(--ivory-3); font-size: .8rem; white-space: nowrap; }
+
+/* The next empty slot in a folder: drop evidence here, or click to add. Same size as a card. */
+.ws-drop { position: relative; min-height: 190px; display: grid; }
+.ws-list .ws-drop { min-height: 64px; }
+.ws-drop-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; width: 100%; padding: 1rem .6rem; border-radius: 10px; border: 1.5px dashed rgba(220,183,109,.45); background: transparent; color: var(--ivory-2); font: inherit; font-size: .88rem; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.ws-list .ws-drop-btn { flex-direction: row; padding: .6rem; }
+.ws-drop-btn:hover, .ws-drop-btn[aria-expanded="true"], .ws-evidence.is-over .ws-drop-btn { border-color: var(--gold); background: rgba(220,183,109,.07); color: var(--ivory); }
+.ws-drop-plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--gold-button); color: #1a140a; box-shadow: 0 6px 18px rgba(214,172,98,.18); }
+.ws-list .ws-drop-plus { width: 34px; height: 34px; border-radius: 9px; }
+.ws-drop .menu { top: calc(100% + .4rem); left: 0; right: auto; min-width: 250px; }
+.ws-drop .menu-item svg { flex: none; color: var(--ivory-2); }

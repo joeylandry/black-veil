@@ -14,6 +14,7 @@ import {
   pgView,
   primaryKey,
   text,
+  time,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -271,7 +272,10 @@ export const caseNoteEvidence = pgTable(
 export const caseTimelineEvents = pgTable("case_timeline_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerId: uuid("owner_id").notNull(),
-  whenLabel: text("when_label").notNull().default(""),
+  datePrecision: text("date_precision").$type<"day" | "month" | "year" | "none">().notNull().default("none"),
+  eventDate: date("event_date", { mode: "string" }),
+  timeOfDay: text("time_of_day").$type<"morning" | "afternoon" | "evening" | "night">(),
+  eventTime: time("event_time"),
   title: text("title").notNull(),
   details: text("details").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),

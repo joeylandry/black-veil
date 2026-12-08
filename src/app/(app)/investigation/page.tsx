@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { DocThumb } from "@/components/documents/doc-thumb";
+import { EVENT } from "@/content/batch-01/documents";
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
@@ -11,6 +12,12 @@ import { Timeline } from "./timeline";
 import { Workspace } from "./workspace";
 
 export const metadata: Metadata = { title: "My Investigation" };
+
+/** The night of the masquerade (from the Batch 01 content) as YYYY-MM-DD: the default day for new timeline events. */
+function eventDateIso() {
+  const d = new Date(`${EVENT.eventDate} 12:00 UTC`);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
 
 export default async function InvestigationPage({ searchParams }: PageProps<"/investigation">) {
   const user = await requireParticipant();
@@ -59,7 +66,11 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
         initialTab={params.tab === "notes" ? "notes" : "evidence"}
         initialNoteId={typeof params.note === "string" && data.notes.some((n) => n.id === params.note) ? params.note : null}
       />
-      <Timeline events={data.timeline} evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title }))} />
+      <Timeline
+        events={data.timeline}
+        evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title }))}
+        defaultDate={data.evidence.length ? eventDateIso() : ""}
+      />
     </div>
   );
 }

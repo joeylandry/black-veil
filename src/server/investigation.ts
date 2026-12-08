@@ -6,6 +6,7 @@
  */
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor } from "@/lib/db/driver";
+import { compareWhen, normalizeWhen, type When } from "@/lib/timeline-when";
 import {
   caseFolderItems,
   caseFolders,
@@ -253,16 +254,24 @@ export async function deleteNote(tx: Executor, ownerId: string, noteId: string) 
 
 /* ───────────────────────────── My Timeline ───────────────────────────── */
 
-export type TimelineEvent = { id: string; whenLabel: string; title: string; details: string; evidence: { id: string; code: string; title: string }[] };
-export type TimelineInput = { whenLabel: string; title: string; details: string; evidenceIds: string[] };
+export type TimelineEvent = When & { id: string; title: string; details: string; evidence: { id: string; code: string; title: string }[] };
+export type TimelineInput = When & { title: string; details: string; evidenceIds: string[] };
 
-/** The owner's timeline in their chosen order, each event with the released documents attached to it. */
+/** The owner's timeline in date order (undated events last), each event with the released documents attached. */
 export async function listTimeline(tx: Executor, ownerId: string): Promise<TimelineEvent[]> {
-  const events = await tx
-    .select()
-    .from(caseTimelineEvents)
-    .where(eq(caseTimelineEvents.ownerId, ownerId))
-    .orderBy(asc(caseTimelineEvents.sortOrder), asc(caseTimelineEvents.createdAt));
+  const rows = await tx.select().from(caseTimelineEvents).where(eq(caseTimelineEvents.ownerId, ownerId));
+  const events = rows
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      details: e.details,
+      sortOrder: e.sortOrder,
+      datePrecision: e.datePrecision,
+      date: e.eventDate,
+      timeOfDay: e.timeOfDay,
+      time: e.eventTime ? e.eventTime.slice(0, 5) : null,
+    }))
+    .sort(compareWhen);
   const links = events.length
     ? await tx
         .select({ eventId: caseTimelineEvidence.eventId, id: evidenceItems.id, code: evidenceItems.code, title: evidenceItems.title })
@@ -274,11 +283,19 @@ export async function listTimeline(tx: Executor, ownerId: string): Promise<Timel
     : [];
   return events.map((e) => ({
     id: e.id,
-    whenLabel: e.whenLabel,
     title: e.title,
     details: e.details,
+    datePrecision: e.datePrecision,
+    date: e.date,
+    timeOfDay: e.timeOfDay,
+    time: e.time,
     evidence: links.filter((l) => l.eventId === e.id).map(({ id, code, title }) => ({ id, code, title })),
   }));
+}
+
+function whenColumns(input: When) {
+  const w = normalizeWhen(input);
+  return { datePrecision: w.datePrecision, eventDate: w.date, timeOfDay: w.timeOfDay, eventTime: w.time };
 }
 
 async function setTimelineEvidence(tx: Executor, ownerId: string, eventId: string, evidenceIds: string[]) {
@@ -294,7 +311,7 @@ export async function createTimelineEvent(tx: Executor, ownerId: string, input: 
     .where(eq(caseTimelineEvents.ownerId, ownerId));
   const [row] = await tx
     .insert(caseTimelineEvents)
-    .values({ ownerId, whenLabel: input.whenLabel, title: input.title, details: input.details, sortOrder: Number(next) })
+    .values({ ownerId, ...whenColumns(input), title: input.title, details: input.details, sortOrder: Number(next) })
     .returning({ id: caseTimelineEvents.id });
   await setTimelineEvidence(tx, ownerId, row.id, input.evidenceIds);
   return row.id;
@@ -303,7 +320,7 @@ export async function createTimelineEvent(tx: Executor, ownerId: string, input: 
 export async function updateTimelineEvent(tx: Executor, ownerId: string, eventId: string, input: TimelineInput) {
   const [row] = await tx
     .update(caseTimelineEvents)
-    .set({ whenLabel: input.whenLabel, title: input.title, details: input.details, updatedAt: new Date() })
+    .set({ ...whenColumns(input), title: input.title, details: input.details, updatedAt: new Date() })
     .where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)))
     .returning({ id: caseTimelineEvents.id });
   if (!row) throw new Error("That event no longer exists.");
@@ -320,20 +337,4 @@ export async function attachTimelineEvidence(tx: Executor, ownerId: string, even
 
 export async function deleteTimelineEvent(tx: Executor, ownerId: string, eventId: string) {
   await tx.delete(caseTimelineEvents).where(and(eq(caseTimelineEvents.id, eventId), eq(caseTimelineEvents.ownerId, ownerId)));
-}
-
-/** Swaps an event with its neighbour. */
-export async function moveTimelineEvent(tx: Executor, ownerId: string, eventId: string, direction: "up" | "down") {
-  const events = await tx
-    .select({ id: caseTimelineEvents.id })
-    .from(caseTimelineEvents)
-    .where(eq(caseTimelineEvents.ownerId, ownerId))
-    .orderBy(asc(caseTimelineEvents.sortOrder), asc(caseTimelineEvents.createdAt));
-  const i = events.findIndex((e) => e.id === eventId);
-  const j = direction === "up" ? i - 1 : i + 1;
-  if (i < 0 || j < 0 || j >= events.length) return;
-  [events[i], events[j]] = [events[j], events[i]];
-  for (const [index, e] of events.entries()) {
-    await tx.update(caseTimelineEvents).set({ sortOrder: index + 1 }).where(eq(caseTimelineEvents.id, e.id));
-  }
 }

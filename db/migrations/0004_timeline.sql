@@ -5,12 +5,19 @@
 create table case_timeline_events (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references profiles(id) on delete cascade,
-  when_label text not null default '' check (char_length(when_label) <= 80),
+  -- When it happened, as precisely as the participant knows. Events are shown in this order; undated ones last.
+  date_precision text not null default 'none' check (date_precision in ('day', 'month', 'year', 'none')),
+  event_date date,                         -- the day; the 1st of the month / January 1st for month / year precision
+  time_of_day text check (time_of_day in ('morning', 'afternoon', 'evening', 'night')),
+  event_time time,                         -- an exact time, for day precision only
   title text not null check (char_length(title) between 1 and 160),
   details text not null default '' check (char_length(details) <= 5000),
   sort_order int not null default 0,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check ((date_precision = 'none') = (event_date is null)),
+  check (date_precision = 'day' or (time_of_day is null and event_time is null)),
+  check (time_of_day is null or event_time is null)
 );
 create index case_timeline_events_owner_idx on case_timeline_events (owner_id, sort_order);
 
