@@ -258,6 +258,13 @@ img { max-width: 100%; display: block; }
 .current-card .progress-box { margin-bottom: 1.3rem; }
 .progress-box .value { color: var(--tone, var(--gold)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .progress-box .progress > span { background: var(--tone, var(--green)); }
+.status-wrap { display: inline-flex; align-items: center; gap: .4rem; }
+.info-tip { position: relative; display: inline-flex; }
+.info-tip-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--danger); cursor: help; }
+.info-tip-btn:hover, .info-tip-btn:focus-visible { background: rgba(224,122,107,.14); outline: none; }
+.info-tip-body { position: absolute; z-index: 40; top: calc(100% + .5rem); right: -.25rem; width: 260px; padding: .75rem .9rem; border-radius: 10px; border: 1px solid var(--line-strong); background: #141b26; box-shadow: 0 14px 40px rgba(0,0,0,.55); color: var(--ivory-2); font-size: .9rem; line-height: 1.45; text-align: left; opacity: 0; visibility: hidden; translate: 0 -4px; transition: opacity .15s, translate .15s, visibility .15s; pointer-events: none; }
+.info-tip-body strong { display: block; margin-bottom: .2rem; color: var(--ivory); font-weight: 600; }
+.info-tip:hover .info-tip-body, .info-tip:focus-within .info-tip-body { opacity: 1; visibility: visible; translate: 0 0; }
 .action-pending { display: grid; justify-items: start; gap: .6rem; }
 .action-pending p { margin: 0; font-size: .92rem; }
 .action-pending .btn .grow { text-align: left; }
