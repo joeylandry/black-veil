@@ -125,6 +125,13 @@ img { max-width: 100%; display: block; }
 .status { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--ivory-2); background: rgba(255,255,255,.06); }
 .status-active { color: var(--green); background: var(--green-wash); }
 .status-gold { color: var(--gold); background: var(--gold-wash); }
+/* Stage status tones (Home, Restoration Bench): --tone drives badges, active nodes and progress bars. */
+.tone-red { --tone: var(--danger); --tone-wash: rgba(224,122,107,.15); }
+.tone-amber { --tone: #e6a94f; --tone-wash: rgba(230,169,79,.15); }
+.tone-green { --tone: var(--green); --tone-wash: var(--green-wash); }
+.tone-blue { --tone: #7fb0e3; --tone-wash: rgba(127,176,227,.14); }
+.tone-muted { --tone: var(--ivory-2); --tone-wash: rgba(255,255,255,.06); }
+.status[class*="tone-"] { color: var(--tone); background: var(--tone-wash); }
 .status-plain { background: transparent; padding: 0; letter-spacing: .08em; }
 
 .progress { position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
@@ -244,11 +251,6 @@ img { max-width: 100%; display: block; }
 .hero > * { position: relative; z-index: 1; max-width: 560px; }
 .hero h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.2rem, 3.4vw, 3rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); }
 .hero p { margin: 1.1rem 0 0; font-size: 1.12rem; line-height: 1.6; color: var(--ivory); }
-.archive-progress { padding: 1.4rem 1.6rem 1.6rem; }
-.archive-progress header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.archive-progress h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 1.55rem; letter-spacing: .16em; text-transform: uppercase; }
-.archive-progress .value { font-size: 1.05rem; color: var(--ivory); }
-.archive-progress .progress { height: 14px; }
 .current-card { padding: 1.5rem 1.6rem 1.7rem; }
 .current-card h2 { margin: .35rem 0 .25rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; }
 .current-card p { margin: 0 0 1.3rem; color: var(--ivory-2); font-size: 1.08rem; }
@@ -267,13 +269,15 @@ img { max-width: 100%; display: block; }
 .pipeline::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 22px; width: 2px; background: rgba(255,255,255,.12); }
 .pipeline > li { position: relative; }
 .pipeline .node { position: absolute; left: -2.4rem; top: 50%; translate: 0 -50%; width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,.3); background: var(--bg); }
-.pipeline .is-active .node { border-color: var(--green); box-shadow: 0 0 0 4px rgba(79,201,112,.18); }
-.pipeline .is-active .node::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--green); }
-.pipeline .is-done .node { border-color: var(--gold); background: var(--gold); }
+.pipeline .is-active .node { border-color: var(--tone, var(--green)); box-shadow: 0 0 0 4px var(--tone-wash, rgba(79,201,112,.18)); }
+.pipeline .is-active .node::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--tone, var(--green)); }
+.pipeline .is-done .node { border-color: var(--green); background: var(--green); }
 .pipeline-card { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: .9rem; min-height: 62px; padding: .7rem .9rem; border-radius: 10px; border: 1px solid var(--line-cool); background: rgba(19,27,40,.65); color: inherit; width: 100%; text-align: left; }
 a.pipeline-card:hover, button.pipeline-card:hover { border-color: var(--line-strong); }
 .pipeline-card[aria-current="true"] { border-color: var(--line-strong); background: rgba(26,35,50,.9); }
-.is-active > .pipeline-card { border-color: rgba(79,201,112,.55); background: linear-gradient(180deg, rgba(30,58,40,.45), rgba(16,32,24,.5)); }
+.is-active > .pipeline-card { border-color: color-mix(in srgb, var(--tone, var(--green)) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--tone, var(--green)) 14%, rgba(19,27,40,.8)), rgba(16,24,34,.6)); }
+.pipeline .pulse { background: var(--tone, var(--green)); }
+.pipeline .progress > span { background: var(--tone, var(--green)); }
 .pipeline-card .ico { color: var(--ivory-2); }
 .is-active > .pipeline-card .ico { color: var(--ivory); }
 .pipeline-card strong { display: block; font-weight: 600; font-size: 1.02rem; line-height: 1.25; }

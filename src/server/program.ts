@@ -1,9 +1,7 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Executor } from "@/lib/db/driver";
 import {
-  evidenceBatches,
   programStages,
-  regionalEvidenceReleases,
   restorationActivities,
   restorationCompletions,
 } from "@/lib/db/schema";
@@ -91,17 +89,4 @@ export async function getStagesForParticipant(tx: Executor, userId: string): Pro
       isCurrent: s.id === current?.id,
     };
   });
-}
-
-/**
- * Archive Restoration (Home): evidence batches released to the participant's office out of all configured
- * batches. One definition, regional, backed only by release records.
- */
-export async function getArchiveRestoration(tx: Executor) {
-  const [{ total }] = await tx.select({ total: sql<number>`count(*)::int` }).from(evidenceBatches);
-  const [{ released }] = await tx
-    .select({ released: sql<number>`count(*)::int` })
-    .from(regionalEvidenceReleases)
-    .where(and(eq(regionalEvidenceReleases.status, "released"), eq(regionalEvidenceReleases.regionId, sql`app_user_region()`)));
-  return { released: Number(released), total: Number(total), pct: total ? Math.round((Number(released) / Number(total)) * 100) : 0 };
 }

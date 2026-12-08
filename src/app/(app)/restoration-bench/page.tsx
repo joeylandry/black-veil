@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IconCheckCircle } from "@/components/icons";
 import { Pipeline } from "@/components/pipeline";
 import { RestorationAction } from "@/components/restoration-action";
+import { statusTone } from "@/components/stage-icon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { asParticipant } from "@/server/participant";
 import { getStagesForParticipant } from "@/server/program";
@@ -31,7 +32,7 @@ export default async function RestorationBenchPage({ searchParams }: PageProps<"
           <section className="panel bench-detail" aria-labelledby="detail-title">
             <div className="section-head">
               <p className="eyebrow">{selected.isCurrent ? "Current Restoration" : selected.status === "closed" ? "Completed Restoration" : "Upcoming Restoration"}</p>
-              <span className={`status ${selected.status === "active" ? "status-active" : ""}`}>{selected.label}</span>
+              <span className={`status tone-${statusTone(selected)}`}>{selected.label}</span>
             </div>
             <h2 id="detail-title">{selected.title}</h2>
             <p className="desc">{selected.description ?? "Details for this restoration will be published soon."}</p>

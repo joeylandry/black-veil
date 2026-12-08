@@ -4,21 +4,21 @@ import { IconArrowRight, IconDoc } from "@/components/icons";
 import { DocThumb } from "@/components/documents/doc-thumb";
 import { Pipeline } from "@/components/pipeline";
 import { RestorationAction } from "@/components/restoration-action";
+import { statusTone } from "@/components/stage-icon";
 import { applyCanonDeep } from "@/content/canon";
 import { requireParticipant } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db/client";
 import { getCanon, listReleasedEvidence } from "@/server/evidence";
 import { asParticipant } from "@/server/participant";
-import { getArchiveRestoration, getStagesForParticipant } from "@/server/program";
+import { getStagesForParticipant } from "@/server/program";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
   const user = await requireParticipant();
   const canon = await getCanon(await getDb());
-  const { stages, archive, latest } = await asParticipant(user, async (tx) => ({
+  const { stages, latest } = await asParticipant(user, async (tx) => ({
     stages: await getStagesForParticipant(tx, user.id),
-    archive: await getArchiveRestoration(tx),
     latest: (await listReleasedEvidence(tx)).slice(0, 3),
   }));
   const current = stages.find((s) => s.isCurrent) ?? null;
@@ -34,22 +34,10 @@ export default async function HomePage() {
           </p>
         </section>
 
-        <section className="panel archive-progress" aria-labelledby="archive-title">
-          <header>
-            <h2 id="archive-title">Archive Restoration</h2>
-            <span className="value">
-              {archive.released} of {archive.total} batches restored
-            </span>
-          </header>
-          <div className="progress" role="progressbar" aria-labelledby="archive-title" aria-valuenow={archive.pct} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ width: `${archive.pct}%` }} />
-          </div>
-        </section>
-
         <section className="panel current-card" aria-labelledby="current-title">
           <div className="section-head">
             <p className="eyebrow">Current Restoration</p>
-            {current && <span className={`status ${current.mine === "complete" ? "status-gold" : "status-active"}`}>{current.label}</span>}
+            {current && <span className={`status tone-${statusTone(current)}`}>{current.label}</span>}
           </div>
           {current ? (
             <>
