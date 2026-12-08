@@ -45,9 +45,17 @@ database. `npm run db:seed` (production seeding) never creates them.
 
 On Vercel this repository runs in **demo mode** (`src/lib/demo.ts`): it ignores `DATABASE_URL`, uses a temporary
 in-memory sample database, sends no email, and lists demo logins on the access page — one investigator per office
-plus a Game Master, all with the password `BlackVeil1926`. Data resets whenever Vercel starts a fresh server
-instance. Set `DEMO_MODE=0` in Vercel before using a deployment for anything real (the LEAP repository never
+plus a Game Master, all with the password `BlackVeil1926`. The Merrimack and Westlake investigators start with a
+few sample case folders. Set `DEMO_MODE=0` in Vercel before using a deployment for anything real (the LEAP repository never
 enables demo mode in production). The same demo logins also work in local preview.
+
+**Where demo data lives.** By default each server instance gets its own temporary in-memory copy of the sample
+database, restored from a snapshot made at build time (`scripts/demo-snapshot.ts`). Vercel runs several
+instances, so anything a tester saves (folders, notes, saved documents) can seem to vanish when the next request
+reaches another instance. For a demo where saved work sticks, give it a separate Postgres database and set
+`DEMO_DATABASE_URL` on the Vercel project (for example: Vercel → Storage → create a Neon database, connect it with
+the environment-variable prefix `DEMO`, which sets `DEMO_DATABASE_URL`). Demo mode then migrates and seeds that
+database on first use. Never point it at the production database.
 
 ## Scripts
 

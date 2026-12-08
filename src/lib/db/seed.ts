@@ -1,6 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { AppDb } from "./driver";
 import {
+  caseFolderItems,
+  caseFolders,
   adminAuditLog,
   evidenceBatches,
   evidenceItems,
@@ -166,6 +168,8 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
     details: { region: "merrimack", note: "Local preview seed" },
   });
 
+  await seedDemoCaseFiles(db);
+
   if (opts.log) {
     console.log(
       [
@@ -196,6 +200,50 @@ export async function ensureDemoAccounts(db: AppDb) {
     if (account.gameMaster) {
       const [row] = await db.select({ id: profiles.id }).from(profiles).where(sql`lower(${profiles.email}) = ${account.email}`);
       if (row) await db.insert(userRoles).values({ profileId: row.id, role: "game_master" }).onConflictDoNothing();
+    }
+  }
+}
+
+/**
+ * Sample case folders for some demo investigators, so the workspace and the Add to Case File browser have
+ * something in them. Folder names are generic organising labels; the items are released Batch 01 documents.
+ * Skips any account that already has folders. Idempotent.
+ */
+const DEMO_CASE_FILES: Record<string, { name: string; codes: string[]; children?: { name: string; codes: string[] }[] }[]> = {
+  // Merrimack's demo investigator (Batch 01 is released there in the preview seed).
+  merrimack: [
+    { name: "Timeline", codes: ["BV-001", "BV-002"] },
+    { name: "People", codes: ["BV-004"], children: [{ name: "Staff", codes: ["BV-006"] }, { name: "Guests", codes: ["BV-004"] }] },
+    { name: "The Venue", codes: ["BV-005", "BV-003"] },
+    { name: "Open Questions", codes: [] },
+  ],
+  // Westlake's demo investigator (no evidence released there yet, so the folders start empty).
+  westlake: [
+    { name: "Timeline", codes: [] },
+    { name: "People", codes: [] },
+  ],
+};
+
+export async function seedDemoCaseFiles(db: AppDb) {
+  const evidence = new Map((await db.select({ id: evidenceItems.id, code: evidenceItems.code }).from(evidenceItems)).map((e) => [e.code, e.id]));
+  for (const [regionId, folders] of Object.entries(DEMO_CASE_FILES)) {
+    const ownerId = DEMO_ACCOUNTS.find((a) => a.regionId === regionId && !a.gameMaster)?.id;
+    if (!ownerId) continue;
+    const existing = await db.select({ id: caseFolders.id }).from(caseFolders).where(eq(caseFolders.ownerId, ownerId));
+    if (existing.length) continue;
+    let order = 0;
+    const make = async (name: string, codes: string[], parentId: string | null) => {
+      const [folder] = await db.insert(caseFolders).values({ ownerId, name, parentId, sortOrder: ++order }).returning({ id: caseFolders.id });
+      let i = 0;
+      for (const code of codes) {
+        const evidenceId = evidence.get(code);
+        if (evidenceId) await db.insert(caseFolderItems).values({ ownerId, folderId: folder.id, evidenceId, sortOrder: ++i }).onConflictDoNothing();
+      }
+      return folder.id;
+    };
+    for (const f of folders) {
+      const parent = await make(f.name, f.codes, null);
+      for (const c of f.children ?? []) await make(c.name, c.codes, parent);
     }
   }
 }
