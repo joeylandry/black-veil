@@ -196,7 +196,7 @@ img { max-width: 100%; display: block; }
 
 /* Page banner: title on the left, waterfront image fading in on the right */
 .banner { position: relative; display: flex; align-items: center; min-height: 172px; margin: 0 -2.25rem 1.75rem; padding: 1.5rem 2.25rem; overflow: hidden; border-bottom: 1px solid var(--line); }
-.banner::before { content: ""; position: absolute; inset: 0 0 0 auto; width: min(64%, 860px); background: url("/images/black-veil-exterior.png") 72% 58% / cover no-repeat; }
+.banner::before { content: ""; position: absolute; inset: 0 0 0 auto; width: min(64%, 860px); background: url("/images/black-veil-exterior.png") right center / auto 100% no-repeat; mask-image: linear-gradient(90deg, transparent 20%, #000 55%); }
 .banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 38%, rgba(8,13,21,.86) 55%, rgba(8,13,21,.25) 85%, rgba(8,13,21,.1)); }
 .banner > * { position: relative; z-index: 1; max-width: 760px; }
 .page-title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.3rem, 3.6vw, 3.2rem); line-height: 1.08; letter-spacing: -.005em; }
@@ -247,13 +247,14 @@ img { max-width: 100%; display: block; }
 .home-main { display: grid; gap: 1.25rem; align-content: start; padding: 1.75rem 1.75rem 3rem 2.25rem; }
 .hero { position: relative; overflow: hidden; min-height: 268px; padding: 2.2rem 2.4rem; border-radius: var(--radius); border: 1px solid var(--line); background: #0a0f17; }
 /* The Black Veil exterior fills the hero; a left-to-right scrim keeps the title and intro text readable. */
-.hero::before { content: ""; position: absolute; inset: 0; background: url("/images/black-veil-exterior.png") 30% center / cover no-repeat; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,15,23,.95) 0%, rgba(10,15,23,.88) 45%, rgba(10,15,23,.6) 70%, rgba(10,15,23,.3) 100%), linear-gradient(0deg, rgba(10,15,23,.5), rgba(10,15,23,0) 50%); }
+/* The whole picture shows edge to edge (scaled to the hero's width, anchored to the bottom); its dark sky fades into the hero's background above. */
+.hero::before { content: ""; position: absolute; inset: 0; background: url("/images/black-veil-exterior.png") center bottom / 100% auto no-repeat; mask-image: linear-gradient(180deg, transparent 0, #000 30%); }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,15,23,.92) 0%, rgba(10,15,23,.82) 45%, rgba(10,15,23,.5) 70%, rgba(10,15,23,.2) 100%); }
 .hero > * { position: relative; z-index: 1; max-width: 560px; }
 .hero h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.2rem, 3.4vw, 3rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); }
 .hero p { margin: 1.1rem 0 0; font-size: 1.12rem; line-height: 1.6; color: var(--ivory); }
 .hero h1, .hero p { text-shadow: 0 1px 14px rgba(0,0,0,.85); }
-@media (max-width: 640px) { .hero::before { background-position: 70% center; } .hero::after { background: rgba(10,15,23,.72); } }
+@media (max-width: 640px) { .hero::before { background-size: cover; background-position: 70% center; mask-image: none; } .hero::after { background: rgba(10,15,23,.72); } }
 .current-card { padding: 1.5rem 1.6rem 1.7rem; }
 .current-card .eyebrow { margin: 0; }
 .current-card h2 { margin: .5rem 0 .35rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; line-height: 1.15; }
