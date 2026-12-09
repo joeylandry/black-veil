@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import type { AppDb } from "./driver";
 import {
@@ -6,6 +8,7 @@ import {
   caseNoteEvidence,
   caseNotes,
   adminAuditLog,
+  evidenceAssets,
   evidenceBatches,
   evidenceItems,
   finaleConfiguration,
@@ -104,6 +107,31 @@ export async function seedBase(db: AppDb) {
       })),
     )
     .onConflictDoNothing();
+
+  await seedBatchOneFiles(db);
+}
+
+/**
+ * Image files supplied for Batch 01 artifacts (kept in db/evidence, outside public/, so they are only ever
+ * served through the release-checked /api/evidence/[code]/asset route).
+ */
+const BATCH_01_FILES: Record<string, { file: string; mimeType: string }> = {
+  "BV-009": { file: "db/evidence/batch-01/bv-009.jpg", mimeType: "image/jpeg" },
+};
+
+/** Adds each supplied file as its artifact's original if it has none yet; never replaces a Game Master upload. */
+async function seedBatchOneFiles(db: AppDb) {
+  for (const [code, { file, mimeType }] of Object.entries(BATCH_01_FILES)) {
+    const [item] = await db.select({ id: evidenceItems.id }).from(evidenceItems).where(eq(evidenceItems.code, code));
+    if (!item) continue;
+    const existing = await db
+      .select({ id: evidenceAssets.id })
+      .from(evidenceAssets)
+      .where(and(eq(evidenceAssets.evidenceId, item.id), eq(evidenceAssets.kind, "original")));
+    if (existing.length) continue;
+    const data = readFileSync(path.join(process.cwd(), file));
+    await db.insert(evidenceAssets).values({ evidenceId: item.id, kind: "original", mimeType, byteSize: data.byteLength, data });
+  }
 }
 
 /** Re-writes Batch 01 artifact content from src/content (after an approved content edit). */
