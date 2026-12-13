@@ -317,6 +317,11 @@ a.pipeline-card { transition: border-color .15s, background .15s; }
 .pipeline-card .ico { color: var(--ivory-2); }
 .is-active > .pipeline-card .ico { color: var(--ivory); }
 .pipeline-card strong { display: block; font-weight: 600; font-size: 1.02rem; line-height: 1.25; }
+/* Opened stages: no icon, so the title takes the icon's column and reads larger. */
+.pipeline-card.is-open { grid-template-columns: minmax(0,1fr) auto; }
+.pipeline-card.is-open strong { font-size: 1.3rem; }
+.pipeline-card.is-open .progress { grid-column: 1 / -1; }
+.upload-ring > svg + svg { position: static; rotate: none; }
 .pipeline-card .progress { grid-column: 2 / -1; margin-top: .1rem; }
 .pipeline-meta { display: flex; align-items: center; gap: .5rem; }
 @media (prefers-reduced-motion: reduce) { .pipeline .is-active .node { animation: none; } .dots span { animation: none; opacity: 1; } }
