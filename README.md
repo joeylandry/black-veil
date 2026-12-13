@@ -55,7 +55,10 @@ instances, so anything a tester saves (folders, notes, saved documents) can seem
 reaches another instance. For a demo where saved work sticks, give it a separate Postgres database and set
 `DEMO_DATABASE_URL` on the Vercel project (for example: Vercel → Storage → create a Neon database, connect it with
 the environment-variable prefix `DEMO`, which sets `DEMO_DATABASE_URL`). Demo mode then migrates and seeds that
-database on first use. Never point it at the production database.
+database on first use (through `DEMO_DATABASE_URL_UNPOOLED` when it is set, since the one-time set-up lock needs a
+direct connection; everyday requests use the pooled address). Never point it at the production database.
+The `black-veil-` Vercel project is connected to a free Neon database, `black-veil-demo`, this way; production and
+preview deployments share it.
 
 ## Scripts
 
