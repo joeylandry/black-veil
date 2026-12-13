@@ -4,9 +4,20 @@ import {
   programStages,
   restorationActivities,
   restorationCompletions,
+  type Track,
 } from "@/lib/db/schema";
 
 export type ParticipantStageState = "complete" | "in_progress" | "not_started";
+export type ActivityView = {
+  id: string;
+  title: string;
+  description: string | null;
+  launchUrl: string | null;
+  isRequired: boolean;
+  /** The track this activity is for; null means both tracks. */
+  track: Track | null;
+  done: boolean;
+};
 export type StageView = {
   id: string;
   position: number;
@@ -14,10 +25,15 @@ export type StageView = {
   description: string | null;
   status: "queued" | "active" | "closed";
   contentPending: boolean;
-  activities: { id: string; title: string; description: string | null; launchUrl: string | null; isRequired: boolean; done: boolean }[];
+  /** Every activity in the stage, for both tracks. */
+  activities: ActivityView[];
+  /** Restorations IV–VII: a separate simulation per track, shown on two tabs. */
+  trackSplit: boolean;
+  /** The participant's own track (null for accounts without one). */
+  myTrack: Track | null;
   requiredCount: number;
   completedCount: number;
-  /** Share of this stage's required activities the participant has completed; null when no activities are configured. */
+  /** Share of the required activities that apply to the participant (shared + own track) they have completed; null when none are configured. */
   pct: number | null;
   mine: ParticipantStageState;
   /** Participant-facing state label, e.g. "In progress", "Up next", "Queued", "Restored". */
@@ -26,7 +42,7 @@ export type StageView = {
 };
 
 /** Must run inside withParticipant: selects only the columns granted to bv_participant. */
-export async function getStagesForParticipant(tx: Executor, userId: string): Promise<StageView[]> {
+export async function getStagesForParticipant(tx: Executor, userId: string, myTrack: Track | null): Promise<StageView[]> {
   const stages = await tx
     .select({
       id: programStages.id,
@@ -35,6 +51,7 @@ export async function getStagesForParticipant(tx: Executor, userId: string): Pro
       description: programStages.description,
       status: programStages.status,
       contentStatus: programStages.contentStatus,
+      trackSplit: programStages.trackSplit,
     })
     .from(programStages)
     .orderBy(asc(programStages.position));
@@ -46,6 +63,7 @@ export async function getStagesForParticipant(tx: Executor, userId: string): Pro
       description: restorationActivities.description,
       launchUrl: restorationActivities.launchUrl,
       isRequired: restorationActivities.isRequired,
+      track: restorationActivities.track,
     })
     .from(restorationActivities)
     .orderBy(asc(restorationActivities.sortOrder), asc(restorationActivities.title));
@@ -63,7 +81,8 @@ export async function getStagesForParticipant(tx: Executor, userId: string): Pro
 
   return stages.map((s) => {
     const acts = activities.filter((a) => a.stageId === s.id).map((a) => ({ ...a, done: done.has(a.id) }));
-    const required = acts.filter((a) => a.isRequired);
+    // Progress counts the shared activities and the participant's own track; the other track's are extra.
+    const required = acts.filter((a) => a.isRequired && (a.track === null || a.track === myTrack));
     const completedCount = required.filter((a) => a.done).length;
     const pct = required.length ? Math.round((completedCount / required.length) * 100) : null;
     const mine: ParticipantStageState =
@@ -79,6 +98,8 @@ export async function getStagesForParticipant(tx: Executor, userId: string): Pro
       description: s.description,
       status: s.status,
       contentPending: s.contentStatus === "pending",
+      trackSplit: s.trackSplit,
+      myTrack,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars -- drop stageId from the view model
       activities: acts.map(({ stageId: _s, ...a }) => a),
       requiredCount: required.length,

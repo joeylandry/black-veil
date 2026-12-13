@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { IconArrowRight, IconKey, IconMail, IconUser } from "@/components/icons";
+import { TRACKS } from "@/lib/tracks";
 import { demoSignInAction, registerAction, signInAction, type AccessFormState } from "./actions";
 
 export function RegisterForm() {
@@ -35,6 +36,18 @@ export function RegisterForm() {
         </div>
         {err("email") && <p className="field-error">{err("email")}</p>}
       </div>
+      <fieldset className="field track-field" aria-invalid={!!err("track")} aria-describedby={err("track") ? "track-err" : undefined}>
+        <legend className="field-label">Your track</legend>
+        <div className="track-options">
+          {TRACKS.map((t) => (
+            <label key={t.id} className="track-option">
+              <input type="radio" name="track" value={t.id} required defaultChecked={state.values?.track === t.id} />
+              <span>{t.label}</span>
+            </label>
+          ))}
+        </div>
+        {err("track") && <p className="field-error" id="track-err">{err("track")}</p>}
+      </fieldset>
       {state.error && (state.field === "form" || !state.field) && <p className="form-error" role="alert">{state.error}</p>}
       <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending} style={{ marginTop: ".4rem" }}>
         <span className="grow">{pending ? "Sending…" : "Continue"}</span>

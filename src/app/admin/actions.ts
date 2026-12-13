@@ -74,6 +74,15 @@ export async function changeRegionAction(fd: FormData) {
   }, { evaluate: true });
 }
 
+export async function changeTrackAction(fd: FormData) {
+  const id = z.uuid().parse(str(fd, "id"));
+  const track = z.enum(["swe", "sa"]).parse(str(fd, "track"));
+  await run(`/admin/participants/${id}`, async (tx, actor) => {
+    await admin.changeParticipantTrack(tx, actor, id, track, str(fd, "reason"));
+    return "Track updated. Restoration progress now follows the new track.";
+  }, { evaluate: true });
+}
+
 export async function setParticipantStatusAction(fd: FormData) {
   const id = z.uuid().parse(str(fd, "id"));
   const status = z.enum(["active", "disabled"]).parse(str(fd, "status"));
@@ -175,6 +184,7 @@ const stageSchema = z.object({
   scheduledEnd: z.iso.date().nullable(),
   status: z.enum(["queued", "active", "closed"]),
   contentStatus: z.enum(["pending", "ready"]),
+  trackSplit: z.boolean(),
 });
 
 export async function updateStageAction(fd: FormData) {
@@ -188,6 +198,7 @@ export async function updateStageAction(fd: FormData) {
       scheduledEnd: optStr(fd, "scheduledEnd"),
       status: str(fd, "status"),
       contentStatus: str(fd, "contentStatus"),
+      trackSplit: bool(fd, "trackSplit"),
     });
     await admin.updateStage(tx, actor, id, input);
     return "Stage saved.";
@@ -202,6 +213,7 @@ const activitySchema = z.object({
   points: z.number().min(-100000).max(100000).nullable(),
   sortOrder: z.number().int(),
   contentStatus: z.enum(["pending", "ready"]),
+  track: z.enum(["swe", "sa"]).nullable(),
 });
 
 function activityInput(fd: FormData) {
@@ -213,6 +225,7 @@ function activityInput(fd: FormData) {
     points: optNum(fd, "points"),
     sortOrder: Number(str(fd, "sortOrder") || 0),
     contentStatus: str(fd, "contentStatus") || "pending",
+    track: optStr(fd, "track"),
   });
 }
 

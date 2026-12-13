@@ -17,7 +17,7 @@ export default async function HomePage() {
   const user = await requireParticipant();
   const canon = await getCanon(await getDb());
   const { stages, latest } = await asParticipant(user, async (tx) => ({
-    stages: await getStagesForParticipant(tx, user.id),
+    stages: await getStagesForParticipant(tx, user.id, user.track),
     latest: (await listReleasedEvidence(tx)).slice(0, 3),
   }));
   const current = stages.find((s) => s.isCurrent) ?? null;

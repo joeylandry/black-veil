@@ -23,7 +23,12 @@ export async function createDriver(opts: { memory?: boolean; autoInit?: boolean 
   // shared database, so what a tester saves is there on every server instance), else a throwaway in-memory one.
   const demo = demoMode();
   const demoUrl = demo && !opts.memory ? process.env.DEMO_DATABASE_URL || process.env.DEMO_POSTGRES_URL : undefined;
-  if (demoUrl) return demoPostgres(demoUrl, Boolean(opts.autoInit));
+  if (demoUrl) {
+    // Neon/Vercel also provide a direct (non-pooled) address; the one-time set-up uses it because a session-level
+    // advisory lock is not reliable through a transaction-mode connection pooler.
+    const directUrl = process.env.DEMO_DATABASE_URL_UNPOOLED || process.env.DEMO_POSTGRES_URL_NON_POOLING || demoUrl;
+    return demoPostgres(demoUrl, directUrl, Boolean(opts.autoInit));
+  }
   const memory = opts.memory || demo;
   const url = process.env.DATABASE_URL;
   if (url && !memory) {
@@ -81,7 +86,7 @@ export async function createDriver(opts: { memory?: boolean; autoInit?: boolean 
  * Demo mode with a shared Postgres database (DEMO_DATABASE_URL). On first use it applies migrations and loads
  * the demo data if the database is empty, holding an advisory lock so instances starting together do not race.
  */
-async function demoPostgres(url: string, autoInit: boolean): Promise<Driver> {
+async function demoPostgres(url: string, directUrl: string, autoInit: boolean): Promise<Driver> {
   const { default: postgres } = await import("postgres");
   const { drizzle } = await import("drizzle-orm/postgres-js");
   const client = postgres(url, { prepare: false, max: Number(process.env.DATABASE_POOL_MAX || 5) });
@@ -91,22 +96,29 @@ async function demoPostgres(url: string, autoInit: boolean): Promise<Driver> {
   };
   const db = drizzle(client) as unknown as AppDb;
   if (autoInit) {
-    // Migrations (which open their own transactions) and the lock use one reserved connection; seeding uses the pool.
-    const conn = await client.reserve();
+    // Set-up runs on its own direct connection: migrations (which open their own transactions) and the lock on one
+    // reserved connection, seeding through drizzle on the same small client. It is closed once the database is ready.
+    const setup = postgres(directUrl, { prepare: false, max: 2 });
     try {
-      await conn`select pg_advisory_lock(726019)`;
-      await runMigrations({
-        exec: async (text) => void (await conn.unsafe(text)),
-        query: async <T,>(text: string, params: unknown[] = []) => (await conn.unsafe(text, params as never[])) as unknown as T[],
-      });
-      const { seedBase, seedLocalPreview, isSeeded } = await import("./seed");
-      if (!(await isSeeded(db))) {
-        await seedBase(db);
-        await seedLocalPreview(db);
+      const conn = await setup.reserve();
+      try {
+        await conn`select pg_advisory_lock(726019)`;
+        await runMigrations({
+          exec: async (text) => void (await conn.unsafe(text)),
+          query: async <T,>(text: string, params: unknown[] = []) => (await conn.unsafe(text, params as never[])) as unknown as T[],
+        });
+        const setupDb = drizzle(setup) as unknown as AppDb;
+        const { seedBase, seedLocalPreview, isSeeded } = await import("./seed");
+        if (!(await isSeeded(setupDb))) {
+          await seedBase(setupDb);
+          await seedLocalPreview(setupDb);
+        }
+      } finally {
+        await conn`select pg_advisory_unlock(726019)`.catch(() => undefined);
+        conn.release();
       }
     } finally {
-      await conn`select pg_advisory_unlock(726019)`.catch(() => undefined);
-      conn.release();
+      await setup.end({ timeout: 5 });
     }
   }
   return { kind: "postgres", db, migrator, close: () => client.end() };

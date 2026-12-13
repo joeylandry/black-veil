@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { IconCloudUp } from "@/components/icons";
 import type { StageView } from "@/server/program";
-import { StageIcon, statusTone } from "./stage-icon";
+import { statusTone } from "./stage-icon";
 
 type Tone = ReturnType<typeof statusTone>;
 
 /**
  * How a stage reads in the pipeline. The open stage says "Available" until the participant starts it; stages
  * that have not opened yet all read "Uploading", with a decorative upload ring that is fuller for the stage
- * opening soonest. The ring is atmosphere only: it reflects queue order, not any recorded progress. Only the
- * open stage is clickable.
+ * opening soonest, with the upload icon inside it. The ring is atmosphere only: it reflects queue order, not any
+ * recorded progress. Stages that have opened show no icon and a larger title. Only the open stage is clickable.
  */
 function pipelineView(s: StageView, upcomingIndex: number, upcomingCount: number): { label: string; tone: Tone; upload: number | null } {
   if (s.status === "queued") {
@@ -28,6 +29,7 @@ function UploadRing({ pct }: { pct: number }) {
         <circle cx="17" cy="17" r={r} className="track" />
         <circle cx="17" cy="17" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
+      <IconCloudUp size={15} aria-hidden />
     </span>
   );
 }
@@ -50,9 +52,10 @@ export function Pipeline({ stages, selectedId, linkTo }: { stages: StageView[]; 
       {stages.map((s) => {
         const view = pipelineView(s, upcoming.indexOf(s), upcoming.length);
         const cls = s.status === "active" ? "is-active" : s.status === "closed" && s.mine === "complete" ? "is-done" : "";
+        const opened = view.upload === null;
         const inner = (
           <>
-            <span className="ico">{view.upload !== null ? <UploadRing pct={view.upload} /> : <StageIcon stage={s} total={stages.length} />}</span>
+            {!opened && <span className="ico"><UploadRing pct={view.upload!} /></span>}
             <strong>{s.title}</strong>
             <span className="pipeline-meta">
               <span className={`status tone-${view.tone}`}>
@@ -72,11 +75,11 @@ export function Pipeline({ stages, selectedId, linkTo }: { stages: StageView[]; 
             <span className="node" aria-hidden />
             {/* Only the open restoration can be selected; stages not yet open are display only. */}
             {linkTo && s.status === "active" ? (
-              <Link className="pipeline-card" href={linkTo(s)} aria-current={s.id === selectedId ? "true" : undefined} scroll={false}>
+              <Link className={`pipeline-card${opened ? " is-open" : ""}`} href={linkTo(s)} aria-current={s.id === selectedId ? "true" : undefined} scroll={false}>
                 {inner}
               </Link>
             ) : (
-              <div className="pipeline-card">{inner}</div>
+              <div className={`pipeline-card${opened ? " is-open" : ""}`}>{inner}</div>
             )}
           </li>
         );

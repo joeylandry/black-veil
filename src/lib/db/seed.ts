@@ -1,4 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "./driver";
 import {
   caseFolderItems,
@@ -6,6 +8,7 @@ import {
   caseNoteEvidence,
   caseNotes,
   adminAuditLog,
+  evidenceAssets,
   evidenceBatches,
   evidenceItems,
   finaleConfiguration,
@@ -64,6 +67,8 @@ export async function seedBase(db: AppDb) {
         position: i + 1,
         title: `Restoration ${numeral}`,
         internalLabel: `Stage ${i + 1} — curriculum pending from Fidelity/Neueda`,
+        // Restorations IV–VII have a separate simulation for each track; the rest have one for both.
+        trackSplit: i + 1 >= 4 && i + 1 <= 7,
       })),
     )
     .onConflictDoNothing();
@@ -104,6 +109,31 @@ export async function seedBase(db: AppDb) {
       })),
     )
     .onConflictDoNothing();
+
+  await seedBatchOneFiles(db);
+}
+
+/**
+ * Image files supplied for Batch 01 artifacts (kept in db/evidence, outside public/, so they are only ever
+ * served through the release-checked /api/evidence/[code]/asset route).
+ */
+const BATCH_01_FILES: Record<string, { file: string; mimeType: string }> = {
+  "BV-009": { file: "db/evidence/batch-01/bv-009.jpg", mimeType: "image/jpeg" },
+};
+
+/** Adds each supplied file as its artifact's original if it has none yet; never replaces a Game Master upload. */
+async function seedBatchOneFiles(db: AppDb) {
+  for (const [code, { file, mimeType }] of Object.entries(BATCH_01_FILES)) {
+    const [item] = await db.select({ id: evidenceItems.id }).from(evidenceItems).where(eq(evidenceItems.code, code));
+    if (!item) continue;
+    const existing = await db
+      .select({ id: evidenceAssets.id })
+      .from(evidenceAssets)
+      .where(and(eq(evidenceAssets.evidenceId, item.id), eq(evidenceAssets.kind, "original")));
+    if (existing.length) continue;
+    const data = readFileSync(path.join(process.cwd(), file));
+    await db.insert(evidenceAssets).values({ evidenceId: item.id, kind: "original", mimeType, byteSize: data.byteLength, data });
+  }
 }
 
 /** Re-writes Batch 01 artifact content from src/content (after an approved content edit). */
@@ -190,15 +220,27 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
 
 /**
  * LOCAL PREVIEW / DEMO ONLY. Creates the fixed demo accounts (see src/lib/demo.ts) if they are missing:
- * one active investigator per office and a Game Master. Fixed ids keep demo sessions valid on every
- * server instance. Idempotent.
+ * an investigator per office, each with a track (Merrimack has one of each), and a Game Master. Fixed ids
+ * keep demo sessions valid on every server instance. Idempotent.
  */
 export async function ensureDemoAccounts(db: AppDb) {
   for (const account of DEMO_ACCOUNTS) {
     await db
       .insert(profiles)
-      .values({ id: account.id, email: account.email, fullName: account.fullName, regionId: account.regionId, status: "active", verifiedAt: new Date() })
+      .values({
+        id: account.id,
+        email: account.email,
+        fullName: account.fullName,
+        regionId: account.regionId,
+        track: account.track,
+        status: "active",
+        verifiedAt: new Date(),
+      })
       .onConflictDoNothing();
+    // Demo accounts created before tracks existed get theirs; a track changed in the admin console is kept.
+    if (account.track) {
+      await db.update(profiles).set({ track: account.track }).where(and(eq(profiles.id, account.id), isNull(profiles.track)));
+    }
     if (account.gameMaster) {
       const [row] = await db.select({ id: profiles.id }).from(profiles).where(sql`lower(${profiles.email}) = ${account.email}`);
       if (row) await db.insert(userRoles).values({ profileId: row.id, role: "game_master" }).onConflictDoNothing();

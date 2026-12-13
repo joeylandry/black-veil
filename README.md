@@ -55,7 +55,10 @@ instances, so anything a tester saves (folders, notes, saved documents) can seem
 reaches another instance. For a demo where saved work sticks, give it a separate Postgres database and set
 `DEMO_DATABASE_URL` on the Vercel project (for example: Vercel → Storage → create a Neon database, connect it with
 the environment-variable prefix `DEMO`, which sets `DEMO_DATABASE_URL`). Demo mode then migrates and seeds that
-database on first use. Never point it at the production database.
+database on first use (through `DEMO_DATABASE_URL_UNPOOLED` when it is set, since the one-time set-up lock needs a
+direct connection; everyday requests use the pooled address). Never point it at the production database.
+The `black-veil-` Vercel project is connected to a free Neon database, `black-veil-demo`, this way; production and
+preview deployments share it.
 
 ## Scripts
 
@@ -91,11 +94,17 @@ database on first use. Never point it at the production database.
 
 ## How it works
 
-**Accounts.** Registration takes a regional access code, full name and personal email. The code decides the
-office. Sign-in is passwordless: a single-use link (30 minutes) confirmed with a button press, so mail
+**Accounts.** Registration takes a regional access code, full name, personal email and a track — Software
+Engineer or Systems Analyst. The code decides the office; a Game Master can correct the office or track later. Sign-in is passwordless: a single-use link (30 minutes) confirmed with a button press, so mail
 scanners cannot consume it. Sessions are signed httpOnly cookies re-validated on every request; disabling a
 participant or "sign out everywhere" revokes them. Codes are stored as HMAC hashes. Registration and
 sign-in are rate-limited per client and per email.
+
+**Tracks.** Most restorations have one simulation for both tracks. Stages marked "separate simulation for
+each track" (Restorations IV–VII by default; Admin → Restoration Stages) show participants a Software Engineer
+tab and a Systems Analyst tab, own track first. Each activity is for both tracks or for one. A participant's
+progress and the release thresholds count the shared activities plus their own track's; they can also
+complete the other track's simulation, which earns that activity's points.
 
 **Data isolation.** Every participant request runs inside a transaction as the `bv_participant` database
 role with the user id set, so Postgres row-level security — not application code — decides what is visible:
@@ -104,8 +113,8 @@ Game-Master-only columns (internal stage labels, batch titles) are not granted t
 Master requests run as `bv_game_master`, which has **no** privileges on private workspace tables.
 
 **Evidence release.** A batch is released to an office when its scheduled time passes, or when the share of
-that office's participants who have completed every required activity of the linked stage reaches the
-threshold (80% by default; per batch override). The denominator is either active registered participants or
+that office's participants who have completed every required activity of the linked stage that applies to
+them reaches the threshold (80% by default; per batch override). The denominator is either active registered participants or
 a configured expected roster. Releases are evaluated on the server (at most once a minute per instance, and
 immediately after relevant admin actions), are sticky, and are audited. Game Masters can release, withhold
 or hold any batch for any office with a confirmation and a recorded reason.

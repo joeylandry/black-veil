@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { asc } from "drizzle-orm";
+import { TRACKS } from "@/lib/tracks";
 import { AdminHeader, Flash } from "@/components/admin/flash";
 import { regions } from "@/lib/db/schema";
 import { listParticipants, PARTICIPANT_PAGE } from "@/server/admin";
@@ -48,6 +49,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps<"/adm
                 <th scope="col">Name</th>
                 <th scope="col">Email</th>
                 <th scope="col">Office</th>
+                <th scope="col">Track</th>
                 <th scope="col">Status</th>
                 <th scope="col" className="num">Completions</th>
                 <th scope="col">Registered</th>
@@ -62,13 +64,14 @@ export default async function ParticipantsPage({ searchParams }: PageProps<"/adm
                   </td>
                   <td className="muted">{p.email}</td>
                   <td>{p.regionId ? label.get(p.regionId) : <span className="faint">—</span>}</td>
+                  <td>{TRACKS.find((t) => t.id === p.track)?.short ?? <span className="faint">—</span>}</td>
                   <td><span className={`chip ${p.status === "active" ? "chip-green" : p.status === "disabled" ? "chip-red" : ""}`}>{p.status}</span></td>
                   <td className="num">{Number(p.completions)}</td>
                   <td className="faint">{p.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</td>
                 </tr>
               ))}
               {list.rows.length === 0 && (
-                <tr><td colSpan={6} className="faint">No participants match.</td></tr>
+                <tr><td colSpan={7} className="faint">No participants match.</td></tr>
               )}
             </tbody>
           </table>

@@ -15,10 +15,10 @@ export async function testDb() {
 }
 
 let n = 0;
-export async function participant(db: Awaited<ReturnType<typeof testDb>>["db"], regionId: string, name = `Test Person ${++n}`) {
+export async function participant(db: Awaited<ReturnType<typeof testDb>>["db"], regionId: string, name = `Test Person ${++n}`, track: "swe" | "sa" | null = null) {
   const [p] = await db
     .insert(profiles)
-    .values({ email: `${name.toLowerCase().replace(/\W+/g, ".")}.${n}@example.com`, fullName: name, regionId, status: "active" })
+    .values({ email: `${name.toLowerCase().replace(/\W+/g, ".")}.${n}@example.com`, fullName: name, regionId, track, status: "active" })
     .returning();
   return p;
 }
