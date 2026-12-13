@@ -30,10 +30,11 @@ export async function registerAction(_prev: AccessFormState, formData: FormData)
     accessCode: String(formData.get("accessCode") ?? ""),
     fullName: String(formData.get("fullName") ?? ""),
     email: String(formData.get("email") ?? ""),
+    track: String(formData.get("track") ?? ""),
   };
   const db = await getDb();
   const result = await registerParticipant(db, values, await clientKey());
-  if (!result.ok) return { error: result.error, field: result.field, values: { fullName: values.fullName, email: values.email } };
+  if (!result.ok) return { error: result.error, field: result.field, values: { fullName: values.fullName, email: values.email, track: values.track } };
   try {
     await deliver(result.issued);
   } catch (error) {

@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/lib/db/driver";
-import { authTokens, profiles, regionalAccessCodes, regions, userRoles } from "@/lib/db/schema";
+import { authTokens, profiles, regionalAccessCodes, regions, userRoles, type Track } from "@/lib/db/schema";
 import { hashAccessCode, hashToken, newToken } from "@/lib/auth/crypto";
 import { consumeRateLimit } from "./rate-limit";
 
@@ -16,6 +16,7 @@ export const registrationSchema = z.object({
     .max(120, "That name is too long.")
     .regex(/^[^<>{}]+$/, "Use letters, spaces and ordinary punctuation."),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  track: z.enum(["swe", "sa"], { error: "Choose your track." }),
 });
 
 export const signInSchema = z.object({
@@ -25,7 +26,7 @@ export const signInSchema = z.object({
 export type IssuedToken = { token: string; purpose: "register" | "sign_in"; email: string };
 export type RegistrationResult =
   | { ok: true; issued: IssuedToken | null }
-  | { ok: false; error: string; field?: "accessCode" | "fullName" | "email" | "form" };
+  | { ok: false; error: string; field?: "accessCode" | "fullName" | "email" | "track" | "form" };
 
 async function issueToken(db: AppDb, profileId: string, purpose: "register" | "sign_in") {
   const token = newToken();
@@ -49,7 +50,7 @@ async function findProfileByEmail(db: AppDb, email: string) {
  */
 export async function registerParticipant(
   db: AppDb,
-  input: { accessCode: unknown; fullName: unknown; email: unknown },
+  input: { accessCode: unknown; fullName: unknown; email: unknown; track: unknown },
   clientKey: string,
 ): Promise<RegistrationResult> {
   if (!(await consumeRateLimit(db, `register:${clientKey}`, 10, 15 * 60))) {
@@ -58,9 +59,9 @@ export async function registerParticipant(
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, field: issue.path[0] as "accessCode" | "fullName" | "email", error: issue.message };
+    return { ok: false, field: issue.path[0] as "accessCode" | "fullName" | "email" | "track", error: issue.message };
   }
-  const { accessCode, fullName, email } = parsed.data;
+  const { accessCode, fullName, email, track } = parsed.data;
   if (!(await consumeRateLimit(db, `register-email:${email}`, 5, 60 * 60))) {
     return { ok: false, field: "form", error: "Too many attempts for this email. Please try again later." };
   }
@@ -85,13 +86,13 @@ export async function registerParticipant(
     // Unverified registration: the latest attempt wins until the email is verified.
     await db
       .update(profiles)
-      .set({ fullName, regionId: code.regionId, accessCodeId: code.id, updatedAt: new Date() })
+      .set({ fullName, regionId: code.regionId, track, accessCodeId: code.id, updatedAt: new Date() })
       .where(eq(profiles.id, existing.id));
     profileId = existing.id;
   } else {
     const [created] = await db
       .insert(profiles)
-      .values({ email, fullName, regionId: code.regionId, accessCodeId: code.id, status: "pending" })
+      .values({ email, fullName, regionId: code.regionId, track, accessCodeId: code.id, status: "pending" })
       .returning({ id: profiles.id });
     profileId = created.id;
   }
@@ -153,6 +154,7 @@ export type SessionUser = {
   fullName: string;
   regionId: string | null;
   regionLabel: string | null;
+  track: Track | null;
   isGameMaster: boolean;
   sessionEpoch: number;
 };
@@ -166,6 +168,7 @@ export async function loadSessionUser(db: AppDb, profileId: string, epoch: numbe
       fullName: profiles.fullName,
       regionId: profiles.regionId,
       regionLabel: regions.label,
+      track: profiles.track,
       status: profiles.status,
       sessionEpoch: profiles.sessionEpoch,
     })
@@ -180,6 +183,7 @@ export async function loadSessionUser(db: AppDb, profileId: string, epoch: numbe
     fullName: row.fullName,
     regionId: row.regionId,
     regionLabel: row.regionLabel,
+    track: row.track,
     isGameMaster: roles.some((r) => r.role === "game_master"),
     sessionEpoch: row.sessionEpoch,
   };

@@ -4,9 +4,10 @@ import { asc } from "drizzle-orm";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { AdminHeader, Flash } from "@/components/admin/flash";
 import { regions } from "@/lib/db/schema";
+import { TRACKS, trackLabel } from "@/lib/tracks";
 import { getParticipant, listStagesWithActivities } from "@/server/admin";
 import { asGameMaster } from "@/server/gm";
-import { changeRegionAction, setGameMasterAction, setParticipantStatusAction, signOutEverywhereAction, toggleCompletionAction } from "../../actions";
+import { changeRegionAction, changeTrackAction, setGameMasterAction, setParticipantStatusAction, signOutEverywhereAction, toggleCompletionAction } from "../../actions";
 
 export const metadata = { title: "Participant" };
 
@@ -32,11 +33,12 @@ export default async function ParticipantDetail({ params, searchParams }: PagePr
         <Link href="/admin/participants" className="btn btn-sm">All participants</Link>
       </AdminHeader>
       <Flash params={sp} />
-      <div className="admin-two">
+      <div className="admin-two" key={p.id}>
         <section className="panel panel-pad">
           <h2 className="panel-title">Profile</h2>
           <dl className="kv" style={{ marginTop: "1rem" }}>
             <dt>Office</dt><dd>{regionLabel ?? "—"}</dd>
+            <dt>Track</dt><dd>{trackLabel(p.track) ?? "—"}</dd>
             <dt>Status</dt><dd><span className={`chip ${p.status === "active" ? "chip-green" : p.status === "disabled" ? "chip-red" : ""}`}>{p.status}</span></dd>
             <dt>Role</dt><dd>{isGameMaster ? "Game Master" : "Participant"}</dd>
             <dt>Access code</dt><dd>{code ? `${code.hint}${code.label ? ` (${code.label})` : ""}` : "—"}</dd>
@@ -61,6 +63,24 @@ export default async function ParticipantDetail({ params, searchParams }: PagePr
               <ConfirmSubmit label="Change office" title="Change this participant's office?" body="They will immediately see the evidence released to the new office, and their points count toward the new office. This is recorded in the audit log." reason confirmLabel="Change office" />
             </div>
           </form>
+          {!isGameMaster && (
+            <>
+              <h2 className="panel-title" style={{ marginTop: "1rem" }}>Track</h2>
+              <form action={changeTrackAction} className="stack">
+                <input type="hidden" name="id" value={p.id} />
+                <label className="field">
+                  <span className="field-label">Track</span>
+                  <select name="track" className="input select" defaultValue={p.track ?? ""} required>
+                    <option value="" disabled>Choose a track</option>
+                    {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  </select>
+                </label>
+                <div>
+                  <ConfirmSubmit label="Change track" title="Change this participant's track?" body="Restorations IV–VII will count the new track's simulation toward their progress and evidence releases. Completions already recorded are kept. This is recorded in the audit log." reason confirmLabel="Change track" />
+                </div>
+              </form>
+            </>
+          )}
           <h2 className="panel-title" style={{ marginTop: "1rem" }}>Account</h2>
           <div className="btn-row">
             <form action={setParticipantStatusAction}>

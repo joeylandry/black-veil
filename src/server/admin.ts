@@ -19,6 +19,7 @@ import {
   userRoles,
   type Classification,
   type StoryCanon,
+  type Track,
 } from "@/lib/db/schema";
 import { codeHint, generateAccessCode, hashAccessCode } from "@/lib/auth/crypto";
 import { audit } from "./audit";
@@ -48,6 +49,7 @@ export async function listParticipants(tx: Executor, opts: { q?: string; region?
       fullName: profiles.fullName,
       email: profiles.email,
       regionId: profiles.regionId,
+      track: profiles.track,
       status: profiles.status,
       createdAt: profiles.createdAt,
       lastSignInAt: profiles.lastSignInAt,
@@ -84,6 +86,14 @@ export async function changeParticipantRegion(tx: Executor, actorId: string, id:
   if (before.regionId === regionId) return;
   await tx.update(profiles).set({ regionId, updatedAt: new Date() }).where(eq(profiles.id, id));
   await audit(tx, { actorId, action: "participant.region_change", targetType: "profile", targetId: id, details: { from: before.regionId, to: regionId, reason } });
+}
+
+export async function changeParticipantTrack(tx: Executor, actorId: string, id: string, track: Track, reason: string) {
+  const [before] = await tx.select({ track: profiles.track }).from(profiles).where(eq(profiles.id, id));
+  if (!before) throw new AdminError("Participant not found.");
+  if (before.track === track) return;
+  await tx.update(profiles).set({ track, updatedAt: new Date() }).where(eq(profiles.id, id));
+  await audit(tx, { actorId, action: "participant.track_change", targetType: "profile", targetId: id, details: { from: before.track, to: track, reason } });
 }
 
 export async function setParticipantStatus(tx: Executor, actorId: string, id: string, status: "active" | "disabled") {
@@ -228,6 +238,7 @@ export type StageInput = {
   scheduledEnd: string | null;
   status: "queued" | "active" | "closed";
   contentStatus: "pending" | "ready";
+  trackSplit: boolean;
 };
 
 export async function updateStage(tx: Executor, actorId: string, id: string, input: StageInput) {
@@ -243,6 +254,7 @@ export type ActivityInput = {
   points: number | null;
   sortOrder: number;
   contentStatus: "pending" | "ready";
+  track: Track | null;
 };
 
 export async function createActivity(tx: Executor, actorId: string, stageId: string, input: ActivityInput) {

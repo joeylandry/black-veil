@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Restoration Bench" };
 export default async function RestorationBenchPage({ searchParams }: PageProps<"/restoration-bench">) {
   const user = await requireParticipant();
   const { stage: stageParam } = await searchParams;
-  const stages = await asParticipant(user, (tx) => getStagesForParticipant(tx, user.id));
+  const stages = await asParticipant(user, (tx) => getStagesForParticipant(tx, user.id, user.track));
   const selected =
     stages.find((s) => String(s.position) === String(stageParam)) ?? stages.find((s) => s.isCurrent) ?? stages[0];
 

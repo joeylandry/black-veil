@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { AdminHeader, Flash } from "@/components/admin/flash";
+import { TRACKS, trackLabel } from "@/lib/tracks";
 import { listStagesWithActivities } from "@/server/admin";
 import { asGameMaster } from "@/server/gm";
 import { bulkCompletionsAction, createActivityAction, deleteActivityAction, updateActivityAction, updateStageAction } from "../actions";
@@ -36,6 +37,13 @@ function ActivityFields({ a }: { a?: Activity }) {
             <option value="ready">Ready</option>
           </select>
         </label>
+        <label className="field">
+          <span className="field-label">Track</span>
+          <select className="input select" name="track" defaultValue={a?.track ?? ""}>
+            <option value="">Both tracks</option>
+            {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.label} only</option>)}
+          </select>
+        </label>
         <label className="check" style={{ alignSelf: "end", paddingBottom: ".7rem" }}>
           <input type="checkbox" name="isRequired" defaultChecked={a ? a.isRequired : true} /> Required for release
         </label>
@@ -69,7 +77,8 @@ export default async function ProgramPage({ searchParams }: PageProps<"/admin/pr
           ))}
         </nav>
         {selected && (
-          <div className="stack">
+          // Keyed by stage so every field (checkboxes included) resets when the Game Master switches stage.
+          <div className="stack" key={selected.id}>
             <section className="panel panel-pad">
               <h2 className="panel-title">{selected.title}</h2>
               <form action={updateStageAction} className="stack" style={{ marginTop: "1rem" }}>
@@ -106,6 +115,9 @@ export default async function ProgramPage({ searchParams }: PageProps<"/admin/pr
                       <option value="ready">Ready</option>
                     </select>
                   </label>
+                  <label className="check span-4">
+                    <input type="checkbox" name="trackSplit" defaultChecked={selected.trackSplit} /> Separate simulation for each track (participants see a Software Engineer tab and a Systems Analyst tab)
+                  </label>
                   <label className="field span-4">
                     <span className="field-label">Participant-facing description</span>
                     <textarea className="input textarea" name="description" style={{ minHeight: 80 }} defaultValue={selected.description ?? ""} />
@@ -122,7 +134,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/admin/pr
                 <details key={a.id} className="sub-panel">
                   <summary>
                     <strong>{a.title}</strong>
-                    <span className="faint">{a.isRequired ? "Required" : "Optional"} · {a.points == null ? "points pending" : `${a.points} pts`} · {a.completions} completion{a.completions === 1 ? "" : "s"}</span>
+                    <span className="faint">{trackLabel(a.track) ?? "Both tracks"} · {a.isRequired ? "Required" : "Optional"} · {a.points == null ? "points pending" : `${a.points} pts`} · {a.completions} completion{a.completions === 1 ? "" : "s"}</span>
                   </summary>
                   <form action={updateActivityAction} className="stack">
                     <input type="hidden" name="id" value={a.id} />

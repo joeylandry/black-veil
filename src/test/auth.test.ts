@@ -26,11 +26,12 @@ describe("registration and sign-in", () => {
   });
 
   it("assigns the office from the code and activates on link confirmation", async () => {
-    const r = await registerParticipant(driver.db, { accessCode: "bv-test-rale", fullName: "Riley Quinn", email: "Riley@Example.com" }, "t1");
+    const r = await registerParticipant(driver.db, { accessCode: "bv-test-rale", fullName: "Riley Quinn", email: "Riley@Example.com", track: "sa" }, "t1");
     assert.equal(r.ok, true);
     assert.ok(r.ok && r.issued);
     const [p] = await driver.db.select().from(profiles).where(eq(profiles.email, "riley@example.com"));
     assert.equal(p.regionId, "raleigh");
+    assert.equal(p.track, "sa");
     assert.equal(p.status, "pending");
     const session = await consumeAuthToken(driver.db, r.ok && r.issued ? r.issued.token : "");
     assert.ok(session);
@@ -40,11 +41,18 @@ describe("registration and sign-in", () => {
     assert.equal(await consumeAuthToken(driver.db, r.ok && r.issued ? r.issued.token : ""), null);
   });
 
+  it("requires a track", async () => {
+    for (const track of [undefined, "", "pm"]) {
+      const r = await registerParticipant(driver.db, { accessCode: "bv-test-rale", fullName: "Tao Lin", email: "tao@example.com", track }, "t4");
+      assert.deepEqual(r.ok ? null : r.field, "track");
+    }
+  });
+
   it("rejects unknown and deactivated codes", async () => {
-    const bad = await registerParticipant(driver.db, { accessCode: "NOPE-NOPE", fullName: "Sam Doe", email: "sam@example.com" }, "t2");
+    const bad = await registerParticipant(driver.db, { accessCode: "NOPE-NOPE", fullName: "Sam Doe", email: "sam@example.com", track: "swe" }, "t2");
     assert.equal(bad.ok, false);
     await driver.db.update(regionalAccessCodes).set({ status: "inactive" });
-    const off = await registerParticipant(driver.db, { accessCode: "BV-TEST-RALE", fullName: "Sam Doe", email: "sam@example.com" }, "t2");
+    const off = await registerParticipant(driver.db, { accessCode: "BV-TEST-RALE", fullName: "Sam Doe", email: "sam@example.com", track: "swe" }, "t2");
     assert.equal(off.ok, false);
     await driver.db.update(regionalAccessCodes).set({ status: "active" });
   });
@@ -59,7 +67,7 @@ describe("registration and sign-in", () => {
   it("rate-limits repeated registration attempts", async () => {
     let limited = false;
     for (let i = 0; i < 12; i++) {
-      const r = await registerParticipant(driver.db, { accessCode: "WRONG-CODE", fullName: "Spam Bot", email: `s${i}@example.com` }, "flood");
+      const r = await registerParticipant(driver.db, { accessCode: "WRONG-CODE", fullName: "Spam Bot", email: `s${i}@example.com`, track: "swe" }, "flood");
       if (!r.ok && r.field === "form") limited = true;
     }
     assert.ok(limited);

@@ -803,3 +803,19 @@ a.brand:focus-visible, .topbar-home:focus-visible { outline: 2px solid var(--gol
 .ws-list .ws-drop-plus { width: 34px; height: 34px; border-radius: 9px; }
 .ws-drop .menu { top: calc(100% + .4rem); left: 0; right: auto; min-width: 250px; }
 .ws-drop .menu-item svg { flex: none; color: var(--ivory-2); }
+
+/* Track simulations (Restorations IV–VII): one tab per track */
+.track-note { margin: 0 0 .9rem; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ivory-3); }
+.track-tabs { display: grid; gap: 1rem; }
+.track-tablist { border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 1.4rem; }
+.track-tablist .chip { text-transform: none; font-size: .72rem; }
+.track-panel { display: grid; gap: .9rem; }
+.track-panel .activity-list { margin-bottom: .4rem; }
+.track-extra { margin: 0; color: var(--ivory-2); font-size: .95rem; }
+.track-locked { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line-cool); border-radius: 10px; color: var(--ivory-2); }
+.track-field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-width: 0; }
+.track-options { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.track-option { display: flex; align-items: center; gap: .6rem; padding: .8rem .9rem; border: 1px solid var(--line-cool); border-radius: 10px; background: rgba(8,12,19,.5); color: var(--ivory); cursor: pointer; }
+.track-option:has(input:checked) { border-color: var(--gold); background: var(--gold-wash); }
+.track-option input { accent-color: var(--gold); margin: 0; }
+@media (max-width: 420px) { .track-options { grid-template-columns: 1fr; } }

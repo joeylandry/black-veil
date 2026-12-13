@@ -47,26 +47,30 @@ async function loadSettings(db: AppDb) {
   };
 }
 
+/**
+ * Participants per office who have completed every required activity of the stage that applies to them: the
+ * shared ones plus their own track's. Someone with no applicable required activity yet is not counted.
+ */
 async function completersByRegion(db: AppDb, stageId: string) {
-  const rows = rowsOf<{ region_id: string; completers: number; required: number }>(
+  const rows = rowsOf<{ region_id: string; completers: number }>(
     await db.execute(sql`
       with req as (
-        select id from restoration_activities where stage_id = ${stageId} and is_required
+        select id, track from restoration_activities where stage_id = ${stageId} and is_required
       )
       select p.region_id,
              count(*) filter (
-               where not exists (
-                 select 1 from req where not exists (
-                   select 1 from restoration_completions c where c.activity_id = req.id and c.profile_id = p.id))
-             )::int as completers,
-             (select count(*) from req)::int as required
+               where exists (select 1 from req where req.track is null or req.track = p.track)
+                 and not exists (
+                   select 1 from req where (req.track is null or req.track = p.track) and not exists (
+                     select 1 from restoration_completions c where c.activity_id = req.id and c.profile_id = p.id))
+             )::int as completers
       from profiles p
       where p.status = 'active' and p.region_id is not null
         and not exists (select 1 from user_roles r where r.profile_id = p.id)
       group by p.region_id`),
   );
-  const required = rows[0]?.required ?? Number(rowsOf<{ n: number }>(await db.execute(sql`select count(*)::int as n from restoration_activities where stage_id = ${stageId} and is_required`))[0]?.n ?? 0);
-  return { required: Number(required), byRegion: new Map(rows.map((r) => [r.region_id, Number(r.completers)])) };
+  const required = Number(rowsOf<{ n: number }>(await db.execute(sql`select count(*)::int as n from restoration_activities where stage_id = ${stageId} and is_required`))[0]?.n ?? 0);
+  return { required, byRegion: new Map(rows.map((r) => [r.region_id, Number(r.completers)])) };
 }
 
 async function activeByRegion(db: AppDb) {

@@ -1,6 +1,7 @@
 import { IconCheckCircle, IconInfo } from "@/components/icons";
 import { RestorationAction } from "@/components/restoration-action";
 import { statusTone } from "@/components/stage-icon";
+import { TrackTabs } from "@/components/track-tabs";
 import type { StageView } from "@/server/program";
 
 /**
@@ -29,6 +30,7 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
         </span>
       </div>
       <h2 id={titleId}>{stage.title}</h2>
+      <p className="track-note">{stage.trackSplit ? "Separate simulations for each track" : "One simulation for both tracks"}</p>
       <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>
       {!queued && (
         <div className={`progress-box tone-${tone}`}>
@@ -41,17 +43,23 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
           </div>
         </div>
       )}
-      {stage.activities.length > 1 && (
-        <ul className="activity-list" aria-label="Activities">
-          {stage.activities.map((a) => (
-            <li key={a.id}>
-              <IconCheckCircle size={18} className={a.done ? "done" : ""} />
-              {a.title}
-            </li>
-          ))}
-        </ul>
+      {stage.trackSplit ? (
+        <TrackTabs stage={stage} fallbackHref={fallbackHref} idBase={titleId} />
+      ) : (
+        <>
+          {stage.activities.length > 1 && (
+            <ul className="activity-list" aria-label="Activities">
+              {stage.activities.map((a) => (
+                <li key={a.id}>
+                  <IconCheckCircle size={18} className={a.done ? "done" : ""} />
+                  {a.title}
+                </li>
+              ))}
+            </ul>
+          )}
+          <RestorationAction stage={stage} fallbackHref={fallbackHref} />
+        </>
       )}
-      <RestorationAction stage={stage} fallbackHref={fallbackHref} />
     </>
   );
 }

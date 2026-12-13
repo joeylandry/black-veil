@@ -39,6 +39,7 @@ export const profiles = pgTable("profiles", {
   email: text("email").notNull(),
   fullName: text("full_name").notNull(),
   regionId: text("region_id"),
+  track: text("track").$type<Track>(),
   status: text("status").$type<"pending" | "active" | "disabled">().notNull().default("pending"),
   accessCodeId: uuid("access_code_id"),
   verifiedAt: ts("verified_at"),
@@ -112,6 +113,8 @@ export const programSettings = pgTable("program_settings", {
 });
 
 export type StageStatus = "queued" | "active" | "closed";
+/** Participant track: Software Engineer or Systems Analyst. */
+export type Track = "swe" | "sa";
 export type ContentStatus = "pending" | "ready";
 
 export const programStages = pgTable("program_stages", {
@@ -124,6 +127,8 @@ export const programStages = pgTable("program_stages", {
   scheduledEnd: date("scheduled_end"),
   status: text("status").$type<StageStatus>().notNull().default("queued"),
   contentStatus: text("content_status").$type<ContentStatus>().notNull().default("pending"),
+  /** A separate simulation per track (Restorations IV–VII) instead of one shared simulation. */
+  trackSplit: boolean("track_split").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -134,6 +139,8 @@ export const restorationActivities = pgTable("restoration_activities", {
   title: text("title").notNull(),
   description: text("description"),
   launchUrl: text("launch_url"),
+  /** The track this activity is for; null means both tracks. */
+  track: text("track").$type<Track>(),
   isRequired: boolean("is_required").notNull().default(true),
   points: numeric("points", { mode: "number" }),
   sortOrder: integer("sort_order").notNull().default(0),

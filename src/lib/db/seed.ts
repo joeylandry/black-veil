@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "./driver";
 import {
   caseFolderItems,
@@ -67,6 +67,8 @@ export async function seedBase(db: AppDb) {
         position: i + 1,
         title: `Restoration ${numeral}`,
         internalLabel: `Stage ${i + 1} — curriculum pending from Fidelity/Neueda`,
+        // Restorations IV–VII have a separate simulation for each track; the rest have one for both.
+        trackSplit: i + 1 >= 4 && i + 1 <= 7,
       })),
     )
     .onConflictDoNothing();
@@ -218,15 +220,27 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
 
 /**
  * LOCAL PREVIEW / DEMO ONLY. Creates the fixed demo accounts (see src/lib/demo.ts) if they are missing:
- * one active investigator per office and a Game Master. Fixed ids keep demo sessions valid on every
- * server instance. Idempotent.
+ * an investigator per office, each with a track (Merrimack has one of each), and a Game Master. Fixed ids
+ * keep demo sessions valid on every server instance. Idempotent.
  */
 export async function ensureDemoAccounts(db: AppDb) {
   for (const account of DEMO_ACCOUNTS) {
     await db
       .insert(profiles)
-      .values({ id: account.id, email: account.email, fullName: account.fullName, regionId: account.regionId, status: "active", verifiedAt: new Date() })
+      .values({
+        id: account.id,
+        email: account.email,
+        fullName: account.fullName,
+        regionId: account.regionId,
+        track: account.track,
+        status: "active",
+        verifiedAt: new Date(),
+      })
       .onConflictDoNothing();
+    // Demo accounts created before tracks existed get theirs; a track changed in the admin console is kept.
+    if (account.track) {
+      await db.update(profiles).set({ track: account.track }).where(and(eq(profiles.id, account.id), isNull(profiles.track)));
+    }
     if (account.gameMaster) {
       const [row] = await db.select({ id: profiles.id }).from(profiles).where(sql`lower(${profiles.email}) = ${account.email}`);
       if (row) await db.insert(userRoles).values({ profileId: row.id, role: "game_master" }).onConflictDoNothing();
