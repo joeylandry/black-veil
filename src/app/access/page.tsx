@@ -16,8 +16,6 @@ export default async function AccessPage({ searchParams }: PageProps<"/access">)
   const demo = demoMode();
   return (
     <AccessFrame>
-      <h2 className="access-h2">Access the Investigation</h2>
-      <p className="access-lede">Enter your regional access code and details to join the archive restoration initiative.</p>
       <div className="access-grid">
         <div className="access-card">
           <RegisterForm />
