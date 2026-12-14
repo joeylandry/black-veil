@@ -66,6 +66,7 @@ export const IconSettings = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12"
 export const IconPhoto = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="10" r="1.7" /><path d="m21 16-5-5-8.5 8" /></svg>);
 export const IconPlan = (p: P) => (<svg {...base(p)}><rect x="3.5" y="3.5" width="17" height="17" rx="1" /><path d="M3.5 11h8V3.5M11.5 11v4M11.5 18v2.5M14.5 11h6" /></svg>);
 export const IconInfo = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5v.5" /></svg>);
+export const IconAlert = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.5" /></svg>);
 
 /** Laurel wreath around a trophy — the Current Global Leader emblem. */
 export function LeaderEmblem({ size = 128 }: { size?: number }) {

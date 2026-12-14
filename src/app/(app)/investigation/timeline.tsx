@@ -187,12 +187,9 @@ export function Timeline({ events, evidence, defaultDate }: { events: Event[]; e
   );
 
   return (
-    <section className={`panel timeline-panel${pending ? " is-busy" : ""}`} aria-labelledby="timeline-title">
+    <section className={`panel timeline-panel${pending ? " is-busy" : ""}`} aria-label="My Timeline">
       <div className="timeline-head">
-        <div>
-          <h2 id="timeline-title" className="ws-col-title"><IconFlag size={22} /> My Timeline</h2>
-          <p className="muted timeline-lede">Piece together what happened. Events are placed by date and time; attach evidence to any event, or drag a document from Add Evidence onto one. Private to you.</p>
-        </div>
+        <p className="muted timeline-lede">Events are placed by date and time. Attach evidence to any event, or drag a document from the Evidence list onto one.</p>
         {editing !== "new" && (
           <button type="button" className="btn btn-primary btn-sm" onClick={openNew}><IconPlus size={16} /> Add Event</button>
         )}
