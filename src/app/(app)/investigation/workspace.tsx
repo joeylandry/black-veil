@@ -367,10 +367,12 @@ function FolderColumn({
           </div>
         </form>
       )}
-      <div className="input-wrap" style={{ marginBottom: ".9rem" }}>
-        <IconSearch size={18} />
-        <input className="input" type="search" aria-label="Search folders" placeholder="Search folders…" value={query} onChange={(e) => setQuery(e.target.value)} />
-      </div>
+      {folders.length > 0 && (
+        <div className="input-wrap" style={{ marginBottom: ".9rem" }}>
+          <IconSearch size={18} />
+          <input className="input" type="search" aria-label="Search folders" placeholder="Search folders…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      )}
       {folders.length === 0 && !creating ? (
         <div className="ws-empty-folders">
           <p>You have no folders yet.</p>
