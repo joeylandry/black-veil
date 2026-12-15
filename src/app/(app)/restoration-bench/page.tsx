@@ -25,7 +25,7 @@ export default async function RestorationBenchPage({ searchParams }: PageProps<"
           <section className="panel current-card bench-detail" aria-labelledby="detail-title">
             <StageCard
               stage={selected}
-              eyebrow={selected.isCurrent ? "Current Restoration" : selected.status === "closed" ? "Completed Restoration" : "Upcoming Restoration"}
+              eyebrow={selected.isCurrent ? "Current Restoration" : selected.status === "active" ? "Open Restoration" : selected.status === "closed" ? "Completed Restoration" : "Upcoming Restoration"}
               titleId="detail-title"
             />
           </section>

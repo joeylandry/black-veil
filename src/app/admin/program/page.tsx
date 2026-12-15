@@ -104,7 +104,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/admin/pr
                     <span className="field-label">Status</span>
                     <select className="input select" name="status" defaultValue={selected.status}>
                       <option value="queued">Queued</option>
-                      <option value="active">Active (current)</option>
+                      <option value="active">Active (open to participants)</option>
                       <option value="closed">Closed</option>
                     </select>
                   </label>

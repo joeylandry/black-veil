@@ -81,10 +81,10 @@ export async function getStagesForParticipant(tx: Executor, userId: string, myTr
     ).map((r) => r.activityId),
   );
 
-  const current = stages.find((s) => s.status === "active") ?? null;
-  const nextQueued = stages.find((s) => s.status === "queued" && (!current || s.position > current.position));
+  const lastOpen = stages.filter((s) => s.status === "active").at(-1) ?? null;
+  const nextQueued = stages.find((s) => s.status === "queued" && (!lastOpen || s.position > lastOpen.position));
 
-  return stages.map((s) => {
+  const views = stages.map((s) => {
     const acts = activities
       .filter((a) => a.stageId === s.id)
       .map(({ simulationKey, ...a }) => {
@@ -117,7 +117,13 @@ export async function getStagesForParticipant(tx: Executor, userId: string, myTr
       pct,
       mine,
       label,
-      isCurrent: s.id === current?.id,
+      isCurrent: false,
     };
   });
+  // More than one stage can be open at once: the current one is the first open stage this participant has not
+  // finished, or the first open stage when they have finished them all.
+  const open = views.filter((v) => v.status === "active");
+  const current = open.find((v) => v.mine !== "complete") ?? open[0];
+  if (current) current.isCurrent = true;
+  return views;
 }
