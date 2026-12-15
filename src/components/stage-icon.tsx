@@ -8,7 +8,6 @@ export function statusTone(stage: Pick<StageView, "label">): "red" | "amber" | "
     case "In progress":
       return "amber";
     case "Complete":
-    case "Restored":
       return "green";
     case "Up next":
       return "blue";

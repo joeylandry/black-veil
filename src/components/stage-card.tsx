@@ -33,7 +33,6 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
         )}
       </div>
       <h2 id={titleId}>{stage.title}</h2>
-      <p className="track-note">{stage.trackSplit ? (stage.activities.some((a) => a.track === null) ? "A shared investigation with a track extension" : "Separate simulations for each track") : "One simulation for both tracks"}</p>
       <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>
       {!queued && (
         <div className={`progress-box tone-${tone}`}>

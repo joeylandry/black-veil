@@ -10,12 +10,14 @@ type Tone = ReturnType<typeof statusTone>;
  * that have not opened yet all read "Uploading", with a decorative upload ring that is fuller for the stage
  * opening soonest, with the upload icon inside it. The ring is atmosphere only: it reflects queue order, not any
  * recorded progress. Stages that have opened show no icon and a larger title. Only the open stage is clickable.
+ * A stage the participant has finished reads "Complete".
  */
 function pipelineView(s: StageView, upcomingIndex: number, upcomingCount: number): { label: string; tone: Tone; upload: number | null } {
   if (s.status === "queued") {
     const pct = Math.round(82 - (upcomingIndex * 72) / Math.max(1, upcomingCount - 1));
     return { label: "Uploading", tone: "blue", upload: upcomingCount === 1 ? 82 : pct };
   }
+  if (s.mine === "complete") return { label: "Complete", tone: "green", upload: null };
   if (s.status === "active" && s.mine === "not_started") return { label: "Available", tone: "green", upload: null };
   return { label: s.label, tone: statusTone(s), upload: null };
 }
@@ -44,14 +46,23 @@ function Dots() {
   );
 }
 
-/** The restoration pipeline: a vertical list of stages. Completion bars appear only where real data backs them. */
+/**
+ * The restoration pipeline: a vertical timeline of stages. Finished stages have a solid green node, only the
+ * participant's current stage pulses, and the line fills in green from the first stage down to the current one
+ * (or to the last finished stage when there is no current one). Completion bars appear only where real data backs them.
+ */
 export function Pipeline({ stages, selectedId, linkTo }: { stages: StageView[]; selectedId?: string; linkTo?: (s: StageView) => string }) {
   const upcoming = stages.filter((s) => s.status === "queued");
+  const currentIndex = stages.findIndex((s) => s.isCurrent);
+  const fillTo = currentIndex >= 0 ? currentIndex : stages.findLastIndex((s) => s.status !== "queued" && s.mine === "complete");
   return (
     <ol className="pipeline">
-      {stages.map((s) => {
+      {stages.map((s, i) => {
         const view = pipelineView(s, upcoming.indexOf(s), upcoming.length);
-        const cls = s.status === "active" ? "is-active" : s.status === "closed" && s.mine === "complete" ? "is-done" : "";
+        const node = s.mine === "complete" && s.status !== "queued" ? "is-done" : s.isCurrent ? "is-current" : "";
+        // The line above this node is filled when it leads to a filled stage, the line below when it leads onward to one.
+        const line = `${i > 0 && i <= fillTo ? "line-in" : ""} ${i < fillTo ? "line-out" : ""}`;
+        const cls = `${s.status === "active" ? "is-active" : ""} ${node} ${line}`;
         const opened = view.upload === null;
         const inner = (
           <>
