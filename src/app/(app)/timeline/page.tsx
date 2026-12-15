@@ -32,7 +32,7 @@ export default async function TimelinePage() {
   for (const e of data.evidence) thumbs[e.id] = <DocThumb width={58} doc={{ ...e, content: applyCanonDeep(e.content, canon) }} />;
 
   return (
-    <div className="content content-flush">
+    <div className="content content-flush content-fit">
       <h1 className="sr-only">My Timeline</h1>
       <div className="timeline-layout">
         <Timeline
