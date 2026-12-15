@@ -327,3 +327,4 @@ button.sim-ln:hover:not(:disabled) { color: var(--gold-bright); background: rgba
 .sim-main, .sim-aside, .sim-layout > * { min-width: 0; }
 .sim-task, .sim-task-body, .sim-brief, .sim-review, .sim-code, .sim-testcases, .sim-linereview, .sim-terminal-task, .sim-api, .sim-pipeline, .sim-diagram-edit, .sim-diagram-preview, .sim-repo, .sim-res-body > * { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .sim-code, .sim-testcases, .sim-linereview, .sim-terminal-task { display: grid; gap: .8rem; }
+.lb-bonus { display: block; font-size: .76rem; font-weight: 400; }

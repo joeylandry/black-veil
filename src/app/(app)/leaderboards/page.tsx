@@ -197,7 +197,10 @@ function Row({ r, global }: { r: LeaderRow; global: boolean }) {
         {r.isMe && <span className="you"> (you)</span>}
       </td>
       {global && <td className="muted">{r.regionLabel}</td>}
-      <td className="pts">{fmt(r.points)}</td>
+      <td className="pts">
+        {fmt(r.points)}
+        {r.bonusPoints > 0 && <span className="faint lb-bonus"> incl. {fmt(r.bonusPoints)} bonus</span>}
+      </td>
     </tr>
   );
 }

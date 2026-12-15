@@ -85,6 +85,11 @@ alter table finale_configuration add constraint finale_configuration_status_chec
 create table finale_submissions (
   profile_id uuid primary key references profiles(id) on delete cascade,
   answers jsonb not null,
+  -- Per-question marks: question id -> points, or null while a Game Master has not marked it.
+  marks jsonb not null default '{}',
+  points numeric(10,2) not null default 0,
+  marked_by uuid references profiles(id) on delete set null,
+  marked_at timestamptz,
   submitted_at timestamptz not null default now()
 );
 
@@ -117,6 +122,7 @@ create policy gm_all on simulation_submissions for all to bv_game_master using (
 grant delete on simulation_workspaces to bv_game_master;
 create policy gm_delete on simulation_workspaces for delete to bv_game_master using (app_is_game_master());
 grant select, delete on finale_submissions to bv_game_master;
+grant update (marks, points, marked_by, marked_at) on finale_submissions to bv_game_master;
 create policy gm_all on finale_submissions for all to bv_game_master using (app_is_game_master()) with check (app_is_game_master());
 
 -- ───────────────────────────── Score summaries with bonus ─────────────────────────────

@@ -10,6 +10,8 @@ import type { Executor } from "@/lib/db/driver";
 import { CLASSIFICATIONS } from "@/lib/db/schema";
 import * as admin from "@/server/admin";
 import { evaluateReleases } from "@/server/releases";
+import * as finale from "@/server/finale";
+import { reopenSubmission, reviewSubmission, SimError } from "@/server/simulations";
 
 /* ───────────── plumbing ───────────── */
 
@@ -22,7 +24,7 @@ function withParam(path: string, key: string, value: string) {
 }
 
 function errorMessage(e: unknown): string | null {
-  if (e instanceof admin.AdminError) return e.message;
+  if (e instanceof admin.AdminError || e instanceof SimError || e instanceof finale.FinaleError) return e.message;
   if (e instanceof z.ZodError) return e.issues.map((i) => `${i.path.join(".") || "Input"}: ${i.message}`).join("; ");
   const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
   if (code === "23505") return "That value is already in use.";
@@ -365,8 +367,8 @@ export async function evaluateReleasesAction() {
 export async function createScoreConfigAction(fd: FormData) {
   await run("/admin/scoring", async (tx, actor) => {
     const input = z
-      .object({ name: z.string().min(1).max(120), regionalMetric: z.enum(["total_points", "average_points"]), notes: z.string().max(4000).nullable() })
-      .parse({ name: str(fd, "name"), regionalMetric: str(fd, "regionalMetric"), notes: optStr(fd, "notes") });
+      .object({ name: z.string().min(1).max(120), regionalMetric: z.enum(["total_points", "average_points"]), notes: z.string().max(4000).nullable(), secondaryBonusPct: z.number().min(0).max(100) })
+      .parse({ name: str(fd, "name"), regionalMetric: str(fd, "regionalMetric"), notes: optStr(fd, "notes"), secondaryBonusPct: Number(str(fd, "secondaryBonusPct") || 50) });
     await admin.createScoreConfig(tx, actor, input);
     return "Draft configuration created. Nothing is shown to participants until you activate it.";
   });
@@ -380,6 +382,14 @@ export async function scoreConfigOpAction(fd: FormData) {
     else if (op === "retire") await admin.retireScoreConfig(tx, actor, id);
     else await admin.recalculateActivityEvents(tx, actor, id);
     return { activate: "Configuration activated. Leaderboards now show its standings.", retire: "Configuration retired.", recalculate: "Activity points recalculated from recorded completions." }[op];
+  });
+}
+
+export async function setBonusPctAction(fd: FormData) {
+  const id = z.uuid().parse(str(fd, "id"));
+  await run("/admin/scoring", async (tx, actor) => {
+    await admin.setSecondaryBonusPct(tx, actor, id, Number(str(fd, "pct")));
+    return "Secondary-track bonus updated.";
   });
 }
 
@@ -446,7 +456,53 @@ export async function updateCanonAction(fd: FormData) {
 
 export async function updateFinaleAction(fd: FormData) {
   await run("/admin/finale", async (tx, actor) => {
-    await admin.updateFinale(tx, actor, optStr(fd, "notes"));
-    return "Finale notes saved.";
+    let settings: unknown;
+    try {
+      settings = JSON.parse(str(fd, "settings") || "{}");
+    } catch {
+      throw new admin.AdminError("The finale could not be read. Reload the page and try again.");
+    }
+    const status = z.enum(["not_configured", "draft", "open", "closed", "revealed"]).parse(str(fd, "status"));
+    await finale.updateFinaleConfig(tx, actor, { status, notes: optStr(fd, "notes"), settings: finale.finaleSettings.parse(settings) });
+    return status === "open" ? "Saved. The Final Investigation is open to participants." : status === "revealed" ? "Saved. The reveal is visible to participants." : "Finale saved.";
   });
+}
+
+export async function markFinaleAction(fd: FormData) {
+  const profileId = z.uuid().parse(str(fd, "profileId"));
+  const marks: Record<string, number | null> = {};
+  for (const [k, v] of fd.entries()) if (k.startsWith("mark:")) marks[k.slice(5)] = String(v).trim() === "" ? null : Number(v);
+  await run("/admin/finale", async (tx, actor) => {
+    await finale.markFinale(tx, actor, profileId, marks);
+    return "Marks saved.";
+  });
+}
+
+/* ───────────── simulations ───────────── */
+
+export async function reviewSubmissionAction(fd: FormData) {
+  const activityId = z.uuid().parse(str(fd, "activityId"));
+  const profileId = z.uuid().parse(str(fd, "profileId"));
+  const ratings: Record<string, number> = {};
+  for (const [k, v] of fd.entries()) if (k.startsWith("rating:")) ratings[k.slice(7)] = Number(v);
+  await run(`/admin/simulations/${activityId}/${profileId}`, async (tx, actor) => {
+    await reviewSubmission(tx, actor, { activityId, profileId, ratings, comment: str(fd, "comment") });
+    return { message: "Review saved. Points updated.", path: str(fd, "next") === "queue" ? "/admin/simulations?status=pending" : `/admin/simulations/${activityId}/${profileId}` };
+  });
+}
+
+export async function reopenSubmissionAction(fd: FormData) {
+  const activityId = z.uuid().parse(str(fd, "activityId"));
+  const profileId = z.uuid().parse(str(fd, "profileId"));
+  const gm = await requireGameMaster();
+  let target = "/admin/simulations?notice=" + encodeURIComponent("Submission reopened. The participant can continue from their saved work and submit again.");
+  try {
+    await reopenSubmission(await getDb(), gm.id, { activityId, profileId, reason: str(fd, "reason") });
+  } catch (e) {
+    const msg = errorMessage(e);
+    if (!msg) throw e;
+    target = withParam(`/admin/simulations/${activityId}/${profileId}`, "error", msg);
+  }
+  revalidatePath("/", "layout");
+  redirect(target);
 }

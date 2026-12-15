@@ -421,19 +421,31 @@ export async function listScoreConfigs(tx: Executor) {
     .orderBy(desc(scoreConfigurations.createdAt));
 }
 
-export async function createScoreConfig(tx: Executor, actorId: string, input: { name: string; regionalMetric: "total_points" | "average_points"; notes: string | null }) {
+export async function createScoreConfig(tx: Executor, actorId: string, input: { name: string; regionalMetric: "total_points" | "average_points"; notes: string | null; secondaryBonusPct: number }) {
   const [row] = await tx.insert(scoreConfigurations).values({ ...input, createdBy: actorId }).returning({ id: scoreConfigurations.id });
   await audit(tx, { actorId, action: "scoring.create", targetType: "score_configuration", targetId: row.id, details: input });
 }
 
 /**
  * Rebuilds a configuration's activity and bonus events from recorded completions, simulation submissions and
- * current activity point values (see syncScoreEvents). Adjustments and finale events are untouched.
+ * current activity point values, and finale events from marked finale answers (see syncScoreEvents). Adjustments
+ * are untouched.
  */
 export async function recalculateActivityEvents(tx: Executor, actorId: string, configId: string) {
   await syncScoreEvents(tx, { configId, actorId });
-  const [row] = rowsOf<{ n: number }>(await tx.execute(sql`select count(*)::int as n from score_events where configuration_id = ${configId} and source in ('activity', 'bonus')`));
+  const [row] = rowsOf<{ n: number }>(await tx.execute(sql`select count(*)::int as n from score_events where configuration_id = ${configId} and source in ('activity', 'bonus', 'finale')`));
   await audit(tx, { actorId, action: "scoring.recalculate", targetType: "score_configuration", targetId: configId, details: { events: Number(row?.n ?? 0) } });
+}
+
+/** Sets the bonus percentage for optional secondary-track simulations; an active configuration is recalculated. */
+export async function setSecondaryBonusPct(tx: Executor, actorId: string, id: string, pct: number) {
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new AdminError("The bonus percentage must be between 0 and 100.");
+  const [c] = await tx.select().from(scoreConfigurations).where(eq(scoreConfigurations.id, id));
+  if (!c) throw new AdminError("Configuration not found.");
+  if (c.status === "retired") throw new AdminError("A retired configuration cannot be changed.");
+  await tx.update(scoreConfigurations).set({ secondaryBonusPct: pct }).where(eq(scoreConfigurations.id, id));
+  await audit(tx, { actorId, action: "scoring.secondary_bonus", targetType: "score_configuration", targetId: id, details: { from: Number(c.secondaryBonusPct), to: pct } });
+  if (c.status === "active") await recalculateActivityEvents(tx, actorId, id);
 }
 
 export async function activateScoreConfig(tx: Executor, actorId: string, id: string) {
@@ -495,10 +507,6 @@ export async function updateCanon(tx: Executor, actorId: string, canon: StoryCan
   await audit(tx, { actorId, action: "settings.story_canon", targetType: "program_settings", details: canon });
 }
 
-export async function updateFinale(tx: Executor, actorId: string, notes: string | null) {
-  await tx.update(finaleConfiguration).set({ notes, status: notes ? "draft" : "not_configured", updatedAt: new Date(), updatedBy: actorId });
-  await audit(tx, { actorId, action: "finale.update_notes", targetType: "finale_configuration" });
-}
 
 /* ─────────────────────────────── Game Masters & audit ─────────────────────────────── */
 

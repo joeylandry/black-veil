@@ -418,6 +418,10 @@ export const simulationSubmissions = pgTable(
 
 export const finaleSubmissions = pgTable("finale_submissions", {
   profileId: uuid("profile_id").primaryKey(),
-  answers: jsonb("answers").$type<Record<string, unknown>>().notNull(),
+  answers: jsonb("answers").$type<Record<string, string>>().notNull(),
+  marks: jsonb("marks").$type<Record<string, number | null>>().notNull().default({}),
+  points: numeric("points", { mode: "number" }).notNull().default(0),
+  markedBy: uuid("marked_by"),
+  markedAt: ts("marked_at"),
   submittedAt: ts("submitted_at").notNull().defaultNow(),
 });

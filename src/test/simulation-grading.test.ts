@@ -23,7 +23,7 @@ describe("simulation content and keys", () => {
   });
 
   it("never labels anything for participants with a week number", () => {
-    const participantText = JSON.stringify(STAGES.map(({ internalLabel: _i, ...s }) => s));
+    const participantText = JSON.stringify(STAGES.map((s) => ({ ...s, internalLabel: undefined })));
     assert.doesNotMatch(participantText, /\bweek\s*\d/i);
   });
 

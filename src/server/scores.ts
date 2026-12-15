@@ -6,6 +6,10 @@ import type { Executor } from "@/lib/db/driver";
  * one participant and/or one activity. Points = activity points × earned fraction; secondary (other-track)
  * activities give bonus events scaled by the configuration's secondary_bonus_pct. Completions recorded outside
  * simulations (Game Master, import) keep full points. Speed never counts.
+ *
+ * Unless filtered to one activity, the Final Investigation's points are rebuilt too (one 'finale' event per
+ * participant per configuration, from finale_submissions.points) — only once the finale is revealed, so that
+ * points cannot hint at answers beforehand.
  */
 export async function syncScoreEvents(tx: Executor, filter: { profileId?: string; activityId?: string; configId?: string; actorId?: string | null } = {}) {
   const prof = filter.profileId ? sql`and c.profile_id = ${filter.profileId}` : sql``;
@@ -29,4 +33,14 @@ export async function syncScoreEvents(tx: Executor, filter: { profileId?: string
     left join simulation_submissions s on s.activity_id = c.activity_id and s.profile_id = c.profile_id
     cross join score_configurations cfg
     where ${cfgWhere} and a.points is not null ${prof} ${act}`);
+  if (filter.activityId) return;
+  const fProf = filter.profileId ? sql`and f.profile_id = ${filter.profileId}` : sql``;
+  await tx.execute(sql`delete from score_events e where e.source = 'finale' ${delCfg} ${delProf}`);
+  await tx.execute(sql`
+    insert into score_events (configuration_id, profile_id, source, points, reason, created_by)
+    select cfg.id, f.profile_id, 'finale', f.points, 'Final Investigation', ${filter.actorId ?? null}
+    from finale_submissions f
+    cross join score_configurations cfg
+    where ${cfgWhere} and f.points > 0 ${fProf}
+      and exists (select 1 from finale_configuration fc where fc.status = 'revealed')`);
 }
