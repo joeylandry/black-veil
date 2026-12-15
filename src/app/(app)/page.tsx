@@ -10,17 +10,21 @@ import { getDb } from "@/lib/db/client";
 import { getCanon, listReleasedEvidence } from "@/server/evidence";
 import { asParticipant } from "@/server/participant";
 import { getStagesForParticipant } from "@/server/program";
+import { regionProgressForStage } from "@/server/simulations";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
   const user = await requireParticipant();
-  const canon = await getCanon(await getDb());
+  const db = await getDb();
+  const canon = await getCanon(db);
   const { stages, latest } = await asParticipant(user, async (tx) => ({
     stages: await getStagesForParticipant(tx, user.id, user.track),
     latest: (await listReleasedEvidence(tx)).slice(0, 3),
   }));
   const current = stages.find((s) => s.isCurrent) ?? null;
+  // Read with the system connection, after the participant transaction has closed (aggregate counts only).
+  const office = current?.status === "active" && current.mine === "complete" ? await regionProgressForStage(db, current.id, user.regionId) : null;
 
   return (
     <div className="home">
@@ -29,7 +33,7 @@ export default async function HomePage() {
 
         <section className="panel current-card" aria-labelledby="current-title">
           {current ? (
-            <StageCard stage={current} eyebrow="Current Restoration" fallbackHref={`/restoration-bench?stage=${current.position}`} titleId="current-title" showTracks={false} />
+            <StageCard stage={current} eyebrow="Current Restoration" fallbackHref={`/restoration-bench?stage=${current.position}`} titleId="current-title" showTracks={false} office={office} />
           ) : (
             <>
               <div className="section-head">

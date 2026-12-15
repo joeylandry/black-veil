@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import {
   IconAlert,
   IconCheck,
@@ -22,6 +23,7 @@ import {
   IconTrash,
 } from "@/components/icons";
 import * as act from "./actions";
+import { CollapseButton, PanelRail, ResizeHandle, panelVars, usePanelLayout } from "./panel-layout";
 import type { ActionResult } from "./actions";
 
 type Folder = { id: string; name: string; parentId: string | null; itemCount: number; noteCount: number };
@@ -69,37 +71,67 @@ function useToast() {
   return { toast, show: (text: string, tone: ToastTone = "info") => setToast({ text, tone }) };
 }
 
-function Menu({ label, items, icon = <IconDots size={18} />, className = "icon-btn icon-btn-sm" }: { label: string; items: { label: string; onSelect: () => void; danger?: boolean; hint?: string }[]; icon?: ReactNode; className?: string }) {
-  const [open, setOpen] = useState(false);
+type MenuItem = { label: string; onSelect: () => void; danger?: boolean; hint?: string; icon?: ReactNode };
+
+/**
+ * A "⋯"-style menu. The list opens in a floating layer on top of the page (a portal, positioned from the button),
+ * so a scrolling folder list or a narrow column can't clip it and the rows below can't paint over it. It opens
+ * below the button, or above it near the bottom of the window, and aligns to whichever side has room.
+ */
+function Menu({ label, items, icon = <IconDots size={18} />, className = "icon-btn icon-btn-sm" }: { label: string; items: MenuItem[]; icon?: ReactNode; className?: string }) {
+  const [pos, setPos] = useState<CSSProperties | null>(null);
+  const open = pos !== null;
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const close = (e: Event) => {
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setPos(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setPos(null);
+    // The menu is placed once, when it opens; scrolling or resizing closes it rather than leaving it behind.
+    const dismiss = (e: Event) => !menuRef.current?.contains(e.target as Node) && setPos(null);
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", esc);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
     };
   }, [open]);
+  const place = (button: HTMLElement): CSSProperties => {
+    const r = button.getBoundingClientRect();
+    const gap = 6;
+    const room = 280; // about the menu's width
+    const style: CSSProperties = r.right >= room ? { right: window.innerWidth - r.right } : { left: r.left };
+    if (window.innerHeight - r.bottom < 240 && r.top > 240) style.bottom = window.innerHeight - r.top + gap;
+    else style.top = r.bottom + gap;
+    return style;
+  };
   return (
     <div className="menu-anchor" ref={ref}>
-      <button type="button" className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}>
+      <button type="button" className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPos(open ? null : place(e.currentTarget)); }}>
         {icon}
       </button>
-      {open && (
-        <div className="menu" role="menu">
-          {items.map((it) => (
-            <button key={it.label} type="button" role="menuitem" className={`menu-item ${it.danger ? "is-danger" : ""}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(false); it.onSelect(); }}>
-              <span>
-                {it.label}
-                {it.hint && <small>{it.hint}</small>}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div className="menu is-floating" role="menu" aria-label={label} ref={menuRef} style={pos}>
+            {items.map((it) => (
+              <button key={it.label} type="button" role="menuitem" className={`menu-item ${it.danger ? "is-danger" : ""}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPos(null); it.onSelect(); }}>
+                {it.icon}
+                <span>
+                  {it.label}
+                  {it.hint && <small>{it.hint}</small>}
+                </span>
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -164,6 +196,9 @@ export function Workspace(props: {
   const visibleNotes = notes.filter((n) => !isEmptyNote(n));
   const [composeTick, setComposeTick] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Side panels: resizable by their drag handles and collapsible to a rail (remembered in this browser).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { layout, save: saveLayout } = usePanelLayout();
 
   const call = <T,>(fn: () => Promise<ActionResult<T>>, ok?: (r: { data?: T }) => void) =>
     startTransition(async () => {
@@ -187,8 +222,12 @@ export function Workspace(props: {
   };
 
   return (
-    <div className={`workspace ${pending ? "is-busy" : ""}`}>
+    <div ref={rootRef} className={`workspace ${pending ? "is-busy" : ""}`} style={panelVars(layout) as CSSProperties}>
+      {layout.leftCollapsed ? (
+        <PanelRail side="left" label="Case Folders" icon={<IconFolder size={18} />} onOpen={() => saveLayout({ ...layout, leftCollapsed: false })} />
+      ) : (
       <FolderColumn
+        onCollapse={() => saveLayout({ ...layout, leftCollapsed: true })}
         folders={shownFolders}
         selectedId={selectedId}
         showTip={!(selected && tab === "notes")}
@@ -212,6 +251,8 @@ export function Workspace(props: {
           })
         }
       />
+      )}
+      <ResizeHandle side="left" label="Case Folders" rootRef={rootRef} layout={layout} save={saveLayout} />
 
       <section className="panel ws-center" aria-label={selected ? `Folder ${selected.name}` : "Folder"}>
         {!selected ? (
@@ -225,6 +266,8 @@ export function Workspace(props: {
             <FolderHeader
               folder={selected}
               itemCount={items.length}
+              onAddEvidence={() => setPickerOpen(true)}
+              onAddNote={addNote}
               onRename={(name) => call(() => act.renameFolderAction(selected.id, name))}
               onDelete={() =>
                 setConfirm({
@@ -263,8 +306,6 @@ export function Workspace(props: {
                 onDropEvidence={(evidenceId) => addToFolder(evidenceId)}
                 onReorder={(ids) => call(() => act.reorderFolderItemsAction(selected.id, ids))}
                 onRemove={(item) => call(() => act.removeFolderItemAction(item.id), () => show(`Removed from “${selected.name}”.`))}
-                onAddEvidence={() => setPickerOpen(true)}
-                onAddNote={addNote}
                 notesFor={(item) => notes.filter((n) => n.linkedItemIds.includes(item.id))}
                 onOpenNote={(noteId) => {
                   setTab("notes");
@@ -298,13 +339,19 @@ export function Workspace(props: {
         )}
       </section>
 
-      <EvidenceTray
-        folder={selected}
-        evidence={evidence}
-        inFolder={new Set(items.map((i) => i.evidenceId))}
-        thumbs={smallThumbs}
-        onAdd={(id) => addToFolder(id)}
-      />
+      <ResizeHandle side="right" label="Add Evidence" rootRef={rootRef} layout={layout} save={saveLayout} />
+      {layout.rightCollapsed ? (
+        <PanelRail side="right" label="Add Evidence" icon={<IconLayers size={18} />} onOpen={() => saveLayout({ ...layout, rightCollapsed: false })} />
+      ) : (
+        <EvidenceTray
+          folder={selected}
+          evidence={evidence}
+          inFolder={new Set(items.map((i) => i.evidenceId))}
+          thumbs={smallThumbs}
+          onAdd={(id) => addToFolder(id)}
+          onCollapse={() => saveLayout({ ...layout, rightCollapsed: true })}
+        />
+      )}
 
       <EvidencePicker
         open={pickerOpen}
@@ -349,7 +396,9 @@ function FolderColumn({
   onNest,
   onDelete,
   showTip,
+  onCollapse,
 }: {
+  onCollapse: () => void;
   folders: Folder[];
   selectedId: string | null;
   /** The drag-evidence tip only helps on the Evidence tab; it is hidden while notes are open or being written. */
@@ -415,12 +464,15 @@ function FolderColumn({
   const visible = query ? tree.filter((t) => t.folder.name.toLowerCase().includes(query.toLowerCase())).map((t) => ({ ...t, depth: 0 })) : tree;
 
   return (
-    <aside className="panel ws-folders" aria-labelledby="folders-title">
+    <aside className="panel ws-folders ws-side-left" aria-labelledby="folders-title">
       <div className="ws-col-head">
         <h2 id="folders-title" className="ws-col-title">Case Folders</h2>
-        <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => { setQuery(""); setCreating(true); }}>
-          <IconPlus size={20} />
-        </button>
+        <span className="ws-col-actions">
+          <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => { setQuery(""); setCreating(true); }}>
+            <IconPlus size={20} />
+          </button>
+          <CollapseButton side="left" label="Case Folders" onCollapse={onCollapse} />
+        </span>
       </div>
       {creating && (
         <form
@@ -572,7 +624,7 @@ function NestDialog({ folder, folders, onClose, onPick }: { folder: Folder; fold
 
 /* ───────────────────────────── Center: selected folder ───────────────────────────── */
 
-function FolderHeader({ folder, itemCount, onRename, onDelete }: { folder: Folder; itemCount: number; onRename: (name: string) => void; onDelete: () => void }) {
+function FolderHeader({ folder, itemCount, onRename, onDelete, onAddEvidence, onAddNote }: { folder: Folder; itemCount: number; onRename: (name: string) => void; onDelete: () => void; onAddEvidence: () => void; onAddNote: () => void }) {
   const [editing, setEditing] = useState(false);
   // The name gets its own full-width line; the item count and the actions share the line under it.
   return (
@@ -596,6 +648,15 @@ function FolderHeader({ folder, itemCount, onRename, onDelete }: { folder: Folde
       </div>
       <p className="meta">{itemCount} {itemCount === 1 ? "item" : "items"}</p>
       <div className="actions">
+        <Menu
+          label={`Add to ${folder.name}`}
+          icon={<IconPlus size={20} />}
+          className="icon-btn is-gold"
+          items={[
+            { label: "Add Evidence…", hint: "Search and add from the archive", icon: <IconSearch size={18} />, onSelect: onAddEvidence },
+            { label: "Add Note", hint: "Create a new note in this folder", icon: <IconNote size={18} />, onSelect: onAddNote },
+          ]}
+        />
         <button type="button" className="icon-btn" aria-label="Rename folder" onClick={() => setEditing(true)}><IconPencil size={18} /></button>
         <button type="button" className="icon-btn" aria-label="Delete folder" onClick={onDelete}><IconTrash size={18} /></button>
       </div>
@@ -612,8 +673,6 @@ function EvidencePane({
   onDropEvidence,
   onReorder,
   onRemove,
-  onAddEvidence,
-  onAddNote,
   notesFor,
   onOpenNote,
 }: {
@@ -625,29 +684,12 @@ function EvidencePane({
   onDropEvidence: (evidenceId: string) => void;
   onReorder: (ids: string[]) => void;
   onRemove: (item: Item) => void;
-  onAddEvidence: () => void;
-  onAddNote: () => void;
   notesFor: (item: Item) => Note[];
   onOpenNote: (noteId: string) => void;
 }) {
   const router = useRouter();
   const [over, setOver] = useState(false);
   const [dragItem, setDragItem] = useState<string | null>(null);
-  const [addMenu, setAddMenu] = useState(false);
-  const menuRef = useRef<HTMLLIElement>(null);
-
-  useEffect(() => {
-    if (!addMenu) return;
-    const close = (e: MouseEvent) => !menuRef.current?.contains(e.target as Node) && setAddMenu(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAddMenu(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [addMenu]);
-
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setOver(false);
@@ -737,27 +779,11 @@ function EvidencePane({
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
       onDrop={onDrop}
     >
-      <ul className={view === "grid" ? "ws-grid" : "ws-list"}>
-        {items.map(card)}
-        <li className="ws-drop" ref={menuRef}>
-          <button type="button" className="ws-drop-btn" aria-label={`Add to ${folder.name}`} aria-haspopup="menu" aria-expanded={addMenu} onClick={() => setAddMenu((v) => !v)}>
-            <span className="ws-drop-plus" aria-hidden><IconPlus size={22} /></span>
-            <span>{over ? "Drop to add" : "Add or drop evidence"}</span>
-          </button>
-          {addMenu && (
-            <div className="menu" role="menu">
-              <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddEvidence(); }}>
-                <IconSearch size={18} />
-                <span>Add Evidence…<small>Search and add from the archive</small></span>
-              </button>
-              <button type="button" role="menuitem" className="menu-item" onClick={() => { setAddMenu(false); onAddNote(); }}>
-                <IconNote size={18} />
-                <span>Add Note<small>Create a new note in this folder</small></span>
-              </button>
-            </div>
-          )}
-        </li>
-      </ul>
+      {items.length > 0 ? (
+        <ul className={view === "grid" ? "ws-grid" : "ws-list"}>{items.map(card)}</ul>
+      ) : (
+        <p className="ws-empty-drop"><span>{over ? "Drop to add it to this folder" : <>Drag evidence here from the right, or use the <IconPlus size={16} aria-hidden /> button above.</>}</span></p>
+      )}
     </div>
   );
 }
@@ -988,7 +1014,10 @@ export function EvidenceTray({
   onAdd,
   title = "Add Evidence",
   target,
+  onCollapse,
 }: {
+  /** My Investigation: a header button that collapses the tray to a rail. */
+  onCollapse?: () => void;
   folder?: Folder | null;
   evidence: Evidence[];
   inFolder?: Set<string>;
@@ -1010,9 +1039,10 @@ export function EvidenceTray({
   );
 
   return (
-    <aside className="panel ws-tray" aria-labelledby="tray-title">
+    <aside className="panel ws-tray ws-side-right" aria-labelledby="tray-title">
       <div className="ws-col-head">
         <h2 id="tray-title" className="ws-col-title"><IconLayers size={24} /> {title}</h2>
+        {onCollapse && <CollapseButton side="right" label={title} onCollapse={onCollapse} />}
       </div>
       <p className="tray-target">{target ?? (folder ? <>Adding to <strong>{folder.name}</strong></> : "Select a folder to add evidence")}</p>
       <div className="input-wrap">
