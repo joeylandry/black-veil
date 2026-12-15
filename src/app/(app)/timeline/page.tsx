@@ -32,13 +32,8 @@ export default async function TimelinePage() {
   for (const e of data.evidence) thumbs[e.id] = <DocThumb width={58} doc={{ ...e, content: applyCanonDeep(e.content, canon) }} />;
 
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">My Timeline</h1>
-          <p className="page-lede">Piece together what happened, in order. Your timeline is private to you.</p>
-        </div>
-      </header>
+    <div className="content content-flush">
+      <h1 className="sr-only">My Timeline</h1>
       <div className="timeline-layout">
         <Timeline
           events={data.timeline}

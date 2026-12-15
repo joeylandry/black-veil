@@ -191,6 +191,7 @@ export function Workspace(props: {
       <FolderColumn
         folders={shownFolders}
         selectedId={selectedId}
+        showTip={!(selected && tab === "notes")}
         onCreate={(name) => call(() => act.createFolderAction(name), (r) => router.push(`/investigation?folder=${r.data}`, { scroll: false }))}
         onRename={(id, name) => call(() => act.renameFolderAction(id, name))}
         onMove={(id, dir) => call(() => act.moveFolderAction(id, dir))}
@@ -347,9 +348,12 @@ function FolderColumn({
   onReorder,
   onNest,
   onDelete,
+  showTip,
 }: {
   folders: Folder[];
   selectedId: string | null;
+  /** The drag-evidence tip only helps on the Evidence tab; it is hidden while notes are open or being written. */
+  showTip: boolean;
   onCreate: (name: string) => void;
   onRename: (id: string, name: string) => void;
   onMove: (id: string, dir: "up" | "down") => void;
@@ -520,10 +524,12 @@ function FolderColumn({
           ))}
         </ul>
       )}
-      <p className="ws-tip">
-        <IconInfo size={18} />
-        <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. A document can be in as many folders as you like.</span>
-      </p>
+      {showTip && (
+        <p className="ws-tip">
+          <IconInfo size={18} />
+          <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. A document can be in as many folders as you like.</span>
+        </p>
+      )}
       {nesting && (
         <NestDialog folder={nesting} folders={folders} onClose={() => setNesting(null)} onPick={(parent) => { onNest(nesting.id, parent); setNesting(null); }} />
       )}

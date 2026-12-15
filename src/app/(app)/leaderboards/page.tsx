@@ -33,13 +33,8 @@ export default async function LeaderboardsPage({ searchParams }: PageProps<"/lea
   };
 
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">Leaderboards</h1>
-          <p className="page-lede">Track regional and individual progress across The Black Veil investigation.</p>
-        </div>
-      </header>
+    <div className="content content-flush">
+      <h1 className="sr-only">Leaderboards</h1>
 
       {/* ───────── Current Global Leader ───────── */}
       <section className="panel leader-panel" aria-labelledby="leader-title">

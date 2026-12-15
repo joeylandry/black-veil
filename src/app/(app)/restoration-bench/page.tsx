@@ -15,13 +15,8 @@ export default async function RestorationBenchPage({ searchParams }: PageProps<"
     stages.find((s) => String(s.position) === String(stageParam)) ?? stages.find((s) => s.isCurrent) ?? stages[0];
 
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">Restoration Bench</h1>
-          <p className="page-lede">Restore the digital archive through a series of technical restorations to recover the records of the 1926 Black Veil investigation.</p>
-        </div>
-      </header>
+    <div className="content content-flush">
+      <h1 className="sr-only">Restoration Bench</h1>
       <div className="bench">
         <nav aria-label="Restoration stages">
           <Pipeline stages={stages} selectedId={selected?.id} linkTo={(s) => `/restoration-bench?stage=${s.position}`} />
