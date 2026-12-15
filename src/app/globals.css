@@ -302,8 +302,10 @@ img { max-width: 100%; display: block; }
 .pipeline > li { position: relative; }
 .pipeline .node { position: absolute; left: -2.4rem; top: 50%; translate: 0 -50%; width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,.3); background: var(--bg); }
 .pipeline .node { z-index: 1; }
-/* Finished stages and the current stage share one green node (ring and centre dot); only the current stage pulses. */
-.pipeline .is-done .node, .pipeline .is-current .node { border-color: var(--green); box-shadow: 0 0 0 4px rgba(79,201,112,.18); }
+/* Finished stages and the current stage share one green node (ring and centre dot). Only the current stage has the
+   soft halo and pulses; finished stages have neither. */
+.pipeline .is-done .node, .pipeline .is-current .node { border-color: var(--green); }
+.pipeline .is-current .node { box-shadow: 0 0 0 4px rgba(79,201,112,.18); }
 .pipeline .is-done .node::after, .pipeline .is-current .node::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--green); }
 .pipeline .is-current .node { animation: node-pulse 2s ease-out infinite; }
 .pipeline .is-active:not(.is-done):not(.is-current) .node { border-color: color-mix(in srgb, var(--green) 70%, transparent); }
@@ -634,14 +636,22 @@ button.atcf-chip:hover:not(:disabled) { background: var(--gold); color: #17120a;
 .toast.is-error { border-color: rgba(224,122,107,.7); background: #2a1414; color: #f6c6be; }
 .toast.is-error svg { color: var(--danger); }
 
-@media (max-width: 1380px) {
-  .workspace { grid-template-columns: 250px minmax(0, 1fr); }
-  .ws-tray { grid-column: 1 / -1; min-height: 0 !important; position: static; }
-  .ws-tray .tray-list { max-height: 420px; }
+/* Add Evidence stays on the right on every desktop width, so evidence can always be dragged into the open folder;
+   the columns narrow instead. Only phones/tablets (≤ 860px) stack the columns. */
+@media (max-width: 1380px) { .workspace { grid-template-columns: 230px minmax(0, 1fr) 290px; } }
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: 200px minmax(0, 1fr) 250px; gap: .8rem; }
+  .workspace > .panel { padding: 1rem .9rem; }
+  /* Narrow tray: titles get the whole row (no thumbnail), and break between words only. */
+  .workspace .ws-tray .tray-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .workspace .ws-tray .tray-item > :first-child:not(.meta) { display: none; }
+  .workspace .ws-tray .tray-item .meta strong { overflow-wrap: break-word; }
 }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace > .panel { min-height: 0; }
+  .ws-tray { position: static; }
+  .ws-tray .tray-list { max-height: 420px; }
   .folder-row .menu-anchor { opacity: 1; position: static; translate: none; }
   .folder-row:hover .count, .folder-row:focus-within .count, .folder-row.is-selected .count { visibility: visible; }
 }
@@ -890,15 +900,23 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .workspace .ws-tray { position: static; }
   .workspace .ws-tray .tray-list { flex: 1 1 auto; min-height: 0; max-height: none; }
 }
-@media (min-width: 861px) and (max-width: 1380px) {
-  .workspace { grid-template-rows: var(--ws-h) 460px; }
-}
 
 /* ═════════════════════════════ My Timeline page ═════════════════════════════ */
 .timeline-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.1rem; align-items: start; }
 .timeline-layout .timeline-panel { margin-top: 0; }
+.timeline-layout > .panel.ws-tray { padding: 1.25rem; }
 .timeline-layout .ws-tray .tray-list { max-height: calc(100vh - var(--header-h) - 15rem); min-height: 200px; }
-@media (max-width: 1080px) {
+/* The Evidence tray stays on the right on every desktop width, so documents can always be dragged onto events;
+   it narrows instead (and drops thumbnails under 1100px). Only phones/tablets (≤ 860px) stack the columns. */
+@media (max-width: 1380px) { .timeline-layout { grid-template-columns: minmax(0, 1fr) 290px; } }
+@media (max-width: 1100px) {
+  .timeline-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: .8rem; }
+  .timeline-layout > .panel.ws-tray { padding: 1rem .9rem; }
+  .timeline-layout .ws-tray .tray-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .timeline-layout .ws-tray .tray-item > :first-child:not(.meta) { display: none; }
+  .timeline-layout .ws-tray .tray-item .meta strong { overflow-wrap: break-word; }
+}
+@media (max-width: 860px) {
   .timeline-layout { grid-template-columns: minmax(0, 1fr); }
   .timeline-layout .ws-tray { position: static; }
   .timeline-layout .ws-tray .tray-list { max-height: 420px; }
@@ -909,7 +927,6 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .filter-bar .input { min-width: 0; width: 100%; }
 }
 
-.timeline-layout > .panel.ws-tray { padding: 1.25rem; }
 .timeline-head .timeline-lede { margin: 0; }
 /* Dragging documents onto events needs a mouse; on touch screens the event form's picker attaches them. */
 @media (hover: none) { .timeline-layout { grid-template-columns: minmax(0, 1fr); } .timeline-layout .ws-tray { display: none; } }
