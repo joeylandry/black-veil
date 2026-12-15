@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./documents.css";
+import "./simulations.css";
 
 const sans = localFont({
   src: [

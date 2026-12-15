@@ -9,6 +9,7 @@ import {
   restorationActivities,
   restorationAttempts,
   restorationCompletions,
+  scoreConfigurations,
   simulationSubmissions,
   simulationWorkspaces,
   type CriterionResult,
@@ -41,6 +42,8 @@ export class SimError extends Error {
   constructor(
     message: string,
     public status = 400,
+    /** Extra JSON fields for the response (never secrets). */
+    public data?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -142,7 +145,7 @@ export async function saveDraft(db: AppDb, user: Participant, activityId: string
       return { revision: 1, savedAt: new Date() };
     }
     if (existing.status !== "in_progress") throw new SimError("This activity has already been submitted.", 409);
-    if (existing.revision !== baseRevision) throw new SimError("Your work was saved from another window. Reload to continue from the latest version.", 409);
+    if (existing.revision !== baseRevision) throw new SimError("Your work was saved from another window or an earlier visit to this page.", 409, { revision: existing.revision });
     const now = new Date();
     await tx
       .update(simulationWorkspaces)
@@ -332,4 +335,16 @@ export async function reopenSubmission(db: AppDb, actorId: string, input: { acti
     await syncScoreEvents(tx, { profileId: input.profileId, activityId: input.activityId, actorId });
     await audit(tx, { actorId, action: "simulation.reopen", targetType: "profile", targetId: input.profileId, details: { activityId: input.activityId, reason: input.reason.slice(0, 500), previousAutoPoints: deleted[0].auto } });
   });
+}
+
+/** The active scoring configuration's bonus percentage for secondary-track work (50 when none is active). */
+export async function activeBonusPct(db: AppDb) {
+  const [c] = await db.select({ pct: scoreConfigurations.secondaryBonusPct }).from(scoreConfigurations).where(eq(scoreConfigurations.status, "active")).limit(1);
+  return c ? Number(c.pct) : 50;
+}
+
+/** The activity row for a code-defined simulation. */
+export async function activityIdForKey(db: AppDb, key: string) {
+  const [row] = await db.select({ id: restorationActivities.id }).from(restorationActivities).where(eq(restorationActivities.simulationKey, key));
+  return row?.id ?? null;
 }

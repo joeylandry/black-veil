@@ -21,7 +21,8 @@ export async function jsonRequest(req: Request): Promise<{ user: SessionUser; bo
 
 export function errorResponse(e: unknown) {
   const status = (e as { status?: number }).status;
-  if (e instanceof Error && typeof status === "number") return Response.json({ error: e.message }, { status });
+  const data = (e as { data?: Record<string, unknown> }).data;
+  if (e instanceof Error && typeof status === "number") return Response.json({ ...data, error: e.message }, { status });
   console.error("[simulations]", e);
   return Response.json({ error: "Something went wrong. Your work is saved in this browser; try again." }, { status: 500 });
 }
