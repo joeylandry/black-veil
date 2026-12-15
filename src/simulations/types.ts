@@ -119,3 +119,29 @@ export type StageContent = {
   internalLabel: string;
   activities: ActivityContent[];
 };
+
+/* ---------- Answer shapes (what the workspace saves and submits, per task kind) ---------- */
+
+export type GridAnswer = Record<string, Record<string, string | number | boolean>>;
+export type StoryAnswer = { title: string; asA: string; iWant: string; soThat: string; criteria: string[] };
+export type LineFlag = { file: string; line: number; category?: string; note?: string };
+export type ApiHistoryEntry = { request: ApiRequest; response: ApiResponse; at: string };
+
+export type TaskAnswer =
+  | { kind: "single"; value: string }
+  | { kind: "multi"; values: string[] }
+  | { kind: "grid"; cells: GridAnswer }
+  | { kind: "order"; order: string[] }
+  | { kind: "sql"; query: string }
+  | { kind: "code"; slots: Record<string, string> }
+  | { kind: "testcases"; rows: Record<string, string | number>[] }
+  | { kind: "diagram"; source: string }
+  | { kind: "text"; text: string }
+  | { kind: "stories"; stories: StoryAnswer[] }
+  | { kind: "form"; entries: Record<string, string>[] }
+  | { kind: "linereview"; flags: LineFlag[] }
+  | { kind: "terminal"; commands: string[] }
+  | { kind: "api"; history: ApiHistoryEntry[]; goals: Record<string, number> }
+  | { kind: "pipeline"; slots: Record<string, import("./engine/frame").Op[]> };
+
+export type Answers = Record<string, TaskAnswer>;

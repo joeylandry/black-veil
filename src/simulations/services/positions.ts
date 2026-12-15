@@ -44,7 +44,7 @@ export function positionsService(req: ApiRequest, answers: Record<string, unknow
   const rows = SQL_ROWS[accountId];
   if (!rows) return json(404, { error: "ACCOUNT_NOT_FOUND", message: `Account ${accountId} not found` }, [...trace, "PositionService: account lookup empty → AccountNotFoundException → 404"]);
   trace.push("PositionMapper.selectNetPositions → 1 SQL statement", `resultMap PositionRow applied to ${rows.length} rows`);
-  const mapping = ((answers.mapping as Record<string, Record<string, string>>) ?? {}) as Record<string, Record<string, string>>;
+  const mapping = ((answers.mapping as { cells?: Record<string, Record<string, string>> } | undefined)?.cells ?? {}) as Record<string, Record<string, string>>;
   const unmapped: string[] = [];
   const positions = rows.map((r) =>
     Object.fromEntries(

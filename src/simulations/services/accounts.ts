@@ -41,7 +41,7 @@ function header(req: ApiRequest, name: string) {
   return k ? req.headers[k] : undefined;
 }
 
-function decodeBearer(value: string | undefined): { claims: Claims | null; note: string } {
+export function decodeBearer(value: string | undefined): { claims: Claims | null; note: string } {
   if (!value) return { claims: null, note: "no Authorization header" };
   const m = /^Bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]*)$/.exec(value.trim());
   if (!m) return { claims: null, note: "Authorization is not a Bearer JWT" };

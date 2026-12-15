@@ -78,6 +78,7 @@ export async function createDriver(opts: { memory?: boolean; autoInit?: boolean 
       await seedBase(db);
       await seedLocalPreview(db, { log: true });
     }
+    else await (await import("./simulation-catalog")).syncSimulationCatalog(db);
   }
   return driver;
 }
@@ -113,6 +114,7 @@ async function demoPostgres(url: string, directUrl: string, autoInit: boolean): 
           await seedBase(setupDb);
           await seedLocalPreview(setupDb);
         }
+        else await (await import("./simulation-catalog")).syncSimulationCatalog(setupDb);
       } finally {
         await conn`select pg_advisory_unlock(726019)`.catch(() => undefined);
         conn.release();

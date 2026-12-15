@@ -60,6 +60,7 @@ export const authHttpRunner: Runner = {
   run(slots, input): Outcome {
     try {
       if (input.kind === "interceptor") {
+        if (!input.token) return { ok: true, value: "No Authorization header", detail: "no stored token — the condition is not evaluated" };
         const token = input.token ? "eyJ.demo.token" : null;
         const req = Object.freeze({ url: String(input.url) });
         const attach = run(slots.attach ?? "", { req, token, API_BASE });

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Executor } from "@/lib/db/driver";
+import { rowsOf } from "@/lib/db/driver";
 import {
   adminAuditLog,
   evidenceAssets,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/db/schema";
 import { codeHint, generateAccessCode, hashAccessCode } from "@/lib/auth/crypto";
 import { audit } from "./audit";
+import { syncScoreEvents } from "./scores";
 
 /**
  * Game Master operations. Every function runs inside withGameMaster (the bv_game_master database role,
@@ -424,17 +426,14 @@ export async function createScoreConfig(tx: Executor, actorId: string, input: { 
   await audit(tx, { actorId, action: "scoring.create", targetType: "score_configuration", targetId: row.id, details: input });
 }
 
-/** Rebuilds a configuration's activity events from recorded completions and current activity point values. */
+/**
+ * Rebuilds a configuration's activity and bonus events from recorded completions, simulation submissions and
+ * current activity point values (see syncScoreEvents). Adjustments and finale events are untouched.
+ */
 export async function recalculateActivityEvents(tx: Executor, actorId: string, configId: string) {
-  await tx.delete(scoreEvents).where(and(eq(scoreEvents.configurationId, configId), eq(scoreEvents.source, "activity")));
-  const result = await tx.execute(sql`
-    insert into score_events (configuration_id, profile_id, source, activity_id, points, created_by)
-    select ${configId}, c.profile_id, 'activity', c.activity_id, a.points, ${actorId}
-    from restoration_completions c
-    join restoration_activities a on a.id = c.activity_id
-    where a.points is not null`);
-  const count = (result as unknown as { count?: number; affectedRows?: number }).count ?? (result as unknown as { affectedRows?: number }).affectedRows ?? null;
-  await audit(tx, { actorId, action: "scoring.recalculate", targetType: "score_configuration", targetId: configId, details: { events: count } });
+  await syncScoreEvents(tx, { configId, actorId });
+  const [row] = rowsOf<{ n: number }>(await tx.execute(sql`select count(*)::int as n from score_events where configuration_id = ${configId} and source in ('activity', 'bonus')`));
+  await audit(tx, { actorId, action: "scoring.recalculate", targetType: "score_configuration", targetId: configId, details: { events: Number(row?.n ?? 0) } });
 }
 
 export async function activateScoreConfig(tx: Executor, actorId: string, id: string) {
