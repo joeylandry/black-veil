@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "./driver";
 import {
   caseFolderItems,
@@ -18,7 +18,6 @@ import {
   regionalAccessCodes,
   regionalEvidenceReleases,
   regions,
-  restorationActivities,
   scoreConfigurations,
   userRoles,
 } from "./schema";
@@ -164,13 +163,14 @@ export const PREVIEW_CODES: Record<string, string> = {
   raleigh: "RALEIGH-PREVIEW",
   ireland: "IRELAND-PREVIEW",
 };
+/** Restoration stages open in a fresh local preview or demo database. */
+export const PREVIEW_OPEN_STAGES = [1, 2, 3] as const;
 export const PREVIEW_GM_EMAIL = DEMO_ACCOUNTS.find((a) => a.gameMaster)!.email;
 
 /**
  * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
- * (fixed, documented strings), a Game Master account, Restoration I opened with a clearly labelled placeholder
- * activity, and Batches 01 … DEMO_RELEASED_THROUGH released to every office. Refuses to run against a configured
- * DATABASE_URL.
+ * (fixed, documented strings), a Game Master account, Restorations I–III open, and Batches 01 …
+ * DEMO_RELEASED_THROUGH released to every office. Refuses to run against a configured DATABASE_URL.
  */
 export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
   if (process.env.DATABASE_URL && !demoMode() && process.env.ALLOW_PREVIEW_SEED !== "1") {
@@ -192,17 +192,7 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
     await db.insert(scoreConfigurations).values({ name: "Local preview scoring", regionalMetric: "average_points", status: "active", activatedAt: new Date(), notes: "Created by the local preview seed. Production scoring is configured and activated by a Game Master." });
   }
 
-  const [stageOne] = await db.select().from(programStages).where(eq(programStages.position, 1));
-  await db.update(programStages).set({ status: "active" }).where(eq(programStages.id, stageOne.id));
-  const existing = await db.select().from(restorationActivities).where(eq(restorationActivities.stageId, stageOne.id));
-  if (existing.length === 0) {
-    await db.insert(restorationActivities).values({
-      stageId: stageOne.id,
-      title: "Preview placeholder activity",
-      description: "Created by the local preview seed so completions and release thresholds can be exercised. Replace with the approved Fidelity/Neueda activity.",
-      contentStatus: "pending",
-    });
-  }
+  await openPreviewStages(db);
 
   await releaseDemoBatches(db);
 
@@ -222,6 +212,17 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
       ].join("\n"),
     );
   }
+}
+
+/**
+ * LOCAL PREVIEW / DEMO ONLY. Opens Restorations I–III, so the first three simulations can be played straight away.
+ * Only stages still queued are opened; a stage a Game Master has since closed stays closed.
+ */
+export async function openPreviewStages(db: AppDb) {
+  await db
+    .update(programStages)
+    .set({ status: "active", updatedAt: new Date() })
+    .where(and(inArray(programStages.position, [...PREVIEW_OPEN_STAGES]), eq(programStages.status, "queued")));
 }
 
 /** The demo is at program week 3: Batches 01–03 are released to every office. */
@@ -261,6 +262,7 @@ export async function releaseDemoBatches(db: AppDb) {
 export async function upgradePreviewData(db: AppDb) {
   await seedBase(db);
   await refreshEvidenceContent(db);
+  await openPreviewStages(db);
   await releaseDemoBatches(db);
 }
 
