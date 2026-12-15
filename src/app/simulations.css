@@ -227,7 +227,7 @@ button.sim-ln:hover:not(:disabled) { color: var(--gold-bright); background: rgba
 
 /* Materials panel */
 .sim-resources { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; max-height: calc(100vh - var(--header-h) - 4.5rem); }
-.sim-res-tabs { display: flex; gap: .2rem; padding: .4rem .5rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.sim-res-tabs { display: flex; gap: .2rem; padding: .4rem .5rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; }
 .sim-res-tab { flex: none; padding: .5rem .75rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ivory-2); font-size: .86rem; white-space: nowrap; }
 .sim-res-tab:hover { color: var(--ivory); }
 .sim-res-tab.is-on { color: var(--gold-bright); border-bottom-color: var(--gold); }
@@ -314,7 +314,7 @@ button.sim-ln:hover:not(:disabled) { color: var(--gold-bright); background: rgba
 }
 @media (max-width: 960px) {
   .sim-layout, .sim-layout.is-wide { grid-template-columns: minmax(0, 1fr); }
-  .sim-steps { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: .3rem; }
+  .sim-steps { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; overflow-y: hidden; padding-bottom: .3rem; }
   .sim-steps-meta { align-self: center; }
   .sim-diagram, .sim-api-grid, .sim-results { grid-template-columns: minmax(0, 1fr); }
   .sim-main { padding: 1.1rem; }

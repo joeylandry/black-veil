@@ -405,7 +405,8 @@ a.pipeline-card { transition: border-color .15s, background .15s; }
 @media (max-width: 520px) { .kv { grid-template-columns: minmax(0, 1fr); gap: .2rem; } .kv dd { margin-bottom: .7rem; } }
 
 /* ═════════════════════════════ Evidence Archive ═════════════════════════════ */
-.batch-tabs { display: flex; align-items: stretch; margin: -.25rem 0 1.5rem; border-bottom: 1px solid var(--line-strong); overflow-x: auto; scrollbar-width: thin; }
+.batch-tabs { display: flex; align-items: stretch; margin: -.25rem 0 1.5rem; border-bottom: 1px solid var(--line-strong); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+/* overflow-y: hidden: the tabs only ever scroll sideways. Without it Windows shows a vertical scrollbar beside them. */
 .batch-tabs a {
   position: relative; flex: 1 0 auto; display: grid; place-content: center; justify-items: center; gap: .15rem;
   min-height: 3.625rem; padding: .5rem .9rem; color: var(--ivory); font-size: 1rem; white-space: nowrap; text-align: center;
@@ -413,7 +414,7 @@ a.pipeline-card { transition: border-color .15s, background .15s; }
 .batch-tabs a + a::before { content: ""; position: absolute; left: 0; top: 30%; bottom: 30%; width: 1px; background: var(--line-strong); }
 .batch-tabs a:hover { color: var(--gold-bright); }
 .batch-tabs a[aria-current="page"] { color: var(--gold); font-weight: 600; }
-.batch-tabs a[aria-current="page"]::after { content: ""; position: absolute; left: .6rem; right: .6rem; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold); }
+.batch-tabs a[aria-current="page"]::after { content: ""; position: absolute; left: .6rem; right: .6rem; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold); }
 .batch-tabs a.is-locked { color: var(--ivory-3); }
 .batch-tabs .uploading { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-style: italic; color: var(--ivory-3); }
 .spinner { width: 11px; height: 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.2); border-top-color: var(--ivory-2); animation: spin 1.4s linear infinite; }
