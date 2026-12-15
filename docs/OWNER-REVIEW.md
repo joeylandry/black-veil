@@ -154,7 +154,7 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
   release showing the placeholder (see *Batch 03 artifacts*). To hold it instead, link Batch 03 to no stage or
   hold it per office in Admin → Regional Releases.
 - **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
-  and Restorations I–III are open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
+  Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
 - **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").

@@ -182,13 +182,14 @@ export const PREVIEW_CODES: Record<string, string> = {
   raleigh: "RALEIGH-PREVIEW",
   ireland: "IRELAND-PREVIEW",
 };
-/** Restoration stages open in a fresh local preview or demo database. */
-export const PREVIEW_OPEN_STAGES = [1, 2, 3] as const;
+/** The preview and demo are at program week 3: Restorations I–II are finished (closed) and III is the open one. */
+export const PREVIEW_CLOSED_STAGES = [1, 2] as const;
+export const PREVIEW_OPEN_STAGES = [3] as const;
 export const PREVIEW_GM_EMAIL = DEMO_ACCOUNTS.find((a) => a.gameMaster)!.email;
 
 /**
  * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
- * (fixed, documented strings), a Game Master account, Restorations I–III open, and Batches 01 …
+ * (fixed, documented strings), a Game Master account, Restorations I–II closed and III open, and Batches 01 …
  * DEMO_RELEASED_THROUGH released to every office. Refuses to run against a configured DATABASE_URL.
  */
 export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
@@ -234,10 +235,15 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
 }
 
 /**
- * LOCAL PREVIEW / DEMO ONLY. Opens Restorations I–III, so the first three simulations can be played straight away.
- * Only stages still queued are opened; a stage a Game Master has since closed stays closed.
+ * LOCAL PREVIEW / DEMO ONLY. Puts the program at week 3: Restorations I–II closed (they read Complete, and their
+ * simulations stay open for review) and Restoration III open. Only stages still queued are opened, so a stage a
+ * Game Master has since closed stays closed.
  */
 export async function openPreviewStages(db: AppDb) {
+  await db
+    .update(programStages)
+    .set({ status: "closed", updatedAt: new Date() })
+    .where(and(inArray(programStages.position, [...PREVIEW_CLOSED_STAGES]), sql`${programStages.status} <> 'closed'`));
   await db
     .update(programStages)
     .set({ status: "active", updatedAt: new Date() })

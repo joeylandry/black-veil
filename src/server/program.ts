@@ -99,7 +99,7 @@ export async function getStagesForParticipant(tx: Executor, userId: string, myTr
       required.length && completedCount === required.length ? "complete" : acts.some((a) => a.done) ? "in_progress" : "not_started";
     let label: string;
     if (s.status === "active") label = mine === "complete" ? "Complete" : mine === "in_progress" ? "In progress" : "Not started";
-    else if (s.status === "closed") label = mine === "complete" ? "Complete" : "Closed";
+    else if (s.status === "closed") label = "Complete"; // the week is over: a closed restoration reads Complete
     else label = s.id === nextQueued?.id ? "Up next" : "Queued";
     return {
       id: s.id,
