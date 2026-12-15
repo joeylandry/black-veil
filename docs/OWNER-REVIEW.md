@@ -29,6 +29,32 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 - **BV-002 Medical report** states "poisoning, suspected; agent pending laboratory examination" as the spec
   requires; no mechanism, no mention of the necklace.
 
+## Batch 02 artifacts (1924)
+
+Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (PDF + JPG per artifact in
+`db/evidence/batch-02/`). Names the repository could not verify are flagged here rather than treated as canon:
+
+- **The Banker and his brother — names provisional.** Neither is named anywhere in this repository or in the
+  original Black Veil project (the 1926 jeweler alias is a later identity and is not used). They appear in
+  BV-010 as **Elliot Harrow** (Senior Partner) and **Francis Harrow** (Partner, Bond Department) of
+  **Harrow & Co., Bankers, State Street**. Replace them in one place: `BANKER_FIRM` in the content file.
+- **Kit's surname.** The LEAP spec gives only "Kit". BV-010 uses **Kit Kessler** (Kessler & Co., Public
+  Accountants), the surname from the original Black Veil bible. Confirm or replace.
+- **Edmund Vale.** Listed as an original 1924 member and attorney (Vale & Pryor, 30 Kilby Street). The spec
+  says he attends the 1926 event "under an assumed identity"; if *Edmund Vale* is meant to be that assumed
+  name, the 1924 register needs his real name instead.
+- **Charles Whitlock.** Ordinary member (Whitlock & Co., Wool Merchants); no house title, as briefed.
+- **Fourteen new members** were written for this build (Boston shipping, insurance, wharf, leather, trucking
+  and similar trades). Review for tone and accidental resemblance to real people.
+- **Cassie's formal name.** BV-013 prints "Miss Cassandra Castello" in its lead and photo caption (as on the original portrait plate);
+  everything else uses "Cassie Castello".
+- **BV-011 invitation** is the original 1924 invitation artwork with its text lifted and re-set for Boston.
+  The original read *Thursday*, October 31, 1924; it now reads *Friday* (the correct weekday).
+- **Newspapers.** *The Boston Evening Chronicle* (Sat. Nov. 1) and *The Boston Sunday Chronicle* (Sun. Nov. 2)
+  are fictional titles modeled on the original game's front-page layout; they give no casualty count and no
+  victim names.
+- **PDFs** are delivery files only: the app displays the JPGs (admin uploads accept images, not PDFs).
+
 ## Program
 
 - **Curriculum (Fidelity/Neueda).** Ten stages exist as "Restoration I … X" with content *pending*. Add each
@@ -39,7 +65,9 @@ Everything below is built as configuration or clearly marked pending. Nothing he
   ranked by total or average points. Equal scores currently share a rank.
 - **Release denominator.** Default: *active registered participants* per office at 80%. If you prefer the
   expected roster size, enter it per office in Admin → Settings and switch the denominator.
-- **Batches 02–10.** Shells exist (withheld everywhere). Each needs its documents, its linked stage, and its
+- **Batch 02** is built and withheld until released. Link its stage and set its threshold/schedule
+  (Admin → Evidence).
+- **Batches 03–10.** Shells exist (withheld everywhere). Each needs its documents, its linked stage, and its
   threshold/schedule (Admin → Evidence).
 - **Final Investigation / finale.** Not built and not in participant navigation, per the spec. A notes page
   exists at Admin → Finale.

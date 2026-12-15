@@ -22,7 +22,8 @@ import {
   userRoles,
 } from "./schema";
 import { DEFAULT_CANON } from "@/content/canon";
-import { BATCH_01 } from "@/content/batch-01/documents";
+import { BATCH_01, type SeedEvidence } from "@/content/batch-01/documents";
+import { BATCH_02 } from "@/content/batch-02/documents";
 import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
 import { DEMO_ACCOUNTS, demoMode } from "@/lib/demo";
 
@@ -42,7 +43,7 @@ export async function isSeeded(db: AppDb) {
 
 /**
  * Production-safe base data. Idempotent. Creates the four offices, ten stage shells, ten release batches,
- * withheld regional release rows, and the nine Batch 01 artifacts. No participants, codes, scores or
+ * withheld regional release rows, the nine Batch 01 artifacts and the four Batch 02 artifacts (withheld until released). No participants, codes, scores or
  * curriculum: stage titles are neutral ("Restoration I") and marked pending until Fidelity/Neueda supply them.
  */
 export async function seedBase(db: AppDb) {
@@ -79,7 +80,7 @@ export async function seedBase(db: AppDb) {
     .values(
       Array.from({ length: 10 }, (_, i) => ({
         number: i + 1,
-        internalTitle: i === 0 ? "Masquerade Murder" : null,
+        internalTitle: i === 0 ? "Masquerade Murder" : i === 1 ? "The 1924 Black Veil" : null,
         releaseStageId: i === 0 ? stageOne?.id : null,
       })),
     )
@@ -91,39 +92,45 @@ export async function seedBase(db: AppDb) {
     .values(batches.flatMap((b) => REGIONS.map((r) => ({ batchId: b.id, regionId: r.id }))))
     .onConflictDoNothing();
 
-  const batchOne = batches.find((b) => b.number === 1)!;
-  await db
-    .insert(evidenceItems)
-    .values(
-      BATCH_01.map((item, i) => ({
-        code: item.code,
-        title: item.title,
-        docType: item.docType,
-        batchId: batchOne.id,
-        renderer: item.renderer,
-        content: item.content,
-        preparedDate: item.preparedDate,
-        classification: item.classification,
-        sortOrder: i + 1,
-        isReady: true,
-      })),
-    )
-    .onConflictDoNothing();
+  for (const [number, items] of [[1, BATCH_01], [2, BATCH_02]] as const) {
+    const batch = batches.find((b) => b.number === number)!;
+    await db
+      .insert(evidenceItems)
+      .values(
+        (items as SeedEvidence[]).map((item, i) => ({
+          code: item.code,
+          title: item.title,
+          docType: item.docType,
+          batchId: batch.id,
+          renderer: item.renderer,
+          content: item.content,
+          preparedDate: item.preparedDate,
+          classification: item.classification,
+          sortOrder: i + 1,
+          isReady: true,
+        })),
+      )
+      .onConflictDoNothing();
+  }
 
-  await seedBatchOneFiles(db);
+  await seedEvidenceFiles(db);
 }
 
 /**
- * Image files supplied for Batch 01 artifacts (kept in db/evidence, outside public/, so they are only ever
- * served through the release-checked /api/evidence/[code]/asset route).
+ * Image files supplied for artifacts (kept in db/evidence, outside public/, so they are only ever served
+ * through the release-checked /api/evidence/[code]/asset route). The Batch 02 images (and their PDFs) are
+ * built from src/content/batch-02 by `npm run evidence:build:02`.
  */
-const BATCH_01_FILES: Record<string, { file: string; mimeType: string }> = {
+const EVIDENCE_FILES: Record<string, { file: string; mimeType: string }> = {
   "BV-009": { file: "db/evidence/batch-01/bv-009.jpg", mimeType: "image/jpeg" },
+  ...Object.fromEntries(
+    BATCH_02.map((d) => [d.code, { file: `db/evidence/batch-02/${String(d.content.file)}`, mimeType: "image/jpeg" }]),
+  ),
 };
 
 /** Adds each supplied file as its artifact's original if it has none yet; never replaces a Game Master upload. */
-async function seedBatchOneFiles(db: AppDb) {
-  for (const [code, { file, mimeType }] of Object.entries(BATCH_01_FILES)) {
+async function seedEvidenceFiles(db: AppDb) {
+  for (const [code, { file, mimeType }] of Object.entries(EVIDENCE_FILES)) {
     const [item] = await db.select({ id: evidenceItems.id }).from(evidenceItems).where(eq(evidenceItems.code, code));
     if (!item) continue;
     const existing = await db
@@ -136,9 +143,9 @@ async function seedBatchOneFiles(db: AppDb) {
   }
 }
 
-/** Re-writes Batch 01 artifact content from src/content (after an approved content edit). */
-export async function refreshBatchOneContent(db: AppDb) {
-  for (const item of BATCH_01) {
+/** Re-writes Batch 01 and Batch 02 artifact content from src/content (after an approved content edit). */
+export async function refreshEvidenceContent(db: AppDb) {
+  for (const item of [...BATCH_01, ...BATCH_02]) {
     await db
       .update(evidenceItems)
       .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, preparedDate: item.preparedDate, updatedAt: new Date() })

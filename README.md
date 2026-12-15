@@ -69,9 +69,10 @@ preview deployments share it.
 | `npm run lint`            | ESLint                                                                       |
 | `npm run typecheck`       | Route types + TypeScript                                                     |
 | `npm test`                | Database tests on in-memory Postgres: RLS isolation, auth, releases, scoring |
-| `npm run evidence:check`  | Batch 01 continuity check (names, rooms, times, GM-only leaks)               |
+| `npm run evidence:check`  | Batch 01–02 continuity check (names, rooms, times, GM-only leaks)            |
+| `npm run evidence:build:02` | Render Batch 02 (BV-010…013) to PDF + JPG in `db/evidence/batch-02/`       |
 | `npm run db:migrate`      | Apply `db/migrations/*.sql` to `DATABASE_URL`                                |
-| `npm run db:seed`         | Regions, stages, batches and Batch 01 documents (idempotent)                 |
+| `npm run db:seed`         | Regions, stages, batches and Batch 01–02 documents (idempotent)                 |
 | `npm run gm:grant -- you@example.com "Full Name"` | Create or promote a Game Master                     |
 
 ## Deploying (Supabase + Vercel)
