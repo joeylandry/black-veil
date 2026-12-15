@@ -636,14 +636,22 @@ button.atcf-chip:hover:not(:disabled) { background: var(--gold); color: #17120a;
 .toast.is-error { border-color: rgba(224,122,107,.7); background: #2a1414; color: #f6c6be; }
 .toast.is-error svg { color: var(--danger); }
 
-@media (max-width: 1380px) {
-  .workspace { grid-template-columns: 250px minmax(0, 1fr); }
-  .ws-tray { grid-column: 1 / -1; min-height: 0 !important; position: static; }
-  .ws-tray .tray-list { max-height: 420px; }
+/* Add Evidence stays on the right on every desktop width, so evidence can always be dragged into the open folder;
+   the columns narrow instead. Only phones/tablets (≤ 860px) stack the columns. */
+@media (max-width: 1380px) { .workspace { grid-template-columns: 230px minmax(0, 1fr) 290px; } }
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: 200px minmax(0, 1fr) 250px; gap: .8rem; }
+  .workspace > .panel { padding: 1rem .9rem; }
+  /* Narrow tray: titles get the whole row (no thumbnail), and break between words only. */
+  .workspace .ws-tray .tray-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .workspace .ws-tray .tray-item > :first-child:not(.meta) { display: none; }
+  .workspace .ws-tray .tray-item .meta strong { overflow-wrap: break-word; }
 }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace > .panel { min-height: 0; }
+  .ws-tray { position: static; }
+  .ws-tray .tray-list { max-height: 420px; }
   .folder-row .menu-anchor { opacity: 1; position: static; translate: none; }
   .folder-row:hover .count, .folder-row:focus-within .count, .folder-row.is-selected .count { visibility: visible; }
 }
@@ -891,9 +899,6 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .ws-center > .empty { margin: auto 0; }
   .workspace .ws-tray { position: static; }
   .workspace .ws-tray .tray-list { flex: 1 1 auto; min-height: 0; max-height: none; }
-}
-@media (min-width: 861px) and (max-width: 1380px) {
-  .workspace { grid-template-rows: var(--ws-h) 460px; }
 }
 
 /* ═════════════════════════════ My Timeline page ═════════════════════════════ */
