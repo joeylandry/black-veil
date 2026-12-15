@@ -17,6 +17,7 @@ async function run<T>(fn: (tx: Executor, ownerId: string) => Promise<T>): Promis
   try {
     const data = await asParticipant(user, (tx) => fn(tx, user.id));
     revalidatePath("/investigation");
+    revalidatePath("/timeline");
     revalidatePath("/evidence/[code]", "page");
     return { ok: true, data };
   } catch (error) {
@@ -40,6 +41,9 @@ export async function deleteFolderAction(folderId: string) {
 }
 export async function moveFolderAction(folderId: string, direction: "up" | "down") {
   return run((tx, owner) => ws.moveFolder(tx, owner, id.parse(folderId), z.enum(["up", "down"]).parse(direction)));
+}
+export async function reorderFoldersAction(parentId: string | null, orderedIds: string[]) {
+  return run((tx, owner) => ws.reorderFolders(tx, owner, parentId ? id.parse(parentId) : null, z.array(id).max(500).parse(orderedIds)));
 }
 export async function nestFolderAction(folderId: string, parentId: string | null) {
   return run((tx, owner) => ws.setFolderParent(tx, owner, id.parse(folderId), parentId ? id.parse(parentId) : null));
@@ -72,14 +76,22 @@ export async function reorderFolderItemsAction(folderId: string, orderedIds: str
 }
 
 const noteTitle = z.string().trim().min(1, "Give the note a title.").max(160);
-export async function createNoteAction(folderId: string) {
-  return run((tx, owner) => ws.createNote(tx, owner, id.parse(folderId)));
+const noteBody = z.string().max(50000, "Notes are limited to 50,000 characters.");
+/** With `patch` (the composer), the note is created with its content; nothing blank is ever stored. */
+export async function createNoteAction(folderId: string, patch?: { title: string; body: string; linkedItemIds: string[] }) {
+  return run((tx, owner) => {
+    if (!patch) return ws.createNote(tx, owner, id.parse(folderId));
+    const body = noteBody.parse(patch.body);
+    const title = noteTitle.parse(patch.title);
+    if (!body.trim() && title === "Untitled note") throw new Error("Write something first.");
+    return ws.createNote(tx, owner, id.parse(folderId), title, { body, linkedItemIds: z.array(id).max(200).parse(patch.linkedItemIds) });
+  });
 }
 export async function updateNoteAction(noteId: string, patch: { title: string; body: string; linkedItemIds: string[] }) {
   return run((tx, owner) =>
     ws.updateNote(tx, owner, id.parse(noteId), {
       title: noteTitle.parse(patch.title),
-      body: z.string().max(50000, "Notes are limited to 50,000 characters.").parse(patch.body),
+      body: noteBody.parse(patch.body),
       linkedItemIds: z.array(id).max(200).parse(patch.linkedItemIds),
     }),
   );

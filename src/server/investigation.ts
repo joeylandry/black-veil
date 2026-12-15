@@ -108,6 +108,20 @@ export async function moveFolder(tx: Executor, ownerId: string, folderId: string
   }
 }
 
+/**
+ * Puts one level of folders (the children of `parentId`, or the top level) in the given order.
+ * Ids that are not siblings at that level are ignored; siblings left out keep their order at the end.
+ */
+export async function reorderFolders(tx: Executor, ownerId: string, parentId: string | null, orderedIds: string[]) {
+  const siblings = (await listFolders(tx, ownerId)).filter((f) => f.parentId === parentId);
+  const known = new Set(siblings.map((f) => f.id));
+  const wanted = [...new Set(orderedIds)].filter((id) => known.has(id));
+  const order = [...wanted, ...siblings.map((f) => f.id).filter((id) => !wanted.includes(id))];
+  for (const [i, id] of order.entries()) {
+    await tx.update(caseFolders).set({ sortOrder: i + 1 }).where(and(eq(caseFolders.id, id), eq(caseFolders.ownerId, ownerId)));
+  }
+}
+
 /** Nests a folder inside another (or at the top level with null), refusing cycles. */
 export async function setFolderParent(tx: Executor, ownerId: string, folderId: string, parentId: string | null) {
   if (parentId === folderId) throw new Error("A folder cannot contain itself.");
@@ -216,8 +230,10 @@ export async function listNotes(tx: Executor, ownerId: string, folderId: string)
   }));
 }
 
-export async function createNote(tx: Executor, ownerId: string, folderId: string, title = "Untitled note") {
+/** Creates a note; with `content`, the composer's title, text and linked evidence are saved at once. */
+export async function createNote(tx: Executor, ownerId: string, folderId: string, title = "Untitled note", content?: { body: string; linkedItemIds: string[] }) {
   const [row] = await tx.insert(caseNotes).values({ ownerId, folderId, title }).returning({ id: caseNotes.id });
+  if (content) await updateNote(tx, ownerId, row.id, { title, ...content });
   return row.id;
 }
 

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import {
+  IconAlert,
   IconCheck,
+  IconCheckCircle,
   IconDoc,
   IconDots,
   IconFolder,
@@ -25,6 +27,11 @@ import type { ActionResult } from "./actions";
 type Folder = { id: string; name: string; parentId: string | null; itemCount: number; noteCount: number };
 type Item = { id: string; evidenceId: string; code: string; title: string; docType: string; batchNumber: number };
 type Note = { id: string; title: string; body: string; updatedAt: string; linkedItemIds: string[] };
+type NoteDraft = { title: string; body: string; linkedItemIds: string[] };
+
+const DEFAULT_NOTE_TITLE = "Untitled note";
+/** Nothing written yet: default or blank title, blank body, no linked evidence. */
+const isEmptyNote = (n: NoteDraft) => (!n.title.trim() || n.title.trim() === DEFAULT_NOTE_TITLE) && !n.body.trim() && n.linkedItemIds.length === 0;
 type Evidence = { id: string; code: string; title: string; docType: string; batchNumber: number };
 
 export const EVIDENCE_MIME = "application/x-bv-evidence";
@@ -49,14 +56,17 @@ function setDragGhost(e: React.DragEvent, title: string, code: string) {
 
 /* ───────────────────────────── Small shared pieces ───────────────────────────── */
 
+/** success = green, error = red (failures and "already there"), info = neutral. */
+type ToastTone = "success" | "error" | "info";
+
 function useToast() {
-  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(t);
   }, [toast]);
-  return { toast, show: (text: string, error = false) => setToast({ text, error }) };
+  return { toast, show: (text: string, tone: ToastTone = "info") => setToast({ text, tone }) };
 }
 
 function Menu({ label, items, icon = <IconDots size={18} />, className = "icon-btn icon-btn-sm" }: { label: string; items: { label: string; onSelect: () => void; danger?: boolean; hint?: string }[]; icon?: ReactNode; className?: string }) {
@@ -132,6 +142,13 @@ export function Workspace(props: {
   const [pending, startTransition] = useTransition();
   const { toast, show } = useToast();
   const selected = folders.find((f) => f.id === selectedId) ?? null;
+  // Dragged folders land in their new place at once; the server order replaces this when it returns.
+  const [shownFolders, showFolderOrder] = useOptimistic(folders, (current, order: { parentId: string | null; ids: string[] }) => {
+    const rank = new Map(order.ids.map((id, i) => [id, i]));
+    const moved = current.filter((f) => f.parentId === order.parentId).sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
+    let i = 0;
+    return current.map((f) => (f.parentId === order.parentId ? moved[i++] : f));
+  });
 
   const [tab, setTab] = useState<"evidence" | "notes">(props.initialTab);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -140,38 +157,50 @@ export function Workspace(props: {
   const activeNoteId = openNote.folderId === selectedId ? openNote.noteId : null;
   const setActiveNoteId = (noteId: string | null) => setOpenNote({ folderId: selectedId, noteId });
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; run: () => void } | null>(null);
+  // Background saves (note autosave, empty-note clean-up) don't flash the busy cursor.
+  const [, startQuiet] = useTransition();
+  const quiet = (fn: () => Promise<unknown>) => startQuiet(async () => void (await fn()));
+  // Notes only exist once something is written; blanks left by the old editor stay hidden.
+  const visibleNotes = notes.filter((n) => !isEmptyNote(n));
+  const [composeTick, setComposeTick] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const call = <T,>(fn: () => Promise<ActionResult<T>>, ok?: (r: { data?: T }) => void) =>
     startTransition(async () => {
       const res = await fn();
-      if (!res.ok) show(res.error, true);
+      if (!res.ok) show(res.error, "error");
       else ok?.(res);
     });
 
   const addToFolder = (evidenceId: string) => {
-    if (!selected) return show("Create or select a folder first.", true);
+    if (!selected) return show("Create or select a folder first.", "error");
     call(() => act.addEvidenceAction(selected.id, evidenceId), (r) =>
-      show(r.data === "exists" ? `Already in “${selected.name}”.` : `Added to “${selected.name}”.`),
+      r.data === "exists" ? show(`Already in “${selected.name}”.`, "error") : show(`Added to “${selected.name}”.`, "success"),
     );
   };
 
+  /** "Add note" elsewhere (the evidence pane) opens the Notes tab with the composer focused. */
   const addNote = () => {
-    if (!selected) return;
-    call(() => act.createNoteAction(selected.id), (r) => {
-      setTab("notes");
-      setActiveNoteId((r.data as string) ?? null);
-    });
+    setTab("notes");
+    setActiveNoteId(null);
+    setComposeTick((t) => t + 1);
   };
 
   return (
     <div className={`workspace ${pending ? "is-busy" : ""}`}>
       <FolderColumn
-        folders={folders}
+        folders={shownFolders}
         selectedId={selectedId}
         onCreate={(name) => call(() => act.createFolderAction(name), (r) => router.push(`/investigation?folder=${r.data}`, { scroll: false }))}
         onRename={(id, name) => call(() => act.renameFolderAction(id, name))}
         onMove={(id, dir) => call(() => act.moveFolderAction(id, dir))}
+        onReorder={(parentId, ids) =>
+          startTransition(async () => {
+            showFolderOrder({ parentId, ids });
+            const res = await act.reorderFoldersAction(parentId, ids);
+            if (!res.ok) show(res.error, "error");
+          })
+        }
         onNest={(id, parent) => call(() => act.nestFolderAction(id, parent))}
         onDelete={(f) =>
           setConfirm({
@@ -204,7 +233,6 @@ export function Workspace(props: {
                   run: () => call(() => act.deleteFolderAction(selected.id), () => router.push("/investigation", { scroll: false })),
                 })
               }
-              onMove={(dir) => call(() => act.moveFolderAction(selected.id, dir))}
             />
             <div className="ws-tabs">
               <div role="tablist" aria-label="Folder contents" className="ws-tablist">
@@ -212,7 +240,7 @@ export function Workspace(props: {
                   <IconDoc size={18} /> Evidence ({items.length})
                 </button>
                 <button role="tab" type="button" aria-selected={tab === "notes"} onClick={() => setTab("notes")}>
-                  <IconNote size={18} /> Notes ({notes.length})
+                  <IconNote size={18} /> Notes ({visibleNotes.length})
                 </button>
               </div>
               {tab === "evidence" && (
@@ -223,6 +251,7 @@ export function Workspace(props: {
               )}
             </div>
 
+            <div className="ws-scroll">
             {tab === "evidence" ? (
               <EvidencePane
                 folder={selected}
@@ -244,15 +273,18 @@ export function Workspace(props: {
             ) : (
               <NotesPane
                 key={selected.id}
-                notes={notes}
+                folderName={selected.name}
+                notes={visibleNotes}
                 items={items}
-                activeId={activeNoteId}
-                setActiveId={setActiveNoteId}
-                onCreate={addNote}
-                onSave={(id, patch) => call(() => act.updateNoteAction(id, patch), () => show("Note saved."))}
+                editingId={activeNoteId}
+                setEditingId={setActiveNoteId}
+                composeTick={composeTick}
+                onCreate={(patch) => call(() => act.createNoteAction(selected.id, patch), () => show("Note added.", "success"))}
+                onAutosave={(id, patch) => quiet(() => act.updateNoteAction(id, patch))}
+                onDiscard={(id) => quiet(() => act.deleteNoteAction(id))}
                 onDelete={(n) =>
                   setConfirm({
-                    title: `Delete “${n.title}”?`,
+                    title: "Delete this note?",
                     body: "This note will be permanently deleted.",
                     label: "Delete note",
                     run: () => call(() => act.deleteNoteAction(n.id), () => setActiveNoteId(null)),
@@ -260,6 +292,7 @@ export function Workspace(props: {
                 }
               />
             )}
+            </div>
           </>
         )}
       </section>
@@ -294,7 +327,9 @@ export function Workspace(props: {
         }}
       />
 
-      <div className={`toast ${toast ? "is-on" : ""} ${toast?.error ? "is-error" : ""}`} role="status" aria-live="polite">
+      <div className={`toast ${toast ? "is-on" : ""} ${toast ? `is-${toast.tone}` : ""}`} role="status" aria-live="polite">
+        {toast?.tone === "success" && <IconCheckCircle size={18} aria-hidden />}
+        {toast?.tone === "error" && <IconAlert size={18} aria-hidden />}
         {toast?.text}
       </div>
     </div>
@@ -309,6 +344,7 @@ function FolderColumn({
   onCreate,
   onRename,
   onMove,
+  onReorder,
   onNest,
   onDelete,
 }: {
@@ -317,6 +353,7 @@ function FolderColumn({
   onCreate: (name: string) => void;
   onRename: (id: string, name: string) => void;
   onMove: (id: string, dir: "up" | "down") => void;
+  onReorder: (parentId: string | null, orderedIds: string[]) => void;
   onNest: (id: string, parent: string | null) => void;
   onDelete: (f: Folder) => void;
 }) {
@@ -325,6 +362,38 @@ function FolderColumn({
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [nesting, setNesting] = useState<Folder | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  // Drag-to-reorder with the grip handle. Pointer events (not HTML drag and drop) so it also works on touch.
+  const [drag, setDrag] = useState<{ id: string; parentId: string | null; startY: number; dy: number; insertAt: number | null } | null>(null);
+  const siblingsOf = (f: { id: string; parentId: string | null }) => folders.filter((x) => x.parentId === f.parentId && x.id !== f.id);
+  const insertIndexAt = (y: number, d: { id: string; parentId: string | null }) => {
+    let index = 0;
+    for (const sib of siblingsOf(d)) {
+      const row = listRef.current?.querySelector<HTMLElement>(`[data-folder-id="${sib.id}"]`);
+      if (!row) continue;
+      const r = row.getBoundingClientRect();
+      if (y > r.top + r.height / 2) index++;
+    }
+    return index;
+  };
+  const finishDrag = () => {
+    if (!drag) return;
+    const others = siblingsOf(drag).map((f) => f.id);
+    const before = folders.filter((x) => x.parentId === drag.parentId).map((f) => f.id);
+    if (drag.insertAt !== null) {
+      const next = [...others.slice(0, drag.insertAt), drag.id, ...others.slice(drag.insertAt)];
+      if (next.join() !== before.join()) onReorder(drag.parentId, next);
+    }
+    setDrag(null);
+  };
+  const dropLine = (f: Folder) => {
+    if (!drag || drag.insertAt === null || f.parentId !== drag.parentId || f.id === drag.id) return "";
+    const others = siblingsOf(drag);
+    const at = others.findIndex((o) => o.id === f.id);
+    if (at === drag.insertAt) return "drop-before";
+    if (at === others.length - 1 && drag.insertAt === others.length) return "drop-after";
+    return "";
+  };
 
   const tree = useMemo(() => {
     const out: { folder: Folder; depth: number }[] = [];
@@ -345,7 +414,7 @@ function FolderColumn({
     <aside className="panel ws-folders" aria-labelledby="folders-title">
       <div className="ws-col-head">
         <h2 id="folders-title" className="ws-col-title">Case Folders</h2>
-        <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => setCreating(true)}>
+        <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => { setQuery(""); setCreating(true); }}>
           <IconPlus size={20} />
         </button>
       </div>
@@ -367,10 +436,13 @@ function FolderColumn({
           </div>
         </form>
       )}
-      <div className="input-wrap" style={{ marginBottom: ".9rem" }}>
-        <IconSearch size={18} />
-        <input className="input" type="search" aria-label="Search folders" placeholder="Search folders…" value={query} onChange={(e) => setQuery(e.target.value)} />
-      </div>
+      {/* Creating a folder takes the search box's place: nobody searches and names a folder at once. */}
+      {folders.length > 0 && !creating && (
+        <div className="input-wrap" style={{ marginBottom: ".9rem" }}>
+          <IconSearch size={18} />
+          <input className="input" type="search" aria-label="Search folders" placeholder="Search folders…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      )}
       {folders.length === 0 && !creating ? (
         <div className="ws-empty-folders">
           <p>You have no folders yet.</p>
@@ -379,9 +451,14 @@ function FolderColumn({
           </button>
         </div>
       ) : (
-        <ul className="folder-list">
+        <ul className={`folder-list ${drag ? "is-reordering" : ""}`} ref={listRef}>
           {visible.map(({ folder: f, depth }) => (
-            <li key={f.id} style={{ paddingLeft: depth * 16 }}>
+            <li
+              key={f.id}
+              data-folder-id={f.id}
+              className={`${dropLine(f)} ${drag?.id === f.id ? "is-dragging" : ""}`}
+              style={{ paddingLeft: depth * 16, ...(drag?.id === f.id ? { translate: `0 ${drag.dy}px` } : null) }}
+            >
               {renaming === f.id ? (
                 <form
                   className="inline-form"
@@ -396,6 +473,33 @@ function FolderColumn({
                 </form>
               ) : (
                 <div className={`folder-row ${f.id === selectedId ? "is-selected" : ""}`}>
+                  {!query && (
+                    <button
+                      type="button"
+                      className="folder-grip"
+                      aria-label={`Reorder ${f.name}`}
+                      title="Drag to reorder (or use the arrow keys)"
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.preventDefault();
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setDrag({ id: f.id, parentId: f.parentId, startY: e.clientY, dy: 0, insertAt: null });
+                      }}
+                      onPointerMove={(e) => {
+                        if (!drag || drag.id !== f.id) return;
+                        setDrag({ ...drag, dy: e.clientY - drag.startY, insertAt: insertIndexAt(e.clientY, drag) });
+                      }}
+                      onPointerUp={finishDrag}
+                      onPointerCancel={() => setDrag(null)}
+                      onKeyDown={(e) => {
+                        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                        e.preventDefault();
+                        onMove(f.id, e.key === "ArrowUp" ? "up" : "down");
+                      }}
+                    >
+                      <IconGrip size={16} />
+                    </button>
+                  )}
                   <Link href={`/investigation?folder=${f.id}`} scroll={false} aria-current={f.id === selectedId ? "page" : undefined}>
                     <IconFolder size={20} />
                     <span className="name">{f.name}</span>
@@ -405,8 +509,6 @@ function FolderColumn({
                     label={`Actions for ${f.name}`}
                     items={[
                       { label: "Rename", onSelect: () => setRenaming(f.id) },
-                      { label: "Move up", onSelect: () => onMove(f.id, "up") },
-                      { label: "Move down", onSelect: () => onMove(f.id, "down") },
                       { label: "Move into another folder…", onSelect: () => setNesting(f) },
                       ...(f.parentId ? [{ label: "Move to top level", onSelect: () => onNest(f.id, null) }] : []),
                       { label: "Delete", danger: true, onSelect: () => onDelete(f) },
@@ -464,8 +566,9 @@ function NestDialog({ folder, folders, onClose, onPick }: { folder: Folder; fold
 
 /* ───────────────────────────── Center: selected folder ───────────────────────────── */
 
-function FolderHeader({ folder, itemCount, onRename, onDelete, onMove }: { folder: Folder; itemCount: number; onRename: (name: string) => void; onDelete: () => void; onMove: (dir: "up" | "down") => void }) {
+function FolderHeader({ folder, itemCount, onRename, onDelete }: { folder: Folder; itemCount: number; onRename: (name: string) => void; onDelete: () => void }) {
   const [editing, setEditing] = useState(false);
+  // The name gets its own full-width line; the item count and the actions share the line under it.
   return (
     <div className="ws-folder-head">
       <IconFolder size={34} />
@@ -484,19 +587,11 @@ function FolderHeader({ folder, itemCount, onRename, onDelete, onMove }: { folde
         ) : (
           <h2>{folder.name}</h2>
         )}
-        <p>{itemCount} {itemCount === 1 ? "item" : "items"}</p>
       </div>
+      <p className="meta">{itemCount} {itemCount === 1 ? "item" : "items"}</p>
       <div className="actions">
         <button type="button" className="icon-btn" aria-label="Rename folder" onClick={() => setEditing(true)}><IconPencil size={18} /></button>
         <button type="button" className="icon-btn" aria-label="Delete folder" onClick={onDelete}><IconTrash size={18} /></button>
-        <Menu
-          label="More folder actions"
-          className="icon-btn"
-          items={[
-            { label: "Move up", onSelect: () => onMove("up") },
-            { label: "Move down", onSelect: () => onMove("down") },
-          ]}
-        />
       </div>
     </div>
   );
@@ -661,126 +756,240 @@ function EvidencePane({
   );
 }
 
+/**
+ * Folder notes: a composer at the top (nothing is saved until something is written) and the notes as
+ * cards below. Click a card to edit it in place; edits save as you type, and a note emptied out is deleted.
+ */
 function NotesPane({
+  folderName,
   notes,
   items,
-  activeId,
-  setActiveId,
+  editingId,
+  setEditingId,
+  composeTick,
   onCreate,
-  onSave,
+  onAutosave,
+  onDiscard,
   onDelete,
 }: {
+  folderName: string;
   notes: Note[];
   items: Item[];
-  activeId: string | null;
-  setActiveId: (id: string | null) => void;
-  onCreate: () => void;
-  onSave: (id: string, patch: { title: string; body: string; linkedItemIds: string[] }) => void;
+  editingId: string | null;
+  setEditingId: (id: string | null) => void;
+  composeTick: number;
+  onCreate: (patch: NoteDraft) => void;
+  onAutosave: (id: string, patch: NoteDraft) => void;
+  onDiscard: (id: string) => void;
   onDelete: (n: Note) => void;
 }) {
   const [query, setQuery] = useState("");
-  const active = notes.find((n) => n.id === activeId) ?? null;
-  const filtered = query
-    ? notes.filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(query.toLowerCase()))
-    : notes;
   const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const shown = query ? notes.filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(query.toLowerCase())) : notes;
+  const itemById = new Map(items.map((i) => [i.id, i]));
+
+  // A note opened from an evidence card's badge scrolls into view.
+  useEffect(() => {
+    if (editingId) document.getElementById(`note-${editingId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [editingId]);
 
   return (
-    <div className="ws-notes">
-      <div className="ws-notes-list">
-        <div className="ws-notes-tools">
-          <div className="input-wrap" style={{ flex: 1 }}>
-            <IconSearch size={18} />
-            <input className="input" type="search" aria-label="Search notes" placeholder="Search notes…" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={onCreate}>
-            <IconPlus size={16} /> New Note
-          </button>
+    <div className="notes">
+      <NoteComposer key={composeTick} folderName={folderName} items={items} autoFocus={composeTick > 0} onCreate={onCreate} />
+      {notes.length > 3 && (
+        <div className="input-wrap notes-search">
+          <IconSearch size={18} />
+          <input className="input" type="search" aria-label="Search notes" placeholder="Search notes…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        {notes.length === 0 ? (
-          <p className="muted" style={{ margin: "1rem .2rem" }}>No notes in this folder yet.</p>
-        ) : (
-          <ul>
-            {filtered.map((n) => (
-              <li key={n.id}>
-                <button type="button" className={`note-row ${n.id === activeId ? "is-active" : ""}`} onClick={() => setActiveId(n.id)}>
-                  <strong>{n.title}</strong>
-                  <span>{n.body.slice(0, 90) || "Empty note"}</span>
+      )}
+      {notes.length === 0 ? (
+        <p className="notes-empty">No notes yet. Anything you write above stays in this folder and is visible only to you.</p>
+      ) : shown.length === 0 ? (
+        <p className="notes-empty">No notes match “{query}”.</p>
+      ) : (
+        <ul className="note-cards">
+          {shown.map((n) =>
+            n.id === editingId ? (
+              <li key={n.id} id={`note-${n.id}`} className="note-card is-editing">
+                <NoteCardEditor note={n} items={items} onAutosave={onAutosave} onDiscard={onDiscard} onDelete={onDelete} onDone={() => setEditingId(null)} />
+              </li>
+            ) : (
+              <li key={n.id} id={`note-${n.id}`} className="note-card">
+                <button type="button" className="note-card-open" onClick={() => setEditingId(n.id)} aria-label={`Edit note: ${n.title === DEFAULT_NOTE_TITLE ? n.body.slice(0, 40) : n.title}`}>
+                  {n.title !== DEFAULT_NOTE_TITLE && <strong>{n.title}</strong>}
+                  {n.body && <span className="note-card-body">{n.body}</span>}
+                  {n.linkedItemIds.length > 0 && (
+                    <span className="note-card-links">
+                      {n.linkedItemIds.map((id) => itemById.get(id)).filter(Boolean).map((i) => <span key={i!.id} className="tl-chip"><IconDoc size={13} /> {i!.code}</span>)}
+                    </span>
+                  )}
                   <small>{fmt.format(new Date(n.updatedAt))}</small>
                 </button>
+                <button type="button" className="icon-btn icon-btn-sm note-card-delete" aria-label="Delete note" onClick={() => onDelete(n)}><IconTrash size={15} /></button>
               </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="ws-note-editor">
-        {active ? (
-          <NoteEditor key={active.id + active.updatedAt} note={active} items={items} onSave={onSave} onDelete={onDelete} />
-        ) : (
-          <div className="empty">
-            <IconNote size={30} />
-            <h3>{notes.length ? "Select a note" : "Write your first note"}</h3>
-            <p>Notes stay in this folder and are visible only to you.</p>
+            ),
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Evidence in this folder as toggle chips: pressed = linked to the note. */
+function LinkChips({ items, linked, setLinked }: { items: Item[]; linked: string[]; setLinked: (ids: string[]) => void }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="note-link-chips" role="group" aria-label="Link evidence">
+      <span className="faint">Link evidence:</span>
+      {items.map((i) => {
+        const on = linked.includes(i.id);
+        return (
+          <button key={i.id} type="button" className="link-chip" aria-pressed={on} title={i.title} onClick={() => setLinked(on ? linked.filter((x) => x !== i.id) : [...linked, i.id])}>
+            {on ? <IconCheck size={13} /> : <IconPlus size={13} />} {i.code}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function NoteComposer({ folderName, items, autoFocus, onCreate }: { folderName: string; items: Item[]; autoFocus: boolean; onCreate: (patch: NoteDraft) => void }) {
+  const [open, setOpen] = useState(autoFocus);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [linked, setLinked] = useState<string[]>([]);
+  const hasText = Boolean(title.trim() || body.trim());
+  const reset = () => {
+    setTitle("");
+    setBody("");
+    setLinked([]);
+    setOpen(false);
+  };
+  const submit = () => {
+    if (!hasText) return;
+    onCreate({ title: title.trim() || DEFAULT_NOTE_TITLE, body: body.trim(), linkedItemIds: linked });
+    reset();
+  };
+  return (
+    <form
+      className={`note-composer${open ? " is-open" : ""}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {open && <input className="input note-composer-title" aria-label="Note title (optional)" placeholder="Title (optional)" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />}
+      <textarea
+        className="textarea"
+        aria-label="New note"
+        placeholder={`Write a note in “${folderName}”…`}
+        rows={open ? 4 : 1}
+        value={body}
+        maxLength={50000}
+        autoFocus={autoFocus}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => setBody(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            submit();
+          }
+          if (e.key === "Escape" && !hasText) reset();
+        }}
+      />
+      {open && (
+        <>
+          <LinkChips items={items} linked={linked} setLinked={setLinked} />
+          <div className="note-composer-foot">
+            <span className="faint">Ctrl + Enter to add</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>Cancel</button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={!hasText}><IconPlus size={16} /> Add note</button>
           </div>
-        )}
+        </>
+      )}
+    </form>
+  );
+}
+
+function NoteCardEditor({
+  note,
+  items,
+  onAutosave,
+  onDiscard,
+  onDelete,
+  onDone,
+}: {
+  note: Note;
+  items: Item[];
+  onAutosave: (id: string, patch: NoteDraft) => void;
+  onDiscard: (id: string) => void;
+  onDelete: (n: Note) => void;
+  onDone: () => void;
+}) {
+  const shownTitle = (t: string) => (t === DEFAULT_NOTE_TITLE ? "" : t);
+  const [title, setTitle] = useState(shownTitle(note.title));
+  const [body, setBody] = useState(note.body);
+  const [linked, setLinked] = useState<string[]>(note.linkedItemIds);
+  const patch: NoteDraft = { title: title.trim() || DEFAULT_NOTE_TITLE, body, linkedItemIds: linked };
+  const dirty = title !== shownTitle(note.title) || body !== note.body || linked.join() !== note.linkedItemIds.join();
+  const empty = isEmptyNote(patch);
+
+  // Save a moment after typing stops. On close (Done, another card, another tab or folder) save what is
+  // pending, or delete the note if it was emptied. Nothing is pending on mount, so a remount is harmless.
+  const latest = useRef({ patch, dirty, empty });
+  useEffect(() => {
+    latest.current = { patch, dirty, empty };
+  });
+  useEffect(() => {
+    if (!dirty || empty) return;
+    const t = setTimeout(() => onAutosave(note.id, patch), 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run on content changes only
+  }, [title, body, linked.join()]);
+  useEffect(
+    () => () => {
+      const { patch: p, dirty: d, empty: e } = latest.current;
+      if (d && e) onDiscard(note.id);
+      else if (d) onAutosave(note.id, p);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on close only
+    [],
+  );
+
+  return (
+    <div className="note-edit" onKeyDown={(e) => e.key === "Escape" && onDone()}>
+      <input className="input note-composer-title" aria-label="Note title (optional)" placeholder="Title (optional)" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className="textarea" aria-label="Note" rows={6} value={body} maxLength={50000} autoFocus onChange={(e) => setBody(e.target.value)} placeholder="Write your observations…" />
+      <LinkChips items={items} linked={linked} setLinked={setLinked} />
+      <div className="note-composer-foot">
+        <span className="faint">{empty ? "Empty notes are deleted" : dirty ? "Saving…" : "Saved"}</span>
+        <button type="button" className="btn btn-ghost btn-sm note-delete" onClick={() => onDelete(note)}><IconTrash size={15} /> Delete</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onDone}>Done</button>
       </div>
     </div>
   );
 }
 
-function NoteEditor({ note, items, onSave, onDelete }: { note: Note; items: Item[]; onSave: (id: string, patch: { title: string; body: string; linkedItemIds: string[] }) => void; onDelete: (n: Note) => void }) {
-  const [title, setTitle] = useState(note.title);
-  const [body, setBody] = useState(note.body);
-  const [linked, setLinked] = useState<string[]>(note.linkedItemIds);
-  const dirty = title !== note.title || body !== note.body || linked.join() !== note.linkedItemIds.join();
-  return (
-    <form
-      className="note-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave(note.id, { title: title.trim() || "Untitled note", body, linkedItemIds: linked });
-      }}
-    >
-      <label className="sr-only" htmlFor="note-title">Note title</label>
-      <input id="note-title" className="input note-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} />
-      <label className="sr-only" htmlFor="note-body">Note</label>
-      <textarea id="note-body" className="textarea" rows={12} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your observations…" maxLength={50000} />
-      {items.length > 0 && (
-        <fieldset className="note-links">
-          <legend>Linked evidence</legend>
-          {items.map((i) => (
-            <label key={i.id} className="check">
-              <input type="checkbox" checked={linked.includes(i.id)} onChange={(e) => setLinked((l) => (e.target.checked ? [...l, i.id] : l.filter((x) => x !== i.id)))} />
-              {i.code} · {i.title}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <div className="note-actions">
-        <button type="button" className="btn btn-danger btn-sm" onClick={() => onDelete(note)}>
-          <IconTrash size={16} /> Delete
-        </button>
-        <span className="faint" style={{ fontSize: ".85rem" }}>{dirty ? "Unsaved changes" : "Saved"}</span>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={!dirty}>Save note</button>
-      </div>
-    </form>
-  );
-}
-
-/* ───────────────────────────── Right: Add Evidence tray ───────────────────────────── */
-
-function EvidenceTray({
-  folder,
+/**
+ * The released documents, filterable and draggable. In My Investigation it adds to the selected folder
+ * (+ button or drag); on My Timeline (`onAdd` omitted) documents are dragged onto events.
+ */
+export function EvidenceTray({
+  folder = null,
   evidence,
-  inFolder,
+  inFolder = new Set(),
   thumbs,
   onAdd,
+  title = "Add Evidence",
+  target,
 }: {
-  folder: Folder | null;
+  folder?: Folder | null;
   evidence: Evidence[];
-  inFolder: Set<string>;
+  inFolder?: Set<string>;
   thumbs: Record<string, ReactNode>;
-  onAdd: (evidenceId: string) => void;
+  onAdd?: (evidenceId: string) => void;
+  title?: string;
+  target?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [batch, setBatch] = useState("");
@@ -797,9 +1006,9 @@ function EvidenceTray({
   return (
     <aside className="panel ws-tray" aria-labelledby="tray-title">
       <div className="ws-col-head">
-        <h2 id="tray-title" className="ws-col-title"><IconLayers size={24} /> Add Evidence</h2>
+        <h2 id="tray-title" className="ws-col-title"><IconLayers size={24} /> {title}</h2>
       </div>
-      <p className="tray-target">{folder ? <>Adding to <strong>{folder.name}</strong></> : "Select a folder to add evidence"}</p>
+      <p className="tray-target">{target ?? (folder ? <>Adding to <strong>{folder.name}</strong></> : "Select a folder to add evidence")}</p>
       <div className="input-wrap">
         <IconSearch size={18} />
         <input className="input" type="search" aria-label="Search evidence" placeholder="Search evidence…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -834,7 +1043,7 @@ function EvidenceTray({
                 <strong>{e.title}</strong>
                 <span>{e.code}</span>
               </span>
-              <span className="tray-actions">
+              {onAdd && <span className="tray-actions">
                 {folder && inFolder.has(e.id) ? (
                   <span className="tray-in" title={`Already in ${folder.name}`}><IconCheck size={15} /> In folder</span>
                 ) : (
@@ -842,8 +1051,7 @@ function EvidenceTray({
                     <IconPlus size={18} />
                   </button>
                 )}
-                <span className="grip" aria-hidden><IconGrip size={18} /></span>
-              </span>
+              </span>}
             </li>
           ))}
         </ul>
