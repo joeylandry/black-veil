@@ -49,7 +49,14 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
 - **Cassie's formal name.** BV-013 prints "Miss Cassandra Castello" in its lead and photo caption (as on the original portrait plate);
   everything else uses "Cassie Castello".
 - **BV-011 invitation** is the original 1924 invitation artwork with its text lifted and re-set for Boston.
-  The original read *Thursday*, October 31, 1924; it now reads *Friday* (the correct weekday).
+  The original read *Thursday*, October 31, 1924; it now reads *Friday* (the correct weekday). Its
+  "Private Circular" corner is now an R.S.V.P., and the motto at the foot ("Discretion is a virtue") is
+  replaced by the card's classification.
+- **Classifications.** Only what the house itself produced is classified, as for Batch 01:
+  BV-010 (rules + register of members, like BV-004) **BLACK VEIL CONFIDENTIAL** on every page;
+  BV-011 (printed matter sent to members, like the BV-003 programme) **BLACK VEIL INTERNAL**;
+  BV-012/013 (newspapers) none. Nothing in Batches 01–02 is HIGHLY CONFIDENTIAL; that level is left for
+  later records.
 - **Newspapers.** *The Boston Evening Chronicle* (Sat. Nov. 1) and *The Boston Sunday Chronicle* (Sun. Nov. 2)
   are fictional titles modeled on the original game's front-page layout; they give no casualty count and no
   victim names.

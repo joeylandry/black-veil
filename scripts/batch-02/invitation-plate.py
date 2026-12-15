@@ -5,7 +5,8 @@ The original (assets/invitation-1924-original.png) is kept whole except for the 
 Boston: the two corner notes, and everything from the date line down to the ornament above the motto
 "Discretion is a virtue". Those printed lines are lifted off the paper and the gap is filled from the
 surrounding sheet (normalised-convolution fill, then the sheet's own grain copied in), so the stains, foxing,
-frame, emblem, title and motto all stay the original's.
+frame, emblem and title all stay the original's. The motto at the foot is lifted too; that line is re-set
+with the classification.
 
 Usage: python3 -I scripts/batch-02/invitation-plate.py <original.png> <plate.png>
 Needs numpy and Pillow.
@@ -19,7 +20,8 @@ from PIL import Image
 REGIONS = [
     (100, 872, 925, 1398),  # date line, "at ten o'clock", the verse, the two notice lines, and their ornaments
     (712, 140, 905, 244),   # top right: "Manchester N. H." and its rule
-    (96, 140, 352, 244),    # top left: "Private Circular / October 11, 1924" and its rule (re-set to match)
+    (96, 140, 352, 244),    # top left: "Private Circular / October 11, 1924" and its rule
+    (300, 1404, 725, 1446), # the foot motto "Discretion is a virtue" (the line now carries the classification)
 ]
 
 # Where the paper grain is borrowed from, relative to each lifted pixel (first clean match wins).

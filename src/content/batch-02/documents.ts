@@ -33,6 +33,17 @@ export const BANKER_FIRM = {
   brother: { name: "Francis Harrow", title: "Partner, Bond Department" },
 } as const;
 
+/**
+ * Classification, printed inside each artifact the house itself produced (spec: only documents produced by or
+ * belonging to the Black Veil). The house book holds the register of members, as BV-004 does in 1926, so it is
+ * CONFIDENTIAL; the invitation is printed matter sent to members, as the BV-003 programme is, so it is INTERNAL.
+ * The newspapers are not the house's and carry none.
+ */
+export const CLASSIFICATION = {
+  houseBook: "BLACK VEIL CONFIDENTIAL",
+  invitation: "BLACK VEIL INTERNAL",
+} as const;
+
 export type RegisterEntry = { no: number; name: string; association: string; admitted: string };
 
 const m = (no: number, name: string, association: string, admitted: string): RegisterEntry => ({ no, name, association, admitted });
@@ -64,91 +75,89 @@ export const ORIGINAL_MEMBERS: RegisterEntry[] = [
 /** BV-010 — the house book. Written in Cassie's voice; the register is in her hand. */
 export const HOUSE_BOOK = {
   titleLines: ["Rules of the House", "and", "Register of Members"],
-  privateNotice:
-    "Private. This book is the property of the House. It is kept in the Office of the Proprietress and is not to be removed from it.",
   declaration: [
-    "I have established at No. 118 Northern Avenue, in the City of Boston, a private house for the entertainment of a limited company of members, and of such guests as they may bring with my consent. It is called The Black Veil. The house is mine. It is furnished, staffed, and conducted at my charge and under my sole direction, and it shall be governed by the rules set down in this book.",
-    "The Black Veil is not a hotel, a restaurant, or a public resort, and it does not seek the custom of the town. It is a private society of persons known to me, who may dine, converse, and pass the evening among their own kind in comfort and in confidence. Membership is conferred by invitation. It is not to be purchased, solicited, or inherited, and the number of members is small by intention and will remain so.",
-    "Those whom I admit are asked to remember that the house can continue only so long as it is trusted, and that it is trusted only so long as it is discreet. What is seen, said, or done within these walls belongs to the house and to no one else.",
-    "The rules which follow are few. I expect them to be kept without exception, and I reserve to myself the sole judgment of whether they have been.",
+    "I have this day opened at No. 118 Northern Avenue, in the City of Boston, a private house for the entertainment of a limited number of Members, and of such guests as they may introduce with my consent. It is to be known as The Black Veil. The house is maintained at my own expense and is under my sole direction, and it will be governed by the rules here written.",
+    "It is not a hotel, a restaurant, or a place of public resort. Its purpose is to provide for persons of my acquaintance a quiet and comfortable house in which they may dine, converse, and pass the evening among friends, free from the interruptions of the town. Membership is by my invitation alone and cannot be applied for, purchased, or transferred. The number of Members will be kept small.",
+    "I ask every Member to bear in mind that the comfort of the house depends upon the discretion of those who use it, and that the rules regarding confidence are to be observed as strictly as any other.",
+    "The rules are few. I shall expect them to be kept, and I reserve to myself the decision of any question arising under them.",
   ],
-  given: "Given under my hand at Boston, the first day of March, 1924.",
+  given: "Boston, March 1, 1924.",
   signatureTitle: "Proprietress",
   articles: [
     {
       heading: "Of Membership",
       rules: [
-        "The house consists of the Proprietress and of the Members whom she admits. The number of Members, the Proprietress included, shall not exceed twenty.",
-        "No person is admitted to membership except upon the invitation of the Proprietress. A Member who wishes to see a friend admitted may mention the name to the Proprietress privately, but shall say nothing of it to the person named until she has given her decision. Her decision is final and will not be explained.",
-        "Every admission is entered by the Proprietress in the Register of Members at the end of this book, and no person is a Member until his name is so entered.",
-        "The subscription of each Member is fixed by the Proprietress, is payable in advance upon the first day of each quarter, and is not returnable in any case.",
+        "The Members of the house are those whom the Proprietress admits. The number of Members, the Proprietress included, shall not exceed twenty.",
+        "No person is admitted except upon the invitation of the Proprietress. A Member may mention the name of a friend to the Proprietress privately, but shall not speak of it to the person named until her decision has been given. Her decision is final.",
+        "Every admission is entered by the Proprietress in the Register of Members, and no person is a Member until his name has been so entered.",
+        "The subscription of each Member is fixed by the Proprietress, is payable in advance on the first day of each quarter, and is not returnable.",
       ],
     },
     {
       heading: "Of Guests",
       rules: [
-        "A Member may bring a guest only with the previous consent of the Proprietress, and not more than one guest upon any evening.",
-        "The name of every guest shall be given at the door and written in the Visitors' Book before the guest is received.",
-        "A Member answers for the conduct of his guest within the house, and for the guest's discretion afterwards, as for his own.",
-        "No person who is not a Member may be received as a guest more than three times in any year.",
+        "A Member may introduce a guest only with the previous consent of the Proprietress, and not more than one guest on any evening.",
+        "The name of every guest shall be written in the Visitors' Book on arrival.",
+        "A Member is answerable for the conduct of his guest while in the house.",
+        "No person who is not a Member may be introduced as a guest more than three times in any year.",
       ],
     },
     {
       heading: "Of Conduct",
       rules: [
-        "Members and their guests shall conduct themselves at all times as in a private house. Quarrels, loud or intemperate behaviour, and the settling of private differences within the house are not permitted.",
-        "Cards may be played in the Library only, and at such stakes as the Proprietress approves. No wager shall be laid upon any matter concerning another Member.",
-        "No Member shall come to the house in a condition unfit for company, nor remain in it after the Proprietress has asked him to withdraw.",
+        "Members and their guests are expected to conduct themselves at all times as in a private house. Disputes, loud or intemperate behaviour, and the settlement of private differences are not permitted within the house.",
+        "Cards may be played in the Library only, and for such stakes as the Proprietress approves.",
+        "No Member shall come to the house in a condition unfit for company, nor remain in it after the Proprietress has requested him to withdraw.",
       ],
     },
     {
       heading: "Of Confidence",
       rules: [
-        "No Member shall disclose to any person outside the house the names of its Members or guests, or anything said or done within it.",
-        "The address of the house shall not be given to any person whom the Proprietress has not admitted or approved.",
-        "No Member shall furnish, or permit any guest to furnish, any account, likeness, or photograph of the house or its company to any newspaper or other publication.",
-        "The house is not to be spoken of by name upon the telephone, nor in any letter not delivered by hand.",
+        "Members are expected to observe the strictest discretion as to the affairs of the house. No Member shall disclose to any person outside it the names of its Members or guests, or anything said or done within it.",
+        "The address of the house is not to be given to any person whom the Proprietress has not approved.",
+        "No Member shall communicate, or permit any guest to communicate, any account of the house, its Members, or its entertainments to any newspaper.",
+        "Photographs shall not be taken in the house except by leave of the Proprietress.",
       ],
     },
     {
       heading: "Of Private Conversation and Business",
       rules: [
-        "Conversation within the house is private. A Member shall not repeat elsewhere what he has heard here, nor make use of it to the injury of the Member who spoke.",
-        "Members may meet and confer upon their own affairs within the house, but no business shall be done in the name of the house, nor any undertaking given on its behalf, except by the Proprietress.",
+        "Conversation within the house is private and is not to be repeated elsewhere.",
+        "Members may confer upon their own affairs within the house, but no business shall be transacted in the name of the house, nor any undertaking given on its behalf, except by the Proprietress.",
         "No Member shall solicit custom, subscriptions, or loans from another Member within the house.",
       ],
     },
     {
       heading: "Of the Household and the Private Rooms",
       rules: [
-        "The servants of the house are engaged by the Proprietress and answer to her alone. Members shall not give them orders beyond the ordinary course of service, shall offer them no gratuity, and shall not question them concerning the house or its Members.",
-        "The Office of the Proprietress, the Kitchen, the Butler's Pantry, the Service Hall and service staircase, and the private apartments of the upper floor are closed to Members and their guests, and shall not be entered without the leave of the Proprietress.",
-        "Members and guests enter and leave by the front door upon Northern Avenue. The rear service entrance is reserved to the household and to tradesmen.",
+        "The servants of the house are engaged by the Proprietress and are under her orders alone. Members shall not give them orders beyond the ordinary course of service, and shall not give gratuities to any servant of the house.",
+        "The Office of the Proprietress, the Kitchen, the Butler's Pantry, the Service Hall and service staircase, and the private apartments of the upper floor are reserved to the household. Members and their guests are requested not to enter them.",
+        "Members and guests enter and leave by the front door on Northern Avenue. The rear entrance is reserved to the household and to tradesmen.",
       ],
     },
     {
       heading: "Of Private Engagements and Entertainments",
       rules: [
-        "A Member may engage a room of the house for a private dinner or gathering upon written application to the Proprietress, naming every person to be present. No person not so named shall be admitted.",
-        "Entertainments given by the house are attended by card of invitation only. The card is personal, is not transferable, and shall be presented at the door.",
-        "Musicians, caterers, and all other persons employed for any entertainment are engaged by the house, and by no Member on its behalf.",
+        "A Member may engage a room for a private dinner upon written application to the Proprietress, naming every person to be present. No person not so named will be admitted.",
+        "Entertainments given by the house are by card of invitation only. The card is personal, is not transferable, and is to be presented at the door.",
+        "Musicians, caterers, and all other persons employed for any entertainment are engaged by the house, and not by any Member on its behalf.",
       ],
     },
     {
       heading: "Of Suspension and Removal",
       rules: [
-        "The Proprietress may suspend any Member for a breach of these rules, or for conduct which in her judgment is injurious to the house, and may remove his name from the Register without notice and without giving her reasons.",
-        "A Member who is suspended or removed shall forthwith return his card of membership and any key belonging to the house. He remains bound by Article IV as fully as if he were still a Member.",
-        "A Member who wishes to resign shall give notice in writing to the Proprietress, and is likewise bound by Article IV after his resignation.",
+        "The Proprietress may suspend any Member for a breach of these rules, or for conduct which in her judgment is injurious to the house, and may remove his name from the Register without assigning any reason.",
+        "A Member who is suspended or removed shall return his card of membership and any key of the house, and remains bound by the rules of Article IV.",
+        "A Member wishing to resign shall give notice in writing to the Proprietress, and remains likewise bound by Article IV.",
       ],
     },
     {
       heading: "Of the Property, Correspondence, and Records of the House",
       rules: [
-        "The books, accounts, correspondence, and papers of the house, and this book, are the property of the house. They are kept in the Office of the Proprietress and shall not be removed, copied, or examined except by her or upon her written authority.",
-        "Letters addressed to Members in care of the house are received at the door and delivered unopened to the Member in person.",
-        "No furniture, plate, glass, linen, or other article belonging to the house shall be taken from it.",
-        "These rules may be altered by the Proprietress alone. Notice of every alteration shall be given to each Member.",
+        "The books, accounts, and papers of the house are kept by the Proprietress and are not open to Members.",
+        "Letters addressed to Members in care of the house will be held at the door until called for.",
+        "No furniture, plate, glass, linen, or other property of the house shall be taken from it.",
+        "These rules may be altered by the Proprietress at any time. Notice of every alteration will be sent to each Member.",
       ],
     },
   ],
@@ -157,20 +166,18 @@ export const HOUSE_BOOK = {
     subheading: "Members of the House, in the order of their admission",
     columns: ["No.", "Name", "Business or Profession", "Admitted, 1924"],
     entries: ORIGINAL_MEMBERS,
-    closingNote: "Register closed at twenty, August 30, 1924.",
-    closingInitials: "C. C.",
   },
 } as const;
 
 /**
  * BV-011 — the 1924 invitation. Adapted from the original Black Veil invitation artwork
  * (scripts/batch-02/assets/invitation-1924-original.png): the emblem, frame, title and paper are the
- * original's; the corner notes, date and particulars below the title are re-set.
+ * original's; the corner notes, date, particulars and the foot line are re-set.
  */
 export const INVITATION = {
   // kept from the original artwork: "The Black Veil", "Requests the pleasure of your company at the",
-  // "All Hallows' Eve Masquerade", "Discretion is a virtue"
-  cornerLeft: ["Private Circular", "October 11, 1924"],
+  // "All Hallows' Eve Masquerade". The original's motto line at the foot now carries the classification.
+  cornerLeft: ["R. S. V. P.", "before October 25"],
   cornerRight: ["Boston", "Mass."],
   date: "Friday, October 31, 1924",
   place: "118 Northern Avenue · Boston",
@@ -178,7 +185,8 @@ export const INVITATION = {
   host: "Miss Cassie Castello",
   hostTitle: "Proprietress",
   dress: ["Evening dress", "Masks will be worn"],
-  admission: "Admission by invitation only",
+  admission: "Admission by card of invitation only",
+  classification: CLASSIFICATION.invitation,
 } as const;
 
 export type Story = { headline: string; body: string };
@@ -270,7 +278,7 @@ export const ARTICLE_DISAPPEARANCE: Article = {
   headline: "Murdered or Missing?",
   decks: [
     "No Trace of Proprietress of Black Veil",
-    "Miss Castello Not Seen Since Masquerade — Accounts of Her Last Movements Disagree — Police Will Not Say Whether She Is Sought or Mourned",
+    "Miss Castello Not Seen Since Masquerade — Accounts of Her Last Movements Disagree — Police Silent as to Whether She Is Among the Dead",
   ],
   body: [
     "Nearly two days after the masquerade at The Black Veil ended in death and panic, no one who will speak for the police can say where Miss Cassandra Castello, the proprietress of the club, is to be found, or whether she is alive.",
@@ -279,7 +287,7 @@ export const ARTICLE_DISAPPEARANCE: Article = {
     "A watchman employed on a wharf near by states that at about a quarter before twelve he saw a woman in a dark cloak walking quickly along the water side of the building, alone. He did not see her face and will not say that it was Miss Castello. A taxicab driver who told the police on Saturday that he had carried a lady from Northern Avenue to the South Station after midnight withdrew the statement in the afternoon, saying he had been mistaken as to the night.",
     "The police will not say whether Miss Castello's name is among those of the dead, whether she is sought as a witness, or whether there is any reason to believe she was harmed. Asked yesterday whether the body of a woman had been recovered at the club, an officer at the South Boston station replied that he had “nothing to give out on that.” No warrant has been issued, and no official explanation of her absence has been offered.",
     "Little is known of Miss Castello's life before she came to Boston. Tradesmen who furnished the house describe her as a young woman of striking appearance and decided manner, who knew what she wanted and paid her accounts when they fell due. No relative has come forward. A lawyer who has acted for the club said yesterday that he had no knowledge of her whereabouts, and declined to discuss its affairs.",
-    "The Black Veil remains closed, with a patrolman at the door. Until Miss Castello is found, or her fate is known, the question asked along Northern Avenue on Friday night remains without an answer.",
+    "The Black Veil remains closed, with a patrolman at the door.",
   ],
   jump: "Continued on Page Four",
   filler: {
@@ -328,7 +336,7 @@ export const BATCH_02: SeedEvidence[] = [
     docType: "Register",
     renderer: "asset",
     preparedDate: "1924-03-01",
-    classification: "BLACK VEIL CONFIDENTIAL",
+    classification: CLASSIFICATION.houseBook,
     content: { file: "bv-010.jpg", pdf: "bv-010.pdf", pages: 5 },
   },
   {
@@ -337,7 +345,7 @@ export const BATCH_02: SeedEvidence[] = [
     docType: "Invitation",
     renderer: "asset",
     preparedDate: "1924-10-11",
-    classification: null,
+    classification: CLASSIFICATION.invitation,
     content: { file: "bv-011.jpg", pdf: "bv-011.pdf", pages: 1 },
   },
   {

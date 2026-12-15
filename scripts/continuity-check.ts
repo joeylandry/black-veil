@@ -134,7 +134,12 @@ const b2titles: Record<string, string> = {
   "BV-013": "The Disappearance of Cassie Castello",
 };
 for (const d of BATCH_02) check(d.title === b2titles[d.code], `${d.code} title`, d.title);
-for (const d of BATCH_02) check(d.classification === (d.code === "BV-010" ? "BLACK VEIL CONFIDENTIAL" : null), `${d.code} classification`, `${d.classification}`);
+// Only what the house itself produced is classified: the house book (it holds the register, as BV-004 does)
+// CONFIDENTIAL, the invitation (printed matter sent to members, as the BV-003 programme is) INTERNAL, the
+// newspapers nothing. The invitation prints its classification on the card itself.
+const b2class: Record<string, string | null> = { "BV-010": "BLACK VEIL CONFIDENTIAL", "BV-011": "BLACK VEIL INTERNAL", "BV-012": null, "BV-013": null };
+for (const d of BATCH_02) check(d.classification === b2class[d.code], `${d.code} classification`, `${d.classification}`);
+check(INVITATION.classification === b2class["BV-011"], "The invitation card prints its own classification");
 for (const d of BATCH_02) check(!!d.preparedDate && d.preparedDate >= "1924-01-01" && d.preparedDate <= "1924-12-31", `${d.code} is dated 1924`, `${d.preparedDate}`);
 check(BATCH_02.find((d) => d.code === "BV-012")?.preparedDate === "1924-11-01" && /November 1, 1924/.test(ARTICLE_MASSACRE.dayDate), "BV-012 is dated November 1, 1924");
 check(BATCH_02.find((d) => d.code === "BV-013")?.preparedDate === "1924-11-02" && /November 2, 1924/.test(ARTICLE_DISAPPEARANCE.dayDate), "BV-013 is dated November 2, 1924");

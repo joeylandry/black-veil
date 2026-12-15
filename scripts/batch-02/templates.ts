@@ -8,6 +8,7 @@
 import {
   ARTICLE_DISAPPEARANCE,
   ARTICLE_MASSACRE,
+  CLASSIFICATION,
   HOUSE,
   HOUSE_BOOK,
   INVITATION,
@@ -87,7 +88,6 @@ export function houseBook() {
 .orn b{display:block;width:7px;height:7px;transform:rotate(45deg);border:1px solid #2b241a}
 .book-title{margin:0;font-size:17px;letter-spacing:.3em;text-transform:uppercase;line-height:1.5}
 .book-title em{display:block;text-transform:none;letter-spacing:.05em;font-size:15px}
-.private{margin:12px auto 0;max-width:470px;padding:7px 14px;border-top:1.5px solid #2b241a;border-bottom:1.5px solid #2b241a;font-style:italic;font-size:13px;line-height:1.5;text-align:center}
 .decl{margin-top:18px;font-size:14.6px;line-height:1.56;text-align:justify;hyphens:auto}
 .decl p{margin:0 0 8px;text-indent:2em}
 .decl p:first-child{text-indent:0}
@@ -116,8 +116,6 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
 .reg th.nm{width:168px}.reg th.ad{width:86px}
 .reg td.as{font-size:13.6px}
 .reg td.ad,.reg th.ad{border-left:1px solid rgba(123,44,36,.55)}
-.closing{margin:16px 8px 0 0;text-align:right;font-family:Fell,serif;font-style:italic;font-size:17px;color:#1f2a40}
-.closing b{font-weight:400;margin-left:14px}
 `;
 
   const blocks: string[] = [];
@@ -129,7 +127,6 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
     <p class="est">Established ${HOUSE.establishedRoman}</p>
     <div class="orn"><i></i><b></b><i></i></div>
     <p class="book-title">${esc(HOUSE_BOOK.titleLines[0])}<em>${esc(HOUSE_BOOK.titleLines[1])}</em>${esc(HOUSE_BOOK.titleLines[2])}</p>
-    <p class="private">${esc(HOUSE_BOOK.privateNotice)}</p>
   </div>`);
   blocks.push(`<div class="decl">${HOUSE_BOOK.declaration.map((p) => `<p>${esc(p)}</p>`).join("")}<p class="given">${esc(HOUSE_BOOK.given)}</p></div>`);
   blocks.push(`<div class="sign"><div class="sig">${esc(HOUSE.proprietress)}</div><div class="who">${esc(HOUSE_BOOK.signatureTitle)}</div></div>`);
@@ -149,12 +146,12 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
   blocks.push(`<table class="reg"><thead><tr><th class="no">${reg.columns[0]}</th><th class="nm">${reg.columns[1]}</th><th>${reg.columns[2]}</th><th class="ad">${reg.columns[3]}</th></tr></thead><tbody>${reg.entries
     .map((e) => `<tr><td class="no">${e.no}</td><td>${esc(e.name)}</td><td class="as">${esc(e.association)}</td><td class="ad">${esc(e.admitted)}</td></tr>`)
     .join("")}</tbody></table>`);
-  blocks.push(`<p class="closing">${esc(reg.closingNote)}<b>${esc(reg.closingInitials)}</b></p>`);
 
   const template = JSON.stringify(blocks);
-  // The paginator: pours blocks into fixed pages; an article heading never ends a page.
+  // The paginator: pours blocks into fixed pages; an article heading never ends a page. It measures only
+  // after every face has loaded: measured in a fallback face, text set later in the real one overflows.
   const script = `<script>
-(function(){
+Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready).then(function(){
   const blocks = ${template};
   const stack = document.getElementById('stack');
   let folio = 0;
@@ -163,7 +160,7 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
     const s = document.createElement('section');
     s.className = 'sheet book';
     s.innerHTML = (first ? '' : '<div class="runhead"><span>${esc(HOUSE.name)}</span><span>${esc(HOUSE.street)}</span></div>') +
-      '<div class="flow"></div><div class="foot"><span class="cls">BLACK VEIL CONFIDENTIAL</span><span class="folio">' + folio + '</span></div>';
+      '<div class="flow"></div><div class="foot"><span class="cls">${CLASSIFICATION.houseBook}</span><span class="folio">' + folio + '</span></div>';
     stack.appendChild(s);
     return s.querySelector('.flow');
   }
@@ -184,8 +181,9 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
       if (over(flow)) { document.body.dataset.overflow = 'block ' + i + ' does not fit on a page'; }
     }
   }
+  document.querySelectorAll('.flow').forEach((f, k) => { if (over(f)) document.body.dataset.overflow = 'page ' + (k + 1) + ' overflows'; });
   document.body.dataset.ready = '1';
-})();
+});
 </script>`;
   return page("BV-010 — The Black Veil: Rules of the House and Register of Members", css, "", script);
 }
@@ -206,6 +204,7 @@ export function invitation() {
 .part{font-family:Garamond,serif;font-style:italic;font-size:27px;letter-spacing:.03em}
 .host{font-family:Garamond,serif;font-style:italic;font-size:30px;letter-spacing:.04em}
 .small{font-size:15.5px;letter-spacing:.3em}
+.cls{font-size:13px;letter-spacing:.42em}
 .small .bar{display:inline-block;width:1.2px;height:22px;background:#211b14;vertical-align:-5px;margin:0 34px}
 .corner{position:absolute;width:240px;text-align:center}
 .corner p{position:static;margin:0;white-space:nowrap}
@@ -231,6 +230,7 @@ export function invitation() {
     ${line(1298, "caps small", `${esc(I.dress[0])}<span class="bar"></span>${esc(I.dress[1])}`)}
     ${line(1338, "caps small", esc(I.admission))}
     ${ornament(1380, 200)}
+    ${line(1413, "caps cls", esc(I.classification))}
   </div></section>
   <svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.4"/></filter></svg>`;
   return page("BV-011 — All Hallows' Eve Masquerade, 1924", css, body, `<script>document.body.dataset.ready='1'</script>`);
