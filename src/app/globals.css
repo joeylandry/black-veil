@@ -208,6 +208,9 @@ img { max-width: 100%; display: block; }
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 240px; padding: .4rem;
   border-radius: var(--radius); border: 1px solid var(--line-strong); background: #111824; box-shadow: 0 18px 50px rgba(0,0,0,.5);
 }
+/* Menus opened from a "⋯" button float above the page (see Menu in the workspace), positioned from the button. */
+.menu.is-floating { position: fixed; z-index: 80; top: auto; right: auto; }
+.menu-item > svg { flex: none; color: var(--ivory-2); }
 .menu-head { padding: .65rem .75rem .75rem; border-bottom: 1px solid var(--line-cool); margin-bottom: .3rem; }
 .menu-head strong { display: block; font-weight: 600; }
 .menu-head span { font-size: .85rem; color: var(--ivory-3); }
@@ -907,15 +910,10 @@ a.brand:focus-visible, .topbar-home:focus-visible { outline: 2px solid var(--gol
 .tray-in { display: inline-flex; align-items: center; gap: .25rem; color: var(--ivory-3); font-size: .8rem; white-space: nowrap; }
 
 /* The next empty slot in a folder: drop evidence here, or click to add. Same size as a card. */
-.ws-drop { position: relative; min-height: 190px; display: grid; }
-.ws-list .ws-drop { min-height: 64px; }
-.ws-drop-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; width: 100%; padding: 1rem .6rem; border-radius: 10px; border: 1.5px dashed rgba(220,183,109,.45); background: transparent; color: var(--ivory-2); font: inherit; font-size: .88rem; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
-.ws-list .ws-drop-btn { flex-direction: row; padding: .6rem; }
-.ws-drop-btn:hover, .ws-drop-btn[aria-expanded="true"], .ws-evidence.is-over .ws-drop-btn { border-color: var(--gold); background: rgba(220,183,109,.07); color: var(--ivory); }
-.ws-drop-plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--gold-button); color: #1a140a; box-shadow: 0 6px 18px rgba(214,172,98,.18); }
-.ws-list .ws-drop-plus { width: 34px; height: 34px; border-radius: 9px; }
-.ws-drop .menu { top: calc(100% + .4rem); left: 0; right: auto; min-width: 250px; }
-.ws-drop .menu-item svg { flex: none; color: var(--ivory-2); }
+/* An empty folder: a dashed drop zone pointing at the drag-and-drop tray and the + button in the header. */
+.ws-empty-drop { display: grid; place-items: center; min-height: 11rem; margin: 0; padding: 1.25rem; border-radius: 10px; border: 1.5px dashed rgba(220,183,109,.4); color: var(--ivory-2); font-size: .92rem; text-align: center; text-wrap: balance; }
+.ws-empty-drop svg { display: inline; vertical-align: -3px; color: var(--gold); }
+.ws-evidence.is-over .ws-empty-drop { border-color: var(--gold); background: rgba(220,183,109,.07); color: var(--ivory); }
 
 /* Track simulations (Restorations IV–VII): one tab per track */
 .track-tabs { display: grid; gap: 1rem; }
