@@ -142,10 +142,15 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
   choose whether offices are ranked by total or average points. Equal scores currently share a rank.
 - **Release denominator.** Default: *active registered participants* per office at 80%. If you prefer the
   expected roster size, enter it per office in Admin → Settings and switch the denominator.
-- **Batches 02 and 03** are built. Batches 02–08 are linked to Restorations II–VIII. In the demo, Batches
-  01–03 are released to every office (program week 3).
-- **Batches 04–10.** Shells exist (withheld everywhere). Each needs its documents (Admin → Evidence).
-  Batches 09 and 10 are unlinked.
+- **Batches 02 and 03** are built and withheld until released. The catalog sync links them to Restorations II
+  and III (unless a Game Master has already linked a stage), so each releases to an office at that stage's
+  threshold. **Set the Industrialist's name before any office can finish Restoration III**, or Batch 03 will
+  release showing the placeholder (see *Batch 03 artifacts*). To hold it instead, link Batch 03 to no stage or
+  hold it per office in Admin → Regional Releases.
+- **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
+  and Restorations I–III are open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
+- **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
+  each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").
 
 ## Decisions flagged for approval (simulations build)
