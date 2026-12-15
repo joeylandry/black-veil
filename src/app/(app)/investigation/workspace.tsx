@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import {
   IconAlert,
   IconCheck,
@@ -22,6 +22,7 @@ import {
   IconTrash,
 } from "@/components/icons";
 import * as act from "./actions";
+import { CollapseButton, PanelRail, ResizeHandle, panelVars, usePanelLayout } from "./panel-layout";
 import type { ActionResult } from "./actions";
 
 type Folder = { id: string; name: string; parentId: string | null; itemCount: number; noteCount: number };
@@ -164,6 +165,9 @@ export function Workspace(props: {
   const visibleNotes = notes.filter((n) => !isEmptyNote(n));
   const [composeTick, setComposeTick] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Side panels: resizable by their drag handles and collapsible to a rail (remembered in this browser).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { layout, save: saveLayout } = usePanelLayout();
 
   const call = <T,>(fn: () => Promise<ActionResult<T>>, ok?: (r: { data?: T }) => void) =>
     startTransition(async () => {
@@ -187,8 +191,12 @@ export function Workspace(props: {
   };
 
   return (
-    <div className={`workspace ${pending ? "is-busy" : ""}`}>
+    <div ref={rootRef} className={`workspace ${pending ? "is-busy" : ""}`} style={panelVars(layout) as CSSProperties}>
+      {layout.leftCollapsed ? (
+        <PanelRail side="left" label="Case Folders" icon={<IconFolder size={18} />} onOpen={() => saveLayout({ ...layout, leftCollapsed: false })} />
+      ) : (
       <FolderColumn
+        onCollapse={() => saveLayout({ ...layout, leftCollapsed: true })}
         folders={shownFolders}
         selectedId={selectedId}
         showTip={!(selected && tab === "notes")}
@@ -212,6 +220,8 @@ export function Workspace(props: {
           })
         }
       />
+      )}
+      <ResizeHandle side="left" label="Case Folders" rootRef={rootRef} layout={layout} save={saveLayout} />
 
       <section className="panel ws-center" aria-label={selected ? `Folder ${selected.name}` : "Folder"}>
         {!selected ? (
@@ -298,13 +308,19 @@ export function Workspace(props: {
         )}
       </section>
 
-      <EvidenceTray
-        folder={selected}
-        evidence={evidence}
-        inFolder={new Set(items.map((i) => i.evidenceId))}
-        thumbs={smallThumbs}
-        onAdd={(id) => addToFolder(id)}
-      />
+      <ResizeHandle side="right" label="Add Evidence" rootRef={rootRef} layout={layout} save={saveLayout} />
+      {layout.rightCollapsed ? (
+        <PanelRail side="right" label="Add Evidence" icon={<IconLayers size={18} />} onOpen={() => saveLayout({ ...layout, rightCollapsed: false })} />
+      ) : (
+        <EvidenceTray
+          folder={selected}
+          evidence={evidence}
+          inFolder={new Set(items.map((i) => i.evidenceId))}
+          thumbs={smallThumbs}
+          onAdd={(id) => addToFolder(id)}
+          onCollapse={() => saveLayout({ ...layout, rightCollapsed: true })}
+        />
+      )}
 
       <EvidencePicker
         open={pickerOpen}
@@ -349,7 +365,9 @@ function FolderColumn({
   onNest,
   onDelete,
   showTip,
+  onCollapse,
 }: {
+  onCollapse: () => void;
   folders: Folder[];
   selectedId: string | null;
   /** The drag-evidence tip only helps on the Evidence tab; it is hidden while notes are open or being written. */
@@ -415,12 +433,15 @@ function FolderColumn({
   const visible = query ? tree.filter((t) => t.folder.name.toLowerCase().includes(query.toLowerCase())).map((t) => ({ ...t, depth: 0 })) : tree;
 
   return (
-    <aside className="panel ws-folders" aria-labelledby="folders-title">
+    <aside className="panel ws-folders ws-side-left" aria-labelledby="folders-title">
       <div className="ws-col-head">
         <h2 id="folders-title" className="ws-col-title">Case Folders</h2>
-        <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => { setQuery(""); setCreating(true); }}>
-          <IconPlus size={20} />
-        </button>
+        <span className="ws-col-actions">
+          <button type="button" className="icon-btn" aria-label="Create folder" onClick={() => { setQuery(""); setCreating(true); }}>
+            <IconPlus size={20} />
+          </button>
+          <CollapseButton side="left" label="Case Folders" onCollapse={onCollapse} />
+        </span>
       </div>
       {creating && (
         <form
@@ -988,7 +1009,10 @@ export function EvidenceTray({
   onAdd,
   title = "Add Evidence",
   target,
+  onCollapse,
 }: {
+  /** My Investigation: a header button that collapses the tray to a rail. */
+  onCollapse?: () => void;
   folder?: Folder | null;
   evidence: Evidence[];
   inFolder?: Set<string>;
@@ -1010,9 +1034,10 @@ export function EvidenceTray({
   );
 
   return (
-    <aside className="panel ws-tray" aria-labelledby="tray-title">
+    <aside className="panel ws-tray ws-side-right" aria-labelledby="tray-title">
       <div className="ws-col-head">
         <h2 id="tray-title" className="ws-col-title"><IconLayers size={24} /> {title}</h2>
+        {onCollapse && <CollapseButton side="right" label={title} onCollapse={onCollapse} />}
       </div>
       <p className="tray-target">{target ?? (folder ? <>Adding to <strong>{folder.name}</strong></> : "Select a folder to add evidence")}</p>
       <div className="input-wrap">
