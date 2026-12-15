@@ -48,3 +48,5 @@ next-env.d.ts
 # Batch 02 build intermediates (scripts/batch-02/build.ts)
 /scripts/batch-02/assets/work/
 /scripts/batch-02/assets/_*.html
+
+scratch/
