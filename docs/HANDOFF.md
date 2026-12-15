@@ -25,6 +25,10 @@ database or email account has been provisioned from this work.
   original masquerade invitation (adapted from the original artwork), BV-012 and BV-013 Boston front pages
   of Nov. 1 and Nov. 2, 1924. Built to PDF + JPG by `npm run evidence:build:02`; the JPGs are seeded as
   image assets. Open naming questions are in `docs/OWNER-REVIEW.md`.
+- **Batch 03** — the 1926 supplemental investigation, BV-014…BV-020: the detective's supplementary report,
+  statements of the butler, the footman and a hired server, the jeweler's and mask maker's bills with the
+  house cash-book folio, the kitchen book, the Medical Examiner's supplementary report (Vesperine), and the
+  police property register. Rendered as HTML like Batch 01. Open questions in `docs/OWNER-REVIEW.md`.
 - **My Investigation** — empty to start; case folders (create, rename, nest, reorder, delete with
   confirmation, search), Evidence and Notes tabs per folder, "+" menu with exactly *Add Evidence…* and
   *Add Note*, drop tile, drag-to-reorder; right tray with All Evidence / My Clones, search, batch and type
@@ -49,14 +53,16 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 
 ## Verified
 
-- `npm test` — 20 database tests: cross-office evidence isolation, column privileges, private workspace
+- `npm test` — 27 database tests: cross-office evidence isolation, column privileges, private workspace
   isolation (read, insert, update), GM denied private workspaces, append-only audit, code hashing,
   registration/activation/single-use tokens, rate limiting, release threshold (below / exactly at 80%,
   sticky, holds, expected roster), leaderboard pending state and derivation, GM exclusion.
-- `npm run evidence:check` — 179 continuity checks. Batch 01: inventory, classifications, 100 unique registry
+- `npm run evidence:check` — 302 continuity checks. Batch 01: inventory, classifications, 100 unique registry
   entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks.
   Batch 02: exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
-  built files present and in step with the content.
+  built files present and in step with the content. Batch 03: exhibits against artifacts, amounts, exact and
+  ordered kitchen times against the programme, the glass-and-champagne sequence in every document, and nothing
+  cleared, accused or connected to the necklace or masks.
 - `npm run lint`, `npm run typecheck`, `npm run build` — clean.
 - Browser walk-throughs (Playwright) of every participant page and every admin page, plus an end-to-end run:
   GM creates a Westlake code → two participants register with it → bulk completions → Batch 01
@@ -67,7 +73,7 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 ## Pending — waiting on Fidelity/Neueda or the owner
 
 See [`OWNER-REVIEW.md`](OWNER-REVIEW.md). In short: stage curriculum and activity links, the scoring formula
-and tie-break rule, Batches 02–10 content, the approved surname, the real BV-009 photograph, roster sizes if
+and tie-break rule, Batches 04–10 content, the Industrialist's name, the approved surname, the real BV-009 photograph, roster sizes if
 the expected-roster denominator is wanted, and the finale design.
 
 Not built: completion tracking via an integration with the Neueda platform (completions are recorded by

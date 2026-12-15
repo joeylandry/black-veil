@@ -8,7 +8,7 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | --- | --- | --- |
 | Victim / wife surname | `Johnson [A-surname TBD]`, `Eleanor [A-surname TBD]`. "Archer" rejected; "Ainsworth" suggested but **not** approved, so not used. | Admin → Settings → Story names (applies to every document at render time) |
 | 1924 Keeper of Records ↔ 1926 victim | Kept separate. Batch 01 refers only to Johnson as the 1926 Proprietor; no 1924 backstory appears in participant content. | Story decision for later batches |
-| The Industrialist's name | Provisional; not named in Batch 01. | Later batches |
+| The Industrialist's name | Not in canon. Batch 03 prints `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
 ## Batch 01 artifacts
@@ -62,6 +62,61 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
   victim names.
 - **PDFs** are delivery files only: the app displays the JPGs (admin uploads accept images, not PDFs).
 
+## Batch 03 artifacts (1926 supplemental investigation, BV-014 … BV-020)
+
+Rendered from `src/content/batch-03/documents.ts` as HTML (like Batch 01), so the story names apply at
+display time. Seeded into Batch 03 and **withheld until released**. Research and design notes:
+[`research/batch-03-research-and-assessment.md`](research/batch-03-research-and-assessment.md).
+
+- **The Industrialist's name — needed before release.** No name exists in the canon. BV-014 and BV-018 print
+  **[Industrialist — name TBD]** until you set it in Admin → Settings → Story names ("The Industrialist (full
+  name)"). The placeholder includes the word "Industrialist", so do not release Batch 03 with it. Also decide
+  whether he is one of the forty members already in BV-004 (then use that name) or a new entry.
+- **"Johnson's glass".** Used as the household's name for the glass, as briefed (kitchen book, footman,
+  butler). Johnson is the Proprietor's *first* name; servants of 1926 would not normally use it, so the
+  butler says "Below stairs it is called Johnson's glass" and formal papers say "the Proprietor's glass".
+  Confirm, or give the glass another household name.
+- **The Proprietor's device.** Monogram B over V above a fan, inside an oval — taken from the "B V" banner and
+  fan in the BV-009 photograph. Drawn as a pen sketch in BV-020; described in words elsewhere.
+- **Same bottle for Eleanor.** Pembroke says he filled Johnson's glass and a house glass for Mrs. ___ from
+  the same fresh bottle and served them together. Players may reason from this later; nothing says whether
+  she drank.
+- **The bottle.** Pembroke left it on the bar and does not know who poured from it afterwards; about 6 oz
+  remained (BV-020, exhibit 3), so others may have drunk from it. Only that wine was examined (BV-019); the
+  glass is held but **not yet examined** — reserved for a later release, with its storage, access and
+  cleanliness, the kitchen's handling, and independent support for Pembroke's account (Moore and Young were
+  at the bar; Cole saw only the request and the delivery).
+- **The glass's recovery.** BV-020 records it taken in the Grand Ballroom by Det. Callahan on the morning of
+  November 1, unbroken and empty. Who set it down after the toast is not stated anywhere.
+- **The quarrel.** Harris heard raised voices through the shut office door between about 11:15 and 11:30,
+  saw the man leave with his mask in his hand, and pointed him out to Callahan that night. No subject is
+  given in any document.
+- **BV-016 title.** Kept as briefed ("Ashford & Company: Commissions and Event Account"), though it also holds
+  Vincent Moreau's bill. "Commission Papers and Event Account" would be more exact if you prefer.
+- **The cash-book folio** shows only the six briefed lines (masks $720, necklace $1,850 on the Proprietor's
+  private account, Fontaine $125, Whitcomb $110, Foster $65, Carver $35) and ends "Carried forward $2,905.00".
+  The other BV-007 fees (violin, clarinet, bass, Ashford's $150 display fee) would fall on the next folio,
+  which is not in the packet.
+- **Invented particulars.** Ashford & Company, 46 Winter Street (bill No. 2117, commission taken Aug. 23,
+  delivered Oct. 29, paid Oct. 30); Vincent Moreau, 9 Boylston Place (bill No. 412, ordered Sept. 20,
+  delivered Oct. 27, paid Oct. 28, 100 masks at $7.20); Cole aged 26; Harris aged 31, of South Boston;
+  kitchen-book folio 47; cash-book folio 12. Real streets, invented numbers and firms.
+- **Amounts.** Necklace $1,850; masks 100 × $7.20 = $720 — one mask for each of the 100 names in BV-004
+  (expected attendance; ten are marked Absent there).
+
+## Batch 01 changes made for Batch 03
+
+- **BV-007** Moreau's fee is now **$720** (was $85, as in the original spec).
+- **BV-008** adds "The Proprietor's Glass": his own glass, engraved with the Proprietor's device and kept
+  apart from the house glass; the Butler obtains it from the Kitchen at a quarter before twelve, fills it at
+  the Principal Refreshment Bar from a fresh bottle, and carries it himself to the Proprietor and Mrs. ___
+  together. All 25 temporary assignments are unchanged.
+- **BV-009** The supplied print is unchanged. At that scale the device on the glass cannot be read, so
+  nothing was painted in. The description no longer says the couple are "masked" (the print shows them
+  unmasked). The illustrated stand-in, shown only if the print is removed, now has a faint mark on his glass.
+- An existing database picks these up with `npm run db:seed -- --refresh-content` (Batch 03's new rows are
+  added by plain `npm run db:seed`).
+
 ## Program
 
 - **Curriculum (Fidelity/Neueda).** Ten stages exist as "Restoration I … X" with content *pending*. Add each
@@ -74,7 +129,8 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
   expected roster size, enter it per office in Admin → Settings and switch the denominator.
 - **Batch 02** is built and withheld until released. Link its stage and set its threshold/schedule
   (Admin → Evidence).
-- **Batches 03–10.** Shells exist (withheld everywhere). Each needs its documents, its linked stage, and its
+- **Batch 03** is built and withheld until released. Link its stage and set its threshold/schedule.
+- **Batches 04–10.** Shells exist (withheld everywhere). Each needs its documents, its linked stage, and its
   threshold/schedule (Admin → Evidence).
 - **Final Investigation / finale.** Not built and not in participant navigation, per the spec. A notes page
   exists at Admin → Finale.

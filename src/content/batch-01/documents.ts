@@ -73,7 +73,7 @@ export const EMPLOYEES = [
 ] as const;
 
 export const ENGAGEMENTS = [
-  { contractor: "Vincent Moreau", engagement: "Design and supply of masquerade masks", occupation: "Mask Maker", fee: 85 },
+  { contractor: "Vincent Moreau", engagement: "Design and supply of masquerade masks", occupation: "Mask Maker", fee: 720 },
   { contractor: "Albert Fontaine", engagement: "Musical direction and engagement of musicians", occupation: "Bandleader", fee: 125 },
   { contractor: "Joseph Carver", engagement: "Piano performance", occupation: "Musician", fee: 35 },
   { contractor: "Thomas Bellamy", engagement: "Violin performance", occupation: "Musician", fee: 30 },
@@ -110,6 +110,16 @@ export const TEMPORARY_STAFF = [
   { name: "William Grant", role: "Server", station: ROOMS.diningRoom },
   { name: "Albert Turner", role: "Server", station: "Guest refreshments" },
   { name: "Edward Morris", role: "Server", station: "Guest refreshments" },
+] as const;
+
+/**
+ * Johnson's glass: his own champagne glass, engraved with the Proprietor's device and kept apart from the house
+ * glass. BV-008 orders its handling for the toast; BV-014 … BV-020 (Batch 03) follow the same sequence.
+ */
+export const PROPRIETOR_GLASS_ORDER = [
+  "The Proprietor's own glass, engraved with the Proprietor's device, is kept apart from the house glass and is not to be used for any other person.",
+  `At a quarter before twelve the Butler will obtain the Proprietor's glass from the ${ROOMS.kitchen}, fill it himself at the ${ROOMS.principalBar} from a fresh bottle, and carry it himself to the Proprietor, serving the Proprietor and Mrs. {{surname}} together before the toast.`,
+  "The general service of champagne for the toast proceeds as above.",
 ] as const;
 
 export const SERVICE_RESPONSIBILITIES = [
@@ -423,6 +433,8 @@ export const BATCH_01: SeedEvidence[] = [
       staff: TEMPORARY_STAFF,
       responsibilitiesHeading: "Service Responsibilities",
       responsibilities: SERVICE_RESPONSIBILITIES,
+      particularHeading: "The Proprietor's Glass",
+      particularOrders: PROPRIETOR_GLASS_ORDER,
       signature: "A. Pembroke",
       signatureTitle: "Butler",
     },
@@ -437,7 +449,7 @@ export const BATCH_01: SeedEvidence[] = [
     content: {
       subjects: ["{{victim}}", "{{wife}}"],
       reverseInscription: `The Black Veil Masquerade — ${EVENT.eventDate}.`,
-      description: "{{victimFirst}} and {{wifeFirst}} {{surname}}, masked, shortly before the midnight toast. He holds a champagne glass; her necklace is visible.",
+      description: "{{victimFirst}} and {{wifeFirst}} {{surname}} together shortly before the midnight toast, each holding a champagne glass. Her necklace is visible.",
     },
   },
 ];

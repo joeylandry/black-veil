@@ -428,6 +428,7 @@ export async function updateCanonAction(fd: FormData) {
         familySurname: z.string().min(1).max(60),
         wifeFirstName: z.string().min(1).max(60),
         surnameApproved: z.boolean(),
+        industrialistName: z.string().min(1).max(80),
         reviewNotes: z.string().max(2000).optional(),
       })
       .parse({
@@ -435,6 +436,7 @@ export async function updateCanonAction(fd: FormData) {
         familySurname: str(fd, "familySurname"),
         wifeFirstName: str(fd, "wifeFirstName"),
         surnameApproved: bool(fd, "surnameApproved"),
+        industrialistName: str(fd, "industrialistName"),
         reviewNotes: str(fd, "reviewNotes") || undefined,
       });
     await admin.updateCanon(tx, actor, canon);

@@ -98,6 +98,8 @@ export type StoryCanon = {
   familySurname: string;
   wifeFirstName: string;
   surnameApproved: boolean;
+  /** The Industrialist's full name ("Mr." is not included). Placeholder until the owner chooses one. */
+  industrialistName?: string;
   reviewNotes?: string;
 };
 

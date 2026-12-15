@@ -4,7 +4,9 @@
  * Batch 01: cross-checks the nine artifacts against each other and against the canonical room list, and
  * scans every participant-facing string for Game-Master-only story facts.
  * Batch 02: checks the twenty original members, the established names, the 1924 dates and places, that no
- * later revelation leaks, and that the built files match the current wording. Exits non-zero on any failure.
+ * later revelation leaks, and that the built files match the current wording.
+ * Batch 03: the supplemental investigation — exhibits, amounts, exact kitchen times, the glass-and-champagne
+ * sequence across every document, and that nothing clears or accuses anyone. Exits non-zero on any failure.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -22,6 +24,8 @@ import {
   ORIGINAL_MEMBERS,
 } from "../src/content/batch-02/documents";
 import { batchTwoFingerprint } from "../src/content/batch-02/fingerprint";
+import { BATCH_03, CASH_BOOK_LINES, COMMISSIONS, KITCHEN_BOOK_ENTRIES, KITCHEN_TIMES, PROPERTY } from "../src/content/batch-03/documents";
+import { PROGRAMME_SCHEDULE, PROPRIETOR_GLASS_ORDER } from "../src/content/batch-01/documents";
 
 const failures: string[] = [];
 const passes: string[] = [];
@@ -227,6 +231,179 @@ let manifest: { fingerprint?: string } = {};
 try { manifest = JSON.parse(readFileSync("db/evidence/batch-02/manifest.json", "utf8")); } catch { /* missing */ }
 check(manifest.fingerprint === batchTwoFingerprint(), "Batch 02 files are built from the current wording (else: npm run evidence:build:02)");
 
+
+/* ══════════════════════════════ Batch 03 — the supplemental investigation ══════════════════════════════ */
+const b3 = (code: string) => BATCH_03.find((d) => d.code === code)!;
+const b3text = (code: string) => JSON.stringify(applyCanonDeep(b3(code).content, DEFAULT_CANON));
+const b3all = JSON.stringify(applyCanonDeep(BATCH_03, DEFAULT_CANON));
+const b3codes = BATCH_03.map((d) => d.code);
+check(b3codes.join() === "BV-014,BV-015,BV-016,BV-017,BV-018,BV-019,BV-020", "Batch 03 is exactly BV-014 … BV-020, in order", b3codes.join(", "));
+const allCodes = [...BATCH_01, ...BATCH_02, ...BATCH_03].map((d) => d.code);
+check(dupes(allCodes).length === 0, "No evidence ID is used twice across Batches 01–03", dupes(allCodes).join(", "));
+const b3titles: Record<string, string> = {
+  "BV-014": "Supplemental Police Investigation Report",
+  "BV-015": "Statement of Arthur Pembroke, Butler",
+  "BV-016": "Ashford & Company: Commissions and Event Account",
+  "BV-017": "Statement of Frederick Cole and Kitchen Service Book",
+  "BV-018": "Statement of William Harris Concerning an Altercation",
+  "BV-019": "Supplemental Medical Examiner's Report",
+  "BV-020": "Police Property and Evidence Inventory",
+};
+for (const d of BATCH_03) check(d.title === b3titles[d.code], `${d.code} title`, d.title);
+for (const d of BATCH_03) check(d.classification === null, `${d.code} carries no Black Veil classification (police, medical and tradesmen's papers)`, `${d.classification}`);
+
+/* dates */
+const b3dates: Record<string, [string, RegExp]> = {
+  "BV-014": ["1926-11-02", /November 2, 1926/],
+  "BV-015": ["1926-11-02", /November 2, 1926/],
+  "BV-017": ["1926-11-03", /November 3, 1926/],
+  "BV-018": ["1926-11-03", /November 3, 1926/],
+  "BV-019": ["1926-11-04", /Report","November 4, 1926/],
+  "BV-020": ["1926-11-04", /Nov\. 4, 1926/],
+};
+for (const [code, [iso, re]] of Object.entries(b3dates)) {
+  check(b3(code).preparedDate === iso, `${code} is dated ${iso}`, `${b3(code).preparedDate}`);
+  check(re.test(b3text(code)), `${code} shows its own date`);
+}
+check(/1926-10-(2\d|3[01])/.test(b3("BV-016").preparedDate ?? ""), "BV-016 papers are dated before the masquerade", `${b3("BV-016").preparedDate}`);
+check(!/\b1924\b|\b192[7-9]\b|\b19[3-9]\d\b/.test(b3all), "Batch 03 carries no year but 1926");
+check(!/November 1, 1926[^"]*midnight toast|toast[^"]*November 1, 1926/.test(b3all), "The toast is never dated November 1");
+
+/* amounts */
+const moreauFee = ENGAGEMENTS.find((e) => e.contractor === "Vincent Moreau")!.fee as number;
+check(moreauFee === 720 && COMMISSIONS.masks.total === 720, "Moreau's mask commission is $720 in BV-007 and BV-016", `BV-007 $${moreauFee}`);
+check(Math.round(COMMISSIONS.masks.count * COMMISSIONS.masks.each * 100) === COMMISSIONS.masks.total * 100, "100 masks at the unit price make $720");
+check(COMMISSIONS.masks.count === 100 && COMMISSIONS.masks.count === registry.length, "One hundred masks: one for every name in the BV-004 registry (all expected attendees)");
+check(!/principal company|\b36 masks|thirty-six/i.test(b3all), "Masks are not described as for a “principal company” or 36");
+check(COMMISSIONS.necklace.price === 1850 && /1850/.test(JSON.stringify(b3("BV-016").content)), "Eleanor's necklace is $1,850");
+const feeOf = (n: string) => ENGAGEMENTS.find((e) => e.contractor === n)!.fee as number;
+const cash = (re: RegExp) => CASH_BOOK_LINES.find((l) => re.test(l.particulars))?.amount;
+check(cash(/Fontaine/) === 125 && feeOf("Albert Fontaine") === 125, "Orchestra (Fontaine) $125 in BV-007 and the cash book");
+check(cash(/Whitcomb/) === 110 && feeOf("Charles Whitcomb") === 110, "Florist (Whitcomb) $110");
+check(cash(/Foster/) === 65 && feeOf("Henry Foster") === 65, "Photographer (Foster) $65");
+check(cash(/Carver/) === 35 && feeOf("Joseph Carver") === 35, "Piano (Carver) $35");
+check(cash(/Moreau/) === 720 && cash(/necklace/) === 1850, "The cash book carries the masks ($720) and the necklace ($1,850)");
+check(CASH_BOOK_LINES.length === 6, "The cash-book folio has only the six established expenditures", String(CASH_BOOK_LINES.length));
+check(CASH_BOOK_LINES.find((l) => /necklace/.test(l.particulars))?.account === "Proprietor (private)", "The necklace is charged to the Proprietor's own account");
+const papers16 = (b3("BV-016").content.parts as { kind: string; total?: number; date?: string; to?: string[] }[]);
+check(papers16.filter((p) => p.kind === "bill").map((p) => p.total).join() === "1850,720", "BV-016 holds two separate commissions: the necklace and the masks");
+check(papers16.every((p) => p.kind !== "bill" || /October (2\d|30), 1926/.test(p.date ?? "")), "Both commissions were billed before October 31");
+check(/Mrs\. \{\{wife\}\}/.test(JSON.stringify(papers16[0])) && /Mr\. \{\{victim\}\}/.test(JSON.stringify(papers16[0])), "The necklace is for Eleanor, charged to Johnson");
+check(/The Black Veil/.test(JSON.stringify(papers16[1].to)), "The masks are billed to The Black Veil");
+
+/* kitchen book: exact, ordered times that fit the programme */
+const toMin = (t: string) => {
+  const m = t.match(/^(\d{1,2}):(\d{2}) ([AP])\.M\.$/);
+  if (!m) return NaN;
+  const h = Number(m[1]) % 12 + (m[3] === "P" ? 12 : 24);
+  return h * 60 + Number(m[2]);
+};
+check(KITCHEN_BOOK_ENTRIES.every((e) => !Number.isNaN(toMin(e.time))), "Every kitchen-book entry has an exact time", KITCHEN_BOOK_ENTRIES.filter((e) => Number.isNaN(toMin(e.time))).map((e) => e.time).join(", "));
+check(KITCHEN_BOOK_ENTRIES.every((e, i, a) => i === 0 || toMin(e.time) > toMin(a[i - 1].time)), "Kitchen-book times run in order");
+check(!/before midnight|after midnight|late evening|around the toast|about \d/i.test(JSON.stringify(KITCHEN_BOOK_ENTRIES)), "No vague times in the kitchen book");
+const k = (re: RegExp) => KITCHEN_BOOK_ENTRIES.find((e) => re.test(e.entry));
+const prog = (re: RegExp) => toMin(PROGRAMME_SCHEDULE.find((s) => re.test(s.item))!.time.replace("12:00 Midnight", "12:00 A.M."));
+check(toMin(k(/Dinner ready/)!.time) < prog(/^Dinner$/) && toMin(k(/Dinner served/)!.time) >= prog(/^Dinner$/), "Dinner is ready before, and served at, the programme's 8:00");
+check(toMin(k(/Began refreshments/)!.time) < prog(/Evening Reception/) && toMin(k(/Refreshments up/)!.time) <= prog(/Evening Reception/), "Evening refreshments are prepared before the 11:30 Evening Reception");
+check(KITCHEN_BOOK_ENTRIES.filter((e) => /glasses/.test(e.entry)).length >= 3, "Glassware requests are recorded");
+check(k(/Pembroke in Kitchen for Johnson's glass/)?.time === KITCHEN_TIMES.pembrokeAsks, "Kitchen book: Pembroke asks for “Johnson's glass” by name");
+const supplied = k(/Johnson's glass given to Mr\. Pembroke/);
+check(supplied?.time === KITCHEN_TIMES.glassSupplied && /empty/.test(supplied.entry), "Kitchen book: Johnson's glass is supplied to Pembroke, empty (the kitchen poured nothing)");
+check(toMin(KITCHEN_TIMES.pembrokeAsks) < toMin(KITCHEN_TIMES.glassSupplied) && toMin(KITCHEN_TIMES.glassSupplied) < prog(/Toast/), "The glass is asked for, then supplied, before the midnight toast");
+check(toMin(KITCHEN_TIMES.wordOfIllness) > prog(/Toast/), "The kitchen hears of the emergency after the toast");
+check(toMin(k(/F\. Cole/)!.time) > toMin(KITCHEN_TIMES.glassSupplied), "Cole gets his tray after Pembroke has the glass (he waits at the door, as he says)");
+check(/quarter before twelve|quarter to twelve/.test(b3text("BV-015")) && Math.abs(toMin(KITCHEN_TIMES.pembrokeAsks) - toMin("11:45 P.M.")) <= 3, "Statements' “a quarter before twelve” matches the kitchen book");
+check(!/kitchen[^.]*(cleared|not responsible|above suspicion)/i.test(b3all), "The kitchen is not cleared");
+
+/* the glass and champagne sequence, in every relevant document */
+const orders08 = JSON.stringify(applyCanonDeep(PROPRIETOR_GLASS_ORDER, DEFAULT_CANON));
+const sequence: [string, string, RegExp[]][] = [
+  ["BV-008", orders08, [/own glass/, /Proprietor's device/, /apart from the house glass/, /from the Kitchen/, /Principal Refreshment Bar/, /fresh bottle/, /himself/, /together/]],
+  ["BV-014", b3text("BV-014"), [/glass of his own/, /Proprietor's device/, /kept apart/, /from the Kitchen/, /Principal Refreshment Bar/, /fresh bottle/, /filled the glass himself/, /together/, /not out of his hands/]],
+  ["BV-015", b3text("BV-015"), [/glass of his own/, /engraved with his device/, /kept apart/, /went to the Kitchen and asked/, /brought it to me/, /Principal Refreshment Bar/, /fresh bottle/, /filled the Proprietor's glass/, /carried them myself/, /standing together/, /did not set the tray down or leave/, /do not know how the Proprietor came to be poisoned/]],
+  ["BV-017", b3text("BV-017"), [/asked for Johnson's glass/, /device/, /not kept with the other glasses/, /Principal Refreshment Bar/, /saw to the Proprietor's glass himself/, /did not see every bottle or every glass/]],
+];
+for (const [code, text, needs] of sequence) {
+  const missing = needs.filter((re) => !re.test(text));
+  check(missing.length === 0, `${code} keeps the glass sequence`, missing.map(String).join(", "));
+}
+check(!/Mrs\.[^.]*(served|poured)[^.]*(separately|later|afterward)/i.test(b3all), "Eleanor is never served separately");
+check(!/every bottle and|all the bottles|each bottle myself/i.test(b3text("BV-015")), "Pembroke does not claim to have handled every bottle or glass");
+check(/Johnson's glass/.test(b3text("BV-015")) && /Johnson's glass/.test(b3text("BV-017")), "The household name “Johnson's glass” is used by the butler, the footman and the kitchen");
+
+/* people */
+const b3people = ["Arthur Pembroke", "Frederick Cole", "Alice Turner", "Richard Moore", "David Young", "William Harris"];
+for (const n of b3people) check(staffSet.has(n) && b3all.includes(n), `Batch 03 names ${n}, a listed staff member`);
+for (const [abbr, full] of [["W. Briggs", "Walter Briggs"], ["D. Young", "David Young"], ["C. Hill", "Charles Hill"], ["J. Clark", "Joseph Clark"], ["F. Cole", "Frederick Cole"], ["A. Turner", "Alice Turner"], ["A. Pembroke", "Arthur Pembroke"], ["W. Harris", "William Harris"]] as const)
+  if (b3all.includes(abbr)) check(staffSet.has(full), `Initials ${abbr} belong to a listed staff member`);
+check(/54 years/.test(b3text("BV-015")), "Pembroke is 54");
+check(TEMPORARY_STAFF.find((t) => t.name === "William Harris")?.station === `${ROOMS.ballroom}, South` && /Ballroom, on the south side/.test(b3text("BV-018")), "Harris's own station matches BV-008 (Grand Ballroom, South)");
+check(b3all.includes(EVENT.officer) && b3all.includes(EVENT.examiner) && b3all.includes(EVENT.reportNumber) && b3all.includes(EVENT.meCase), "Same officer, examiner, case and ME numbers as Batch 01");
+const tokenDocs = BATCH_03.filter((d) => JSON.stringify(d.content).includes("{{industrialist}}")).map((d) => d.code);
+check(tokenDocs.join() === "BV-014,BV-018", "The Industrialist is named (canon token) only in BV-014 and BV-018", tokenDocs.join(", "));
+check(!/\{\{[^}]+\}\}/.test(b3all), "Every Batch 03 story-name token is resolvable");
+check(!/Ashford/.test(b3text("BV-014") + b3text("BV-015") + b3text("BV-017") + b3text("BV-018") + b3text("BV-019")), "Ashford appears only in his own papers and the property list");
+check(!/attend|present at|was there|among the guests/i.test(JSON.stringify(papers16[0])), "Ashford's papers do not restate his attendance");
+
+/* the quarrel */
+const harris = b3text("BV-018");
+check(/could not make out what was said/.test(harris) && /do not know what the quarrel was about/.test(harris), "Harris does not claim to know what was said or what the quarrel was about");
+check(/Proprietor's Office/.test(harris) && /raised his voice/.test(harris) && /looked very angry/.test(harris), "Harris reports raised voices in the office and an angry man leaving");
+check(toMin("11:15 P.M.") < prog(/Toast/) && /between a quarter past and half past eleven/.test(harris), "The quarrel is placed before the toast");
+
+/* rooms */
+const b3rooms = new Set([...b3all.matchAll(roomish)].map((m) => m[1]));
+const b3known = new Set([...known, "Police Headquarters", "Chief Inspector's Office"]);
+const b3unknown = [...b3rooms].filter((r) => ![...b3known].some((kk) => kk.endsWith(r) || r.endsWith(kk)));
+check(b3unknown.length === 0, "Every room named in Batch 03 exists on the floor plan", b3unknown.join(", "));
+
+/* the poison and the medical findings */
+const me = b3text("BV-019");
+check((b3all.match(/vesper\w*/gi) ?? []).every((w) => w === "Vesperine"), "The poison is always spelled “Vesperine”");
+check(/Vesperine was found in the stomach contents/.test(me), "The Medical Examiner finds Vesperine in post-mortem specimens");
+check(/acute poisoning by Vesperine/.test(me), "Cause of death: acute poisoning by Vesperine");
+check(/Vesperine was not found in the sample of wine/.test(me) && /does not show what the decedent's glass contained/.test(me), "The wine sample does not establish Vesperine and is inconclusive as to the glass");
+check(/does not show how, or in what, the poison was taken/.test(me) && /no evidence as to the person/.test(me), "Method and responsibility are left open");
+check(!/spectro|chromatograph|mass spec|blood level|mg\b|milligram|DNA|fingerprint/i.test(me), "No modern laboratory methods in the 1926 medical report");
+check(/Vesperine/.test(me) && !/Vesperine/.test(b3all.replace(me, "")), "Vesperine is named only by the Medical Examiner");
+
+/* the exhibits */
+check(PROPERTY.map((p) => p.no).join() === "1,2,3,4,5,6,7,8,9,10,11,12", "The property register runs 1 … 12");
+const prop = (n: number) => PROPERTY.find((p) => p.no === n)!;
+check(/Proprietor's device/.test(prop(1).article) && /Bottle, champagne/.test(prop(2).article) && /remaining in No\. 2/.test(prop(3).article) && /Tray/.test(prop(4).article) && /Principal Refreshment Bar/.test(prop(4).from), "Exhibits 1–4: the glass, the bottle, the remaining wine, the tray from the principal bar");
+const kb = (b3("BV-017").content.parts as { kind: string; folio?: string }[]).find((p) => p.kind === "kitchen-book")!;
+check(prop(5).article.includes(`folio ${kb.folio}`), "Exhibit 5 is the kitchen-book folio reproduced in BV-017");
+check(prop(6).article.startsWith(BATCH_01.find((d) => d.code === "BV-008")!.title), "Exhibit 6 is BV-008");
+check(prop(7).article.startsWith(BATCH_01.find((d) => d.code === "BV-004")!.title) && prop(7).article.includes(`${Math.ceil(registry.length / 20)} folios`), "Exhibit 7 is BV-004 (five folios of twenty)");
+check(prop(8).article.startsWith(BATCH_01.find((d) => d.code === "BV-007")!.title), "Exhibit 8 is BV-007");
+const bills = papers16 as unknown as { kind: string; billNo?: string; folio?: string }[];
+check(prop(9).article.includes(bills[0].billNo!) && prop(9).article.includes(`folio ${bills[2].folio}`), "Exhibit 9 is the Ashford bill and the cash-book folio in BV-016");
+check(prop(10).article.includes(bills[1].billNo!) && /Moreau/.test(prop(10).article), "Exhibit 10 is the Moreau bill in BV-016");
+check(/Pembroke \(Nov\. 2\)/.test(prop(11).article) && /Cole \(Nov\. 3\)/.test(prop(11).article) && /Harris \(Nov\. 3\)/.test(prop(11).article), "Exhibit 11 lists exactly the three statements, with their dates");
+check(prop(12).article.includes(EVENT.meCase), "Exhibit 12 is the Medical Examiner's supplementary report (BV-019)");
+check(PROPERTY.filter((p) => /Med\. Ex\./.test(p.disposition)).map((p) => p.no).join() === "3", "Only the wine (No. 3) is recorded as sent for examination — the only test any document reports");
+check(/sample of the wine was delivered to the Medical Examiner on November 1/.test(b3text("BV-014")) && /On November 1 the police delivered a sealed bottle of wine/.test(me), "The wine sample's delivery date agrees (November 1)");
+
+/* what must stay unresolved */
+const b3forbidden: [RegExp, string][] = [
+  [/\bcleared\b|exonerat|\binnocent\b|ruled out|eliminated|above suspicion/i, "anyone or anything cleared"],
+  [/\bguilty\b|culprit|murderer|accomplice|mastermind|conspira|red herring|\bsuspect(s|ed)? (is|was)\b/i, "an accusation or solution language"],
+  [/\bBanker\b|\bCassie\b|Castello|\bKit\b|Keeper of Records|massacre|betray|Whitlock|Harrow/i, "the 1924 story or the Banker"],
+  [/Manchester|New Hampshire/i, "the old Manchester setting"],
+  [/Ainsworth|Archer/i, "an unapproved surname"],
+  [/chain of custody|evidence management|workflow|protocol|stakeholder|procurement|security clearance|participant|\buser\b|operations team/i, "modern terminology"],
+  [/Margaret Bell|lady's maid|dressing room|clasp/i, "the necklace's later role"],
+];
+for (const [re, label] of b3forbidden) {
+  const hit = b3all.match(re);
+  check(!hit, `Batch 03 does not carry ${label}`, hit ? `“${hit[0]}”` : "");
+}
+const b3sentences = b3all.split(/(?<=[.!?])\s+|","/);
+check(!b3sentences.some((x) => /necklace/i.test(x) && /poison|Vesperine|toxic/i.test(x)), "The necklace is never connected to the poisoning");
+check(!b3sentences.some((x) => /\bmasks?\b/i.test(x) && /poison|Vesperine|toxic/i.test(x)), "The masks are never connected to the poisoning");
+check(!/champagne[^.]*(was|confirmed)[^.]*poison/i.test(b3all), "Champagne is not stated to be poisoned");
+check(!/bottle[^.]*(clean|harmless|free of)/i.test(b3all), "The bottle is not declared harmless");
+
 /* ── Participant-facing source never shows “Week NN” ── */
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -240,7 +417,7 @@ check(weekHits.length === 0, "No “Week NN” label in participant-facing sourc
 const gmDocImports = walk("src").filter((f) => /docs\/gm/.test(readFileSync(f, "utf8")));
 check(gmDocImports.length === 0, "GM-only docs are never imported by application code", gmDocImports.join(", "));
 
-console.log(`\nEvidence continuity check (Batch 01 and 02): ${passes.length} passed, ${failures.length} failed.\n`);
+console.log(`\nEvidence continuity check (Batches 01–03): ${passes.length} passed, ${failures.length} failed.\n`);
 for (const f of failures) console.log(`  ✗ ${f}`);
 if (process.argv.includes("--verbose")) for (const p of passes) console.log(`  ✓ ${p}`);
 process.exit(failures.length ? 1 : 0);

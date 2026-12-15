@@ -24,6 +24,7 @@ import {
 import { DEFAULT_CANON } from "@/content/canon";
 import { BATCH_01, type SeedEvidence } from "@/content/batch-01/documents";
 import { BATCH_02 } from "@/content/batch-02/documents";
+import { BATCH_03 } from "@/content/batch-03/documents";
 import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
 import { DEMO_ACCOUNTS, demoMode } from "@/lib/demo";
 
@@ -43,7 +44,8 @@ export async function isSeeded(db: AppDb) {
 
 /**
  * Production-safe base data. Idempotent. Creates the four offices, ten stage shells, ten release batches,
- * withheld regional release rows, the nine Batch 01 artifacts and the four Batch 02 artifacts (withheld until released). No participants, codes, scores or
+ * withheld regional release rows, the nine Batch 01 artifacts, the four Batch 02 artifacts and the seven Batch 03
+ * artifacts (each withheld until released). No participants, codes, scores or
  * curriculum: stage titles are neutral ("Restoration I") and marked pending until Fidelity/Neueda supply them.
  */
 export async function seedBase(db: AppDb) {
@@ -80,7 +82,7 @@ export async function seedBase(db: AppDb) {
     .values(
       Array.from({ length: 10 }, (_, i) => ({
         number: i + 1,
-        internalTitle: i === 0 ? "Masquerade Murder" : i === 1 ? "The 1924 Black Veil" : null,
+        internalTitle: i === 0 ? "Masquerade Murder" : i === 1 ? "The 1924 Black Veil" : i === 2 ? "Supplemental Investigation" : null,
         releaseStageId: i === 0 ? stageOne?.id : null,
       })),
     )
@@ -92,7 +94,7 @@ export async function seedBase(db: AppDb) {
     .values(batches.flatMap((b) => REGIONS.map((r) => ({ batchId: b.id, regionId: r.id }))))
     .onConflictDoNothing();
 
-  for (const [number, items] of [[1, BATCH_01], [2, BATCH_02]] as const) {
+  for (const [number, items] of [[1, BATCH_01], [2, BATCH_02], [3, BATCH_03]] as const) {
     const batch = batches.find((b) => b.number === number)!;
     await db
       .insert(evidenceItems)
@@ -143,9 +145,9 @@ async function seedEvidenceFiles(db: AppDb) {
   }
 }
 
-/** Re-writes Batch 01 and Batch 02 artifact content from src/content (after an approved content edit). */
+/** Re-writes Batch 01 … 03 artifact content from src/content (after an approved content edit). */
 export async function refreshEvidenceContent(db: AppDb) {
-  for (const item of [...BATCH_01, ...BATCH_02]) {
+  for (const item of [...BATCH_01, ...BATCH_02, ...BATCH_03]) {
     await db
       .update(evidenceItems)
       .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, preparedDate: item.preparedDate, updatedAt: new Date() })

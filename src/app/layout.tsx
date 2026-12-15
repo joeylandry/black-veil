@@ -42,6 +42,9 @@ const fell = localFont({
   variable: "--font-fell",
   display: "swap",
 });
+/* Handwriting (kitchen book, ledgers, ink entries) and signatures, used only inside evidence documents. */
+const script = localFont({ src: "./fonts/cedarville-cursive-latin-400-normal.woff2", variable: "--font-script", display: "swap" });
+const signature = localFont({ src: "./fonts/mrs-saint-delafield-latin-400-normal.woff2", variable: "--font-signature", display: "swap" });
 const deco = localFont({ src: "./fonts/poiret-one-latin-400-normal.woff2", variable: "--font-deco", display: "swap" });
 const bodoni = localFont({ src: "./fonts/bodoni-moda-display-600.ttf", variable: "--font-bodoni", display: "swap" });
 
@@ -55,7 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${typewriter.variable} ${fell.variable} ${deco.variable} ${bodoni.variable}`}
+      className={`${sans.variable} ${display.variable} ${typewriter.variable} ${fell.variable} ${deco.variable} ${bodoni.variable} ${script.variable} ${signature.variable}`}
     >
       <body>
         <a className="skip-link" href="#main-content">

@@ -6,6 +6,7 @@
 import type { FloorPlanContent } from "@/content/batch-01/floor-plan";
 import { FloorSvg, ScaleBar } from "./floor-plan-svg";
 import { PhotoPrint } from "./photo-print";
+import { Papers, PoliceLetter, PropertyRegister, Statement } from "./batch-03";
 
 type Content = Record<string, unknown>;
 export type RenderMode = "full" | "thumb";
@@ -317,6 +318,16 @@ function ServiceOrders({ c }: { c: Content }) {
           </li>
         ))}
       </ul>
+      {Array.isArray(c.particularOrders) && (
+        <>
+          <h3>{String(c.particularHeading)}</h3>
+          <ol className="orders-particular tw">
+            {(c.particularOrders as string[]).map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ol>
+        </>
+      )}
       <footer className="signature-block">
         <span className="sig-line sig-hand">{String(c.signature)}</span>
         <span className="sig-label">{String(c.signatureTitle)}</span>
@@ -365,6 +376,14 @@ export function DocumentRenderer({ doc, mode = "full" }: { doc: RenderableDoc; m
       return <EngagementsRegister c={c} classification={doc.classification} />;
     case "service-orders":
       return <ServiceOrders c={c} />;
+    case "police-letter":
+      return <PoliceLetter c={c} />;
+    case "statement":
+      return <Statement c={c} />;
+    case "papers":
+      return <Papers c={c} mode={mode} />;
+    case "property-register":
+      return <PropertyRegister c={c} />;
     case "photograph":
       return (
         <PhotoPrint

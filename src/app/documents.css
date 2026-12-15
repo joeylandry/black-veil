@@ -164,3 +164,127 @@
 .thumb-inner { position: absolute; top: 0; left: 50%; transform-origin: top center; pointer-events: none; }
 .thumb.is-photo, .thumb.is-programme { background: #0c0b0a; }
 .thumb .paper, .thumb .ledger { box-shadow: none; }
+
+/* BV-008: the Proprietor's glass orders */
+.orders-particular { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.6; }
+.orders-particular li { margin-bottom: 4px; }
+
+/* ═══════════════════ Batch 03 — supplemental investigation ═══════════════════ */
+/* Hand-filled entries in iron-gall ink, a pencilled note, a signature, a rubber stamp. */
+.ink { font-family: var(--font-script), "Segoe Script", cursive; color: #1d2740; }
+.pencil { font-family: var(--font-script), cursive; color: #6b6a66; }
+.sig-signed { font-family: var(--font-signature), var(--font-fell), cursive; font-size: 34px; line-height: 1; color: #1d2740; font-weight: 400; }
+.rubber-stamp {
+  display: inline-grid; justify-items: center; gap: 1px; padding: 6px 12px;
+  border: 2px solid currentColor; border-radius: 3px;
+  font-family: var(--font-display), Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(88, 52, 130, .78); mix-blend-mode: multiply;
+}
+.papers { display: grid; gap: 28px; justify-items: center; }
+.papers-sheet { width: 816px; display: flex; justify-content: center; }
+.device-sketch { display: block; color: #1d2740; }
+
+/* BV-014 police letter: printed heading, typed body */
+.letter-police { background: linear-gradient(180deg, #f1ecdf, #e8e0cb); padding: 56px 78px 70px; }
+.lp-head { text-align: center; border-bottom: 1px solid var(--ink); padding-bottom: 10px; }
+.lp-dept { margin: 0; font-size: 20px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; }
+.lp-office { margin: 2px 0 0; font-style: italic; font-size: 14px; }
+.lp-stamp { position: absolute; top: 112px; left: 78px; transform: rotate(-4deg); }
+.lp-typed { font-size: 15.5px; line-height: 1.62; }
+.lp-ref { margin: 22px 0 22px; text-align: right; }
+.lp-to { margin: 0; }
+.lp-subject { margin: 6px 0 18px; padding-left: 9ch; text-indent: -9ch; }
+.lp-salutation { margin: 0 0 10px; }
+.lp-para { margin: 0 0 12px; text-indent: 5ch; }
+.lp-close { margin: 26px 0 0 auto; width: 300px; }
+.lp-close p { margin: 0; }
+.lp-close .sig-signed { margin: 6px 0 2px -6px; }
+.lp-annotation { position: absolute; bottom: 74px; left: 70px; margin: 0; font-size: 19px; transform: rotate(-2deg); }
+
+/* Witness statements: typed on plain foolscap */
+.statement { background: linear-gradient(180deg, #f3eee2, #ebe3cf); padding: 58px 78px 64px; font-family: var(--font-typewriter), "Courier New", monospace; font-size: 15.5px; line-height: 1.62; }
+.st-case { margin: 0; text-align: right; font-size: 13.5px; }
+.st-title { margin: 14px 0 16px; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.st-particulars { margin: 0; display: grid; gap: 1px; }
+.st-particulars div { display: grid; grid-template-columns: 13ch 1fr; }
+.st-particulars dt, .st-particulars dd { margin: 0; }
+.st-rule { border: 0; border-top: 1px solid var(--rule); margin: 14px 0 16px; }
+.st-para { margin: 0 0 11px; text-indent: 5ch; }
+.st-attest { margin: 20px 0 0; text-indent: 5ch; }
+.st-sigs { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-top: 30px; }
+.st-sig { display: grid; justify-items: start; gap: 4px; min-width: 250px; }
+.st-sig .sig-signed { padding: 0 6px 2px; }
+.st-sig-label { border-top: 1px solid var(--ink-soft); padding-top: 3px; font-size: 13px; width: 100%; }
+
+/* BV-016 billheads */
+.bill { min-height: 0; padding: 46px 60px 52px; background: linear-gradient(180deg, #f5f0e3, #ece4cf); }
+.bill-head { position: relative; text-align: center; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.bill-no { position: absolute; top: 0; right: 0; margin: 0; font-size: 12px; letter-spacing: .1em; color: #7b2c24; }
+.bill-firm { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 700; font-size: 32px; letter-spacing: .16em; text-transform: uppercase; }
+.bill-maker .bill-firm { font-family: var(--font-deco), var(--font-display), serif; font-weight: 400; font-size: 36px; letter-spacing: .2em; }
+.bill-trade { margin: 2px 0 0; font-style: italic; font-size: 13.5px; }
+.bill-addr { margin: 6px 0 0; font-size: 11.5px; letter-spacing: .28em; text-transform: uppercase; }
+.bill-date { margin: 18px 0 8px; text-align: right; font-size: 14px; }
+.bill-date .ink { display: inline-block; min-width: 210px; border-bottom: 1px dotted var(--ink-soft); text-align: center; font-size: 20px; }
+.bill-to { margin: 0 0 6px; }
+.bill-to p { margin: 0; font-size: 20px; line-height: 1.35; padding-left: 26px; border-bottom: 1px dotted var(--ink-soft); width: 62%; }
+.bill-bought { margin: 14px 0 0; font-size: 15px; letter-spacing: .14em; font-weight: 700; }
+.bill-bought span { font-weight: 400; font-style: italic; letter-spacing: 0; margin-right: 6px; }
+.bill-terms { margin: 2px 0 10px; font-size: 12px; font-style: italic; color: var(--ink-soft); }
+.bill-table { width: 100%; border-collapse: collapse; border-top: 1.5px solid #7b2c24; border-bottom: 1.5px solid #7b2c24; }
+.bill-table td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid rgba(60, 95, 140, .3); font-size: 19px; line-height: 1.32; }
+.bill-d { width: 76px; border-right: 1px solid rgba(123,44,36,.55); white-space: nowrap; }
+.amt-d, .amt-c { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: bottom !important; }
+.amt-d { width: 74px; border-left: 1px solid rgba(123,44,36,.55); }
+.amt-c { width: 34px; border-left: 1px solid rgba(123,44,36,.35); }
+.bill-total td { border-bottom: 0; }
+.bill-total .bill-t { text-align: right; }
+.bill-receipt { display: flex; justify-content: flex-end; margin-top: 22px; min-height: 70px; }
+.paid-stamp { transform: rotate(-7deg); color: rgba(150, 40, 40, .78); padding: 6px 16px; }
+.paid-word { font-size: 24px; letter-spacing: .3em; }
+.paid-initials { margin-top: 2px; font-size: 17px; text-transform: none; letter-spacing: 0; color: #1d2740; font-weight: 400; }
+.bill-received { display: grid; justify-items: end; margin: 0; font-size: 19px; }
+
+/* BV-016 house cash book */
+.cashbook { min-height: 0; padding: 40px 48px 50px; background: linear-gradient(180deg, #eee4c9, #e4d6b3); }
+.cb-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #7b2c24; padding-bottom: 6px; }
+.cb-house { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--ink-soft); }
+.cb-folio { font-size: 15px; color: #7b2c24; }
+.cb-title { margin: 10px 0 6px; font-size: 24px; }
+.cb-table { width: 100%; border-collapse: collapse; }
+.cb-table th { padding: 4px 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-align: left; border-bottom: 2px solid #7b2c24; }
+.cb-table th.amt-d, .cb-table th.amt-c { text-align: right; }
+.cb-table td { height: 36px; padding: 3px 6px; border-bottom: 1px solid rgba(60, 95, 140, .35); font-size: 18.5px; line-height: 1.15; }
+.cb-date { width: 70px; border-right: 1px solid rgba(123,44,36,.55); white-space: nowrap; }
+.cb-acct { width: 150px; border-left: 1px solid rgba(123,44,36,.35); }
+.cb-forward td { border-top: 1.5px solid #1d2740; }
+
+/* BV-017 kitchen book: a narrow book in ink */
+.kitchen-book { width: 700px; min-height: 0; padding: 34px 36px 60px; background: linear-gradient(180deg, #efe9d6, #e6dcc2); }
+.kb-head { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--ink-soft); }
+.kb-date { margin: 14px 0 6px 104px; font-size: 22px; }
+.kb-table { width: 100%; border-collapse: collapse; }
+.kb-table td { padding: 9px 6px 3px; vertical-align: bottom; border-bottom: 1px solid rgba(70, 110, 160, .32); font-size: 18px; line-height: 1.18; }
+.kb-time { width: 92px; white-space: nowrap; border-right: 1px solid rgba(160, 50, 50, .45); }
+.kb-init { width: 40px; text-align: right; }
+
+/* BV-020 property register: a printed police form filled in by hand */
+.property { background: linear-gradient(180deg, #ece6d2, #e2d9bd); padding: 48px 54px 56px; }
+.pr-head { text-align: center; }
+.pr-dept { margin: 0; font-size: 14px; letter-spacing: .3em; text-transform: uppercase; }
+.pr-title { margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.pr-fields { margin: 16px 0 12px; display: grid; gap: 4px; }
+.pr-fields p { margin: 0; display: flex; gap: 10px; align-items: baseline; border-bottom: 1px dotted var(--ink-soft); font-size: 14.5px; }
+.pr-label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+.pr-table { width: 100%; border-collapse: collapse; border: 1.5px solid var(--ink); }
+.pr-table th { padding: 5px 6px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; text-align: left; border: 1px solid var(--ink); background: rgba(60, 45, 25, .06); }
+.pr-table td { padding: 4px 7px; border-left: 1px solid var(--ink); border-right: 1px solid var(--ink); border-bottom: 1px solid rgba(43,36,26,.4); font-size: 16px; line-height: 1.24; vertical-align: top; }
+.pr-no { width: 30px; text-align: center; }
+.pr-date { width: 66px; white-space: nowrap; }
+.pr-from { width: 170px; }
+.pr-disp { width: 124px; }
+.pr-sketch { float: right; width: 96px; margin: 2px 0 4px 10px; display: grid; justify-items: center; text-align: center; }
+.pr-sketch figcaption { font-size: 13px; line-height: 1.1; }
+.pr-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 22px; }
+.pr-foot p { margin: 0; font-size: 18px; }
+.pr-sign { display: grid; justify-items: center; gap: 2px; }

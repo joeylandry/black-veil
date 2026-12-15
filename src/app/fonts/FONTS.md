@@ -9,3 +9,5 @@ from the Fontsource npm packages. Copyright remains with their authors:
 - IM Fell English — Igino Marini
 - Poiret One — Denis Masharov
 - Bodoni Moda — Owen Earl (indestructible type*)
+- Cedarville Cursive — Kimberly Geswein (handwritten entries in evidence documents)
+- Mrs Saint Delafield — Sudtipos (Alejandro Paul) (signatures in evidence documents)
