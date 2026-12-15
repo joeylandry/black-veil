@@ -10,5 +10,5 @@ export async function confirmAction(formData: FormData) {
   const result = await consumeAuthToken(await getDb(), token);
   if (!result) redirect("/auth/confirm?expired=1");
   await setSession(result.profileId, result.epoch);
-  redirect("/");
+  redirect("/boot");
 }

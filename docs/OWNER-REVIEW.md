@@ -11,6 +11,21 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | The Industrialist's name | Not in canon. Batch 03 prints `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
+## Terminal intro (after every sign-in)
+
+Every sign-in now plays a recovered-terminal intro at `/boot` before the app (Esc skips it; "Replay intro" in the
+account menu replays it). All copy is in `src/content/boot-script.ts`. It is new framing written for this build:
+
+- **The discovery.** Work crews building the new Fidelity headquarters at **200 Seaport Boulevard** (Commonwealth
+  Pier, Fidelity's Seaport HQ opened September 2026) broke into a sealed chamber beneath the pier and found the
+  Black Veil's records. Consistent with the Home hero copy ("rediscovered beneath the new Fidelity headquarters").
+- **Spooky flavor, not canon yet:** "The chamber was sealed from the inside", "some of them were damaged on
+  purpose", and the terminal answering "I am what is left of the archive". Cut these if they would conflict with
+  later batches.
+- It shows nothing beyond Batch 01 (the venue, 118 Northern Avenue, October 31, 1926, something at midnight).
+- It plays on **every** sign-in for now. To play it only on first sign-in, change the two `redirect("/boot")` calls
+  in `src/app/auth/confirm/actions.ts` and `src/app/access/actions.ts`.
+
 ## Batch 01 artifacts
 
 - **BV-004 Registry — Edmund Vale.** Listed under *Register of Invited Guests* as "Attorney-at-Law", *Present*.

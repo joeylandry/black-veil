@@ -77,5 +77,5 @@ export async function demoSignInAction(_prev: AccessFormState, formData: FormDat
   const [profile] = await db.select().from(profiles).where(eq(profiles.email, account.email));
   if (!profile || profile.status !== "active") return { error: "This demo login is disabled.", field: "demo", values: { demoEmail: email } };
   await setSession(profile.id, profile.sessionEpoch);
-  redirect(account.gameMaster ? "/admin" : "/");
+  redirect("/boot");
 }

@@ -11,3 +11,4 @@ from the Fontsource npm packages. Copyright remains with their authors:
 - Bodoni Moda — Owen Earl (indestructible type*)
 - Cedarville Cursive — Kimberly Geswein (handwritten entries in evidence documents)
 - Mrs Saint Delafield — Sudtipos (Alejandro Paul) (signatures in evidence documents)
+- VT323 — The VT323 Project Authors (Peter Hull); used only on the terminal intro
