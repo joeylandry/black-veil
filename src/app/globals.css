@@ -302,10 +302,10 @@ img { max-width: 100%; display: block; }
 .pipeline > li { position: relative; }
 .pipeline .node { position: absolute; left: -2.4rem; top: 50%; translate: 0 -50%; width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,.3); background: var(--bg); }
 .pipeline .node { z-index: 1; }
-/* Finished stages: a solid green node. The current stage: a green node that pulses. Nothing else pulses. */
-.pipeline .is-done .node { border-color: var(--green); background: var(--green); }
-.pipeline .is-current .node { border-color: var(--green); box-shadow: 0 0 0 4px rgba(79,201,112,.18); animation: node-pulse 2s ease-out infinite; }
-.pipeline .is-current .node::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--green); }
+/* Finished stages and the current stage share one green node (ring and centre dot); only the current stage pulses. */
+.pipeline .is-done .node, .pipeline .is-current .node { border-color: var(--green); box-shadow: 0 0 0 4px rgba(79,201,112,.18); }
+.pipeline .is-done .node::after, .pipeline .is-current .node::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--green); }
+.pipeline .is-current .node { animation: node-pulse 2s ease-out infinite; }
 .pipeline .is-active:not(.is-done):not(.is-current) .node { border-color: color-mix(in srgb, var(--green) 70%, transparent); }
 /* The timeline fills in green down to the current stage: each stage draws the half of the line above and below its node. */
 .pipeline > li.line-in::before, .pipeline > li.line-out::after { content: ""; position: absolute; left: calc(-2.4rem + 11px); width: 2px; background: var(--green); }

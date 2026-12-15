@@ -47,7 +47,7 @@ function Dots() {
 }
 
 /**
- * The restoration pipeline: a vertical timeline of stages. Finished stages have a solid green node, only the
+ * The restoration pipeline: a vertical timeline of stages. Finished stages and the current one share a green node; only the
  * participant's current stage pulses, and the line fills in green from the first stage down to the current one
  * (or to the last finished stage when there is no current one). Completion bars appear only where real data backs them.
  */
