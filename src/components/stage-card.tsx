@@ -4,6 +4,33 @@ import { statusTone } from "@/components/stage-icon";
 import { TrackTabs } from "@/components/track-tabs";
 import type { StageView } from "@/server/program";
 
+/** Aggregate office progress towards the evidence batch a restoration unlocks (see regionProgressForStage). */
+export type OfficeProgress = { released: boolean; pct: number | null; threshold: number };
+
+/**
+ * The note behind the status badge on an open restoration: a nudge to finish while it is still to do, and once
+ * the participant has finished, a call to rally their office while its evidence is still locked. Points never
+ * depend on speed, so the nudge speaks of points counting sooner, not of earning more.
+ */
+function stageTip(stage: StageView, office: OfficeProgress | null): { title: string; body: string } | null {
+  if (stage.status !== "active") return null;
+  if (stage.mine !== "complete") {
+    return {
+      title: "Time is ticking.",
+      body: "Complete this restoration to put your points on the board sooner and bring your office's evidence closer to being restored.",
+    };
+  }
+  if (!office || office.released) return null;
+  if (office.pct !== null && office.pct >= office.threshold) {
+    return { title: "Your office made it.", body: "Enough investigators have finished this restoration. The evidence will be restored to your office shortly." };
+  }
+  const standing = office.pct === null ? "" : ` Your office is at ${Math.round(office.pct)}% of the ${Math.round(office.threshold)}% needed.`;
+  return {
+    title: "Your office still needs you.",
+    body: `You're done, but the evidence stays locked until enough investigators in your office finish too.${standing} Encourage your classmates to complete theirs so everyone can unlock it.`,
+  };
+}
+
 /**
  * The restoration card shared by Home (Current Restoration) and the Restoration Bench detail panel:
  * status badge, title, restoration progress, track tabs where a stage has one simulation per track (Restoration
@@ -15,6 +42,7 @@ export function StageCard({
   fallbackHref,
   titleId,
   showTracks = true,
+  office = null,
 }: {
   stage: StageView;
   eyebrow: string;
@@ -22,22 +50,25 @@ export function StageCard({
   titleId: string;
   /** Show both tracks' tabs (Restoration Bench). Home shows only the action for the participant's own track. */
   showTracks?: boolean;
+  /** The participant's office standing on the evidence this restoration unlocks (only needed once they have finished it). */
+  office?: OfficeProgress | null;
 }) {
   const queued = stage.status === "queued";
   const tone = queued ? "blue" : statusTone(stage);
+  const tip = stageTip(stage, office);
   return (
     <>
       <div className="section-head">
         <p className="eyebrow">{eyebrow}</p>
-        {stage.status === "active" && stage.mine === "not_started" ? (
-          // Hovering the badge or the icon shows the same warning.
-          <span className="status-wrap info-tip">
+        {tip ? (
+          // Hovering the badge or the icon shows the same note.
+          <span className={`status-wrap info-tip tone-${tone}`}>
             <span className={`status tone-${tone}`} aria-describedby={`${titleId}-tip`}>{stage.label}</span>
             <button type="button" className="info-tip-btn" aria-label="About this restoration" aria-describedby={`${titleId}-tip`}>
               <IconInfo size={16} />
             </button>
             <span role="tooltip" id={`${titleId}-tip`} className="info-tip-body">
-              <strong>Your office is waiting.</strong> Evidence is restored to your office when enough investigators complete this restoration. Points reflect the quality of your work, not how fast you finish.
+              <strong>{tip.title}</strong> {tip.body}
             </span>
           </span>
         ) : (
