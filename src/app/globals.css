@@ -904,8 +904,19 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 /* ═════════════════════════════ My Timeline page ═════════════════════════════ */
 .timeline-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.1rem; align-items: start; }
 .timeline-layout .timeline-panel { margin-top: 0; }
+.timeline-layout > .panel.ws-tray { padding: 1.25rem; }
 .timeline-layout .ws-tray .tray-list { max-height: calc(100vh - var(--header-h) - 15rem); min-height: 200px; }
-@media (max-width: 1080px) {
+/* The Evidence tray stays on the right on every desktop width, so documents can always be dragged onto events;
+   it narrows instead (and drops thumbnails under 1100px). Only phones/tablets (≤ 860px) stack the columns. */
+@media (max-width: 1380px) { .timeline-layout { grid-template-columns: minmax(0, 1fr) 290px; } }
+@media (max-width: 1100px) {
+  .timeline-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: .8rem; }
+  .timeline-layout > .panel.ws-tray { padding: 1rem .9rem; }
+  .timeline-layout .ws-tray .tray-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .timeline-layout .ws-tray .tray-item > :first-child:not(.meta) { display: none; }
+  .timeline-layout .ws-tray .tray-item .meta strong { overflow-wrap: break-word; }
+}
+@media (max-width: 860px) {
   .timeline-layout { grid-template-columns: minmax(0, 1fr); }
   .timeline-layout .ws-tray { position: static; }
   .timeline-layout .ws-tray .tray-list { max-height: 420px; }
@@ -916,7 +927,6 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .filter-bar .input { min-width: 0; width: 100%; }
 }
 
-.timeline-layout > .panel.ws-tray { padding: 1.25rem; }
 .timeline-head .timeline-lede { margin: 0; }
 /* Dragging documents onto events needs a mouse; on touch screens the event form's picker attaches them. */
 @media (hover: none) { .timeline-layout { grid-template-columns: minmax(0, 1fr); } .timeline-layout .ws-tray { display: none; } }
