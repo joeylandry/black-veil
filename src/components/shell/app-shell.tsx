@@ -8,6 +8,7 @@ import { MobileNavToggle } from "./mobile-toggle";
 import { NavLinks, type NavItem } from "./nav-links";
 import { NAV_COOKIE } from "./nav-cookie";
 import { SidebarToggle } from "./sidebar-toggle";
+import { TopbarTitle } from "./topbar-title";
 
 export const PARTICIPANT_NAV: NavItem[] = [
   { href: "/", label: "Home", icon: <IconHome size={22} />, exact: true },
@@ -38,7 +39,7 @@ export function Brand({ href = "/" }: { href?: string }) {
 }
 
 /**
- * The authenticated frame: left sidebar (collapsible to an icon rail on desktop), and a top header with the initiative name on the left and the
+ * The authenticated frame: left sidebar (collapsible to an icon rail on desktop), and a top header with the current page's name on the left and the
  * participant's assigned office — fixed text, not a control — immediately beside the account avatar.
  */
 export async function AppShell({
@@ -66,11 +67,7 @@ export async function AppShell({
         <header className="topbar">
           <div style={{ display: "flex", alignItems: "center", gap: ".75rem", minWidth: 0 }}>
             <MobileNavToggle />
-            <p className="topbar-title">
-              <Link href={inAdmin ? "/admin" : "/"} className="topbar-home">
-                <b>Fidelity LEAP</b><span className="topbar-long"> Investigative Initiative{inAdmin ? " · Game Master" : ""}</span>
-              </Link>
-            </p>
+            <TopbarTitle items={nav.map(({ href, label, exact }) => ({ href, label, exact }))} fallback={inAdmin ? "Game Master" : "Fidelity LEAP Investigative Initiative"} />
           </div>
           <div className="topbar-right">
             <span className="location" aria-label="Your office">

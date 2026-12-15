@@ -7,7 +7,7 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | Item | Current state | Where to change it |
 | --- | --- | --- |
 | Victim / wife surname | `Johnson [A-surname TBD]`, `Eleanor [A-surname TBD]`. "Archer" rejected; "Ainsworth" suggested but **not** approved, so not used. | Admin → Settings → Story names (applies to every document at render time) |
-| 1924 Keeper of Records ↔ 1926 victim | Kept separate. Batch 01 refers only to Johnson as the 1926 Proprietor; no 1924 backstory appears in participant content. | Story decision for later batches |
+| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. | `MEMBER_ROWS` in `src/content/batch-02/documents.ts` |
 | The Industrialist's name | Not in canon. Batch 03 prints `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
@@ -53,6 +53,12 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
   original Black Veil project (the 1926 jeweler alias is a later identity and is not used). They appear in
   BV-010 as **Elliot Harrow** (Senior Partner) and **Francis Harrow** (Partner, Bond Department) of
   **Harrow & Co., Bankers, State Street**. Replace them in one place: `BANKER_FIRM` in the content file.
+- **Johnson, Keeper of Records (owner decision).** BV-010's register lists **Johnson** at No. 2, directly under
+  Cassie, as "Keeper of Records, The Black Veil", admitted with her on Mar. 1. The register gives his first name
+  only, because the surname is still pending (see the table above) and BV-010 is a baked image: once the surname
+  is approved, add it in `MEMBER_ROWS` in the content file and run `npm run evidence:build:02`. To keep the
+  register at exactly twenty (Article I), the last ordinary member, Lucien Ferris, was dropped. The register no
+  longer carries the "in the order of their admission" line. Kit Kessler remains an ordinary member.
 - **Kit's surname.** The LEAP spec gives only "Kit". BV-010 uses **Kit Kessler** (Kessler & Co., Public
   Accountants), the surname from the original Black Veil bible. Confirm or replace.
 - **Edmund Vale.** Listed as an original 1924 member and attorney (Vale & Pryor, 30 Kilby Street). The spec
@@ -148,7 +154,7 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
   release showing the placeholder (see *Batch 03 artifacts*). To hold it instead, link Batch 03 to no stage or
   hold it per office in Admin → Regional Releases.
 - **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
-  and Restorations I–III are open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
+  Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
 - **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").

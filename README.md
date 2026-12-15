@@ -34,9 +34,9 @@ and seeds a **local preview**:
 - Register with any name and email and a code above. Without an email provider the sign-in link is shown on
   the "Check your email" page (development only) and printed in the terminal.
 - Game Master console: sign in as `gm@blackveil.local` → `/admin`.
-- In the preview and demo, the program is at week 3: Restorations I–III are open (the first three simulations
-  can be played; IV–VIII show as coming) and Batches 01–03 are released to every office (`PREVIEW_OPEN_STAGES`
-  and `DEMO_RELEASED_THROUGH` in `src/lib/db/seed.ts`). An existing demo database picks up new artifacts,
+- In the preview and demo, the program is at week 3: Restorations I–II are closed (they read Complete and stay
+  open for review), Restoration III is the open one, IV–VIII show as coming, and Batches 01–03 are released to
+  every office (`PREVIEW_CLOSED_STAGES`, `PREVIEW_OPEN_STAGES` and `DEMO_RELEASED_THROUGH` in `src/lib/db/seed.ts`). An existing demo database picks up new artifacts,
   corrected artifact text, the open stages and these releases on its next start. Batches 04–10 stay withheld
   until released from **Admin → Regional Releases** or by completions.
 - Reset everything: `npm run db:reset:local` (or stop the server and delete `.data/`).

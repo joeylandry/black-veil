@@ -7,7 +7,8 @@ import type { StoryCanon } from "@/lib/db/schema";
  *
  * Owner review: the 1926 Proprietor is "Johnson [A-surname TBD]". The surname must begin with A (reversing
  * A.J. → J.A.). "Archer" was rejected; "Ainsworth" was suggested but is NOT approved. Eleanor shares the surname.
- * The 1924 Keeper of Records (Kit) is a separate historical figure; Batch 01 documents never mention Kit.
+ * Johnson was also the 1924 Keeper of Records (owner decision; BV-010's register lists him under Cassie by first
+ * name). Batch 01 documents never mention Kit or the 1924 house.
  */
 export const DEFAULT_CANON: StoryCanon = {
   victimFirstName: "Johnson",

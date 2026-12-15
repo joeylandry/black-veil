@@ -25,7 +25,6 @@ export function RestorationAction({ stage, fallbackHref }: { stage: StageView; f
         <Link className="btn btn-primary btn-lg btn-block" href={next.href}>
           <IconTerminal /> <span className="grow">{label}</span> <IconArrowRight />
         </Link>
-        {next.minutes && stage.status === "active" && !next.done && <p className="faint action-note">{next.title} · about {next.minutes} minutes · saved as you work</p>}
       </div>
     );
   }

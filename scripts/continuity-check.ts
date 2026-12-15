@@ -159,7 +159,10 @@ check(members.length === 20, "The original register has exactly 20 members, the 
 check(members.every((m, i) => m.no === i + 1), "Register numbers run 1 … 20");
 check(dupes(members.map((m) => m.name)).length === 0, "Register names are unique", dupes(members.map((m) => m.name)).join(", "));
 check(members[0].name === "Cassie Castello" && /^Proprietress\b/.test(members[0].association), "No. 1 is Cassie Castello, Proprietress");
-check(members.filter((m) => /Proprietress/.test(m.association)).length === 1, "Only Cassie carries a title of the house");
+check(members[1].name === "Johnson" && /^Keeper of Records, The Black Veil$/.test(members[1].association), "No. 2 is Johnson, Keeper of Records (directly under the Proprietress)");
+check(members[1].admitted === members[0].admitted, "Johnson is admitted with the Proprietress, at the founding");
+check(members.filter((m) => /Black Veil/.test(m.association)).map((m) => m.name).join() === "Cassie Castello,Johnson", "Only Cassie and Johnson carry a title of the house");
+check(!/order of their admission/i.test(JSON.stringify(HOUSE_BOOK.register)), "The register has no “in the order of their admission” line");
 const member = (name: string) => members.find((m) => m.name === name);
 check(!!member("Kit Kessler") && !/Keeper|Records|Black Veil/i.test(member("Kit Kessler")!.association), "Kit Kessler is an ordinary entry (no title of the house)");
 check(!!member("Charles Whitlock") && !/Right|Black Veil/i.test(member("Charles Whitlock")!.association), "Charles Whitlock is an ordinary member (no title of the house)");
@@ -170,7 +173,8 @@ check((BANKER_FIRM.banker.title as string) !== BANKER_FIRM.brother.title, "The B
 check(banker?.name.split(" ").at(-1) === brother?.name.split(" ").at(-1), "The Banker and his brother share a surname");
 const longest = Math.max(...members.map((m) => m.association.length));
 check((banker?.association.length ?? 99) < longest && (brother?.association.length ?? 99) < longest, "The Harrow entries are no longer than other entries (nothing sets them apart)");
-check(!members.some((m) => /Ashford|Johnson|Eleanor|\{\{/.test(m.name)), "No 1926 name (Ashford, Johnson, Eleanor) in the 1924 register");
+check(!members.some((m) => /Ashford|Eleanor|\{\{/.test(m.name)), "No 1926 name (Ashford, Eleanor) or story-name token in the 1924 register");
+check(!members.some((m) => m.name !== "Johnson" && /Johnson/.test(m.name)), "Johnson appears in the register only as the Keeper of Records");
 const later = new Set([...registry.map((r) => r.name), ...EMPLOYEES.map((e) => e.name), ...ENGAGEMENTS.map((e) => e.contractor), ...TEMPORARY_STAFF.map((t) => t.name)]);
 const shared = members.map((m) => m.name).filter((n) => later.has(n));
 check(shared.sort().join() === "Charles Whitlock,Edmund Vale", "Only Charles Whitlock and Edmund Vale also appear in the Batch 01 records", shared.join(", "));
@@ -198,7 +202,7 @@ const b2forbidden: [RegExp, string][] = [
   [/staged|feign|new name|false identit|assumed (name|identity)|vanish(ed)? by design/i, "the staged disappearance"],
   [/assassin|hitman|hired gun|the List\b|conspira/i, "the later assassinations or conspiracy"],
   [/jewel|Ashford/i, "the Banker's later identity"],
-  [/Right-Hand|Keeper/i, "a title for Whitlock or Kit"],
+  [/Right-Hand/i, "a title for Whitlock"],
   [/financing|financier|backer|new money/i, "the source of later financing"],
   [/1926|reopen|new management/i, "the 1926 reopening"],
   [/necklace|poison|Margaret Bell|\bMaid\b/i, "the 1926 murder"],
@@ -207,6 +211,8 @@ for (const [re, label] of b2forbidden) {
   const hit = b2text.match(re);
   check(!hit, `Batch 02 does not reveal ${label}`, hit ? `“${hit[0]}”` : "");
 }
+const keeperEntry = members.find((m) => m.name === "Johnson");
+check(!!keeperEntry && !/Keeper/i.test(b2text.replace(JSON.stringify(keeperEntry), "")), "“Keeper” appears only in Johnson's register entry");
 const kitEntry = members.find((m) => m.name === "Kit Kessler");
 const withoutKitEntry = kitEntry ? b2text.replace(JSON.stringify(kitEntry), "") : b2text;
 check(!!kitEntry && !/\bKit\b|Kessler/.test(withoutKitEntry), "Kit appears only in his own register entry");

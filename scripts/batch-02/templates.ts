@@ -142,7 +142,7 @@ table.reg{width:100%;border-collapse:collapse;table-layout:fixed}
   });
   blocks.push(`<!--break-->`);
   const reg = HOUSE_BOOK.register;
-  blocks.push(`<div class="reg-head" data-keep-next><p class="house-sm">${esc(HOUSE.name)}</p><h2>${esc(reg.heading)}</h2><p>${esc(reg.subheading)}</p></div>`);
+  blocks.push(`<div class="reg-head" data-keep-next><p class="house-sm">${esc(HOUSE.name)}</p><h2>${esc(reg.heading)}</h2></div>`);
   blocks.push(`<table class="reg"><thead><tr><th class="no">${reg.columns[0]}</th><th class="nm">${reg.columns[1]}</th><th>${reg.columns[2]}</th><th class="ad">${reg.columns[3]}</th></tr></thead><tbody>${reg.entries
     .map((e) => `<tr><td class="no">${e.no}</td><td>${esc(e.name)}</td><td class="as">${esc(e.association)}</td><td class="ad">${esc(e.admitted)}</td></tr>`)
     .join("")}</tbody></table>`);

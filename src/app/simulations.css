@@ -1,7 +1,6 @@
 /* ═════════════════════════════ Restoration Bench simulations ═════════════════════════════ */
 
 .action-stack { display: grid; gap: .45rem; justify-items: start; }
-.action-note { margin: 0; font-size: .86rem; }
 
 .sim-shell { padding-top: 1.6rem; display: grid; gap: 1.1rem; }
 .sim-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; }
