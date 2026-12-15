@@ -67,7 +67,7 @@ export async function AppShell({
         <header className="topbar">
           <div style={{ display: "flex", alignItems: "center", gap: ".75rem", minWidth: 0 }}>
             <MobileNavToggle />
-            <TopbarTitle items={nav.map(({ href, label, exact }) => ({ href, label, exact }))} fallback={inAdmin ? "Game Master" : "Fidelity LEAP Investigative Initiative"} />
+            <TopbarTitle items={nav.map(({ href, label, exact }) => ({ href, label, exact }))} fallback={inAdmin ? "Game Master" : "Fidelity LEAP Investigative Initiative"} brandOnHome={!inAdmin} />
           </div>
           <div className="topbar-right">
             <span className="location" aria-label="Your office">
