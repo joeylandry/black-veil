@@ -73,12 +73,11 @@ export async function createDriver(opts: { memory?: boolean; autoInit?: boolean 
 
   if (opts.autoInit) {
     await runMigrations(migrator);
-    const { seedBase, seedLocalPreview, isSeeded } = await import("./seed");
+    const { seedBase, seedLocalPreview, isSeeded, upgradePreviewData } = await import("./seed");
     if (!(await isSeeded(db))) {
       await seedBase(db);
       await seedLocalPreview(db, { log: true });
-    }
-    else await (await import("./simulation-catalog")).syncSimulationCatalog(db);
+    } else await upgradePreviewData(db);
   }
   return driver;
 }
@@ -109,12 +108,11 @@ async function demoPostgres(url: string, directUrl: string, autoInit: boolean): 
           query: async <T,>(text: string, params: unknown[] = []) => (await conn.unsafe(text, params as never[])) as unknown as T[],
         });
         const setupDb = drizzle(setup) as unknown as AppDb;
-        const { seedBase, seedLocalPreview, isSeeded } = await import("./seed");
+        const { seedBase, seedLocalPreview, isSeeded, upgradePreviewData } = await import("./seed");
         if (!(await isSeeded(setupDb))) {
           await seedBase(setupDb);
           await seedLocalPreview(setupDb);
-        }
-        else await (await import("./simulation-catalog")).syncSimulationCatalog(setupDb);
+        } else await upgradePreviewData(setupDb);
       } finally {
         await conn`select pg_advisory_unlock(726019)`.catch(() => undefined);
         conn.release();

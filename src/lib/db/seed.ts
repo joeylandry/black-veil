@@ -169,7 +169,8 @@ export const PREVIEW_GM_EMAIL = DEMO_ACCOUNTS.find((a) => a.gameMaster)!.email;
 /**
  * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
  * (fixed, documented strings), a Game Master account, Restoration I opened with a clearly labelled placeholder
- * activity, and Batch 01 released to Merrimack. Refuses to run against a configured DATABASE_URL.
+ * activity, and Batches 01 … DEMO_RELEASED_THROUGH released to every office. Refuses to run against a configured
+ * DATABASE_URL.
  */
 export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
   if (process.env.DATABASE_URL && !demoMode() && process.env.ALLOW_PREVIEW_SEED !== "1") {
@@ -190,7 +191,6 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
   if (!anyConfig) {
     await db.insert(scoreConfigurations).values({ name: "Local preview scoring", regionalMetric: "average_points", status: "active", activatedAt: new Date(), notes: "Created by the local preview seed. Production scoring is configured and activated by a Game Master." });
   }
-  const gmId = (await db.select().from(profiles).where(eq(profiles.email, PREVIEW_GM_EMAIL)))[0].id;
 
   const [stageOne] = await db.select().from(programStages).where(eq(programStages.position, 1));
   await db.update(programStages).set({ status: "active" }).where(eq(programStages.id, stageOne.id));
@@ -204,18 +204,7 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
     });
   }
 
-  const [batchOne] = await db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 1));
-  await db
-    .update(regionalEvidenceReleases)
-    .set({ status: "released", source: "manual", releasedAt: new Date(), updatedBy: gmId, updatedAt: new Date() })
-    .where(and(eq(regionalEvidenceReleases.batchId, batchOne.id), eq(regionalEvidenceReleases.regionId, "merrimack")));
-  await db.insert(adminAuditLog).values({
-    actorId: gmId,
-    action: "release.manual_release",
-    targetType: "evidence_batch",
-    targetId: batchOne.id,
-    details: { region: "merrimack", note: "Local preview seed" },
-  });
+  await releaseDemoBatches(db);
 
   await seedDemoCaseFiles(db);
 
@@ -233,6 +222,46 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
       ].join("\n"),
     );
   }
+}
+
+/** The demo is at program week 3: Batches 01–03 are released to every office. */
+export const DEMO_RELEASED_THROUGH = 3;
+
+/**
+ * LOCAL PREVIEW / DEMO ONLY. Releases Batches 01 … DEMO_RELEASED_THROUGH to every office (a manual release by the
+ * demo Game Master, audited). Idempotent: rows already released, or held by a Game Master, are left alone, so it
+ * is safe to run on every start of an existing demo database.
+ */
+export async function releaseDemoBatches(db: AppDb) {
+  const [gm] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, PREVIEW_GM_EMAIL));
+  const batches = await db.select({ id: evidenceBatches.id, number: evidenceBatches.number }).from(evidenceBatches);
+  for (const batch of batches.filter((b) => b.number <= DEMO_RELEASED_THROUGH).sort((a, b) => a.number - b.number)) {
+    const now = new Date();
+    const released = await db
+      .update(regionalEvidenceReleases)
+      .set({ status: "released", source: "manual", releasedAt: now, updatedBy: gm?.id ?? null, updatedAt: now })
+      .where(and(eq(regionalEvidenceReleases.batchId, batch.id), eq(regionalEvidenceReleases.status, "withheld"), eq(regionalEvidenceReleases.held, false)))
+      .returning({ regionId: regionalEvidenceReleases.regionId });
+    if (!released.length || !gm) continue;
+    await db.insert(adminAuditLog).values({
+      actorId: gm.id,
+      action: "release.manual_release",
+      targetType: "evidence_batch",
+      targetId: batch.id,
+      details: { regions: released.map((r) => r.regionId), note: `Demo seed: released through Batch ${String(DEMO_RELEASED_THROUGH).padStart(2, "0")}` },
+    });
+  }
+}
+
+/**
+ * LOCAL PREVIEW / DEMO ONLY. Brings an existing preview or demo database up to date on start-up: new artifacts
+ * and simulation catalog (seedBase is idempotent), artifact text from src/content (so corrections such as the
+ * Batch 03 changes to BV-007…009 reach it), then the demo releases. Never used against DATABASE_URL.
+ */
+export async function upgradePreviewData(db: AppDb) {
+  await seedBase(db);
+  await refreshEvidenceContent(db);
+  await releaseDemoBatches(db);
 }
 
 /**
@@ -272,7 +301,7 @@ export async function ensureDemoAccounts(db: AppDb) {
  */
 type DemoFolder = { name: string; codes: string[]; note?: { title: string; body: string; links: string[] }; children?: DemoFolder[] };
 const DEMO_CASE_FILES: Record<string, DemoFolder[]> = {
-  // Merrimack's demo investigator (Batch 01 is released there in the preview seed).
+  // Merrimack's demo investigator.
   merrimack: [
     {
       name: "Timeline",
@@ -287,7 +316,7 @@ const DEMO_CASE_FILES: Record<string, DemoFolder[]> = {
     { name: "The Venue", codes: ["BV-005", "BV-003"] },
     { name: "Open Questions", codes: [] },
   ],
-  // Westlake's demo investigator (no evidence released there yet, so the folders start empty).
+  // Westlake's demo investigator (folders start empty).
   westlake: [
     { name: "Timeline", codes: [] },
     { name: "People", codes: [] },

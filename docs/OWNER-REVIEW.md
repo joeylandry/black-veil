@@ -18,7 +18,7 @@ account menu replays it). All copy is in `src/content/boot-script.ts`. It is new
 
 - **The discovery.** Work crews building the new Fidelity headquarters at **200 Seaport Boulevard** (Commonwealth
   Pier, Fidelity's Seaport HQ opened September 2026) broke into a sealed chamber beneath the pier and found the
-  Black Veil's records. Consistent with the Home hero copy ("rediscovered beneath the new Fidelity headquarters").
+  Black Veil's records (the Home page no longer has its intro panel, so this is now the only place it is told).
 - **Spooky flavor, not canon yet:** "The chamber was sealed from the inside", "some of them were damaged on
   purpose", and the terminal answering "I am what is left of the archive". Cut these if they would conflict with
   later batches.
