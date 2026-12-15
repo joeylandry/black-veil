@@ -94,6 +94,8 @@ function IllustratedPrint({ label }: { label: string }) {
         <path d="M300 300 C330 300 352 285 362 255 L376 260 C368 300 340 330 305 335 Z" fill="#161514" />
         <ellipse cx="370" cy="250" rx="12" ry="10" fill="url(#skin)" />
         <path d="M352 196 h44 l-6 22 c-4 10 -26 10 -32 0 Z" fill="url(#glass)" stroke="#e9e4d8" strokeWidth="1" />
+        {/* His own glass: the Proprietor's device engraved on the bowl, too small to read at this distance. */}
+        <ellipse cx="374" cy="206" rx="4.2" ry="3.4" fill="none" stroke="#fbf8f0" strokeWidth=".7" opacity=".8" />
         <rect x="372" y="222" width="3" height="28" fill="#d6d0c4" />
         <ellipse cx="373.5" cy="251" rx="11" ry="3" fill="#cfc9bc" />
         {/* Eleanor — evening gown, masked, necklace */}

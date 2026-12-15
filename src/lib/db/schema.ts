@@ -98,6 +98,8 @@ export type StoryCanon = {
   familySurname: string;
   wifeFirstName: string;
   surnameApproved: boolean;
+  /** The Industrialist's full name ("Mr." is not included). Placeholder until the owner chooses one. */
+  industrialistName?: string;
   reviewNotes?: string;
 };
 
@@ -145,6 +147,8 @@ export const restorationActivities = pgTable("restoration_activities", {
   points: numeric("points", { mode: "number" }),
   sortOrder: integer("sort_order").notNull().default(0),
   contentStatus: text("content_status").$type<ContentStatus>().notNull().default("pending"),
+  /** Built-in simulation content (src/simulations) this activity runs; null for an externally hosted activity. */
+  simulationKey: text("simulation_key"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -166,7 +170,7 @@ export const restorationCompletions = pgTable(
     activityId: uuid("activity_id").notNull(),
     profileId: uuid("profile_id").notNull(),
     completedAt: ts("completed_at").notNull().defaultNow(),
-    source: text("source").$type<"game_master" | "import" | "integration">().notNull().default("game_master"),
+    source: text("source").$type<"game_master" | "import" | "integration" | "simulation">().notNull().default("game_master"),
     recordedBy: uuid("recorded_by"),
   },
   (t) => [primaryKey({ columns: [t.activityId, t.profileId] })],
@@ -305,6 +309,8 @@ export const scoreConfigurations = pgTable("score_configurations", {
   name: text("name").notNull(),
   status: text("status").$type<"draft" | "active" | "retired">().notNull().default("draft"),
   regionalMetric: text("regional_metric").$type<"total_points" | "average_points">().notNull(),
+  /** Bonus points for the other track's (optional) simulation, as a percentage of its normal value. */
+  secondaryBonusPct: numeric("secondary_bonus_pct", { mode: "number" }).notNull().default(50),
   notes: text("notes"),
   createdBy: uuid("created_by"),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -315,7 +321,7 @@ export const scoreEvents = pgTable("score_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   configurationId: uuid("configuration_id").notNull(),
   profileId: uuid("profile_id").notNull(),
-  source: text("source").$type<"activity" | "adjustment" | "finale">().notNull(),
+  source: text("source").$type<"activity" | "bonus" | "adjustment" | "finale">().notNull(),
   activityId: uuid("activity_id"),
   points: numeric("points", { mode: "number" }).notNull(),
   reason: text("reason"),
@@ -323,9 +329,11 @@ export const scoreEvents = pgTable("score_events", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+export type FinaleStatus = "not_configured" | "draft" | "open" | "closed" | "revealed";
+
 export const finaleConfiguration = pgTable("finale_configuration", {
   id: boolean("id").primaryKey().default(true),
-  status: text("status").$type<"not_configured" | "draft">().notNull().default("not_configured"),
+  status: text("status").$type<FinaleStatus>().notNull().default("not_configured"),
   notes: text("notes"),
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
   updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -346,6 +354,7 @@ export const individualScoreSummaries = pgView("individual_score_summaries", {
   profileId: uuid("profile_id").notNull(),
   regionId: text("region_id").notNull(),
   points: numeric("points", { mode: "number" }).notNull(),
+  bonusPoints: numeric("bonus_points", { mode: "number" }).notNull(),
 }).existing();
 
 export const regionalScoreSummaries = pgView("regional_score_summaries", {
@@ -355,3 +364,64 @@ export const regionalScoreSummaries = pgView("regional_score_summaries", {
   totalPoints: numeric("total_points", { mode: "number" }).notNull(),
   averagePoints: numeric("average_points", { mode: "number" }).notNull(),
 }).existing();
+
+export type WorkspaceStatus = "in_progress" | "submitted";
+
+export const simulationWorkspaces = pgTable(
+  "simulation_workspaces",
+  {
+    activityId: uuid("activity_id").notNull(),
+    profileId: uuid("profile_id").notNull(),
+    status: text("status").$type<WorkspaceStatus>().notNull().default("in_progress"),
+    state: jsonb("state").$type<Record<string, unknown>>().notNull().default({}),
+    revision: integer("revision").notNull().default(0),
+    contentVersion: integer("content_version").notNull().default(1),
+    startedAt: ts("started_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    submittedAt: ts("submitted_at"),
+  },
+  (t) => [primaryKey({ columns: [t.activityId, t.profileId] })],
+);
+
+export type CriterionResult = {
+  id: string;
+  label: string;
+  /** "auto": graded deterministically on submission. "review": scored by a Game Master against a rubric. */
+  kind: "auto" | "review";
+  points: number | null;
+  max: number;
+  status: "met" | "partial" | "not_met" | "pending";
+  feedback: string;
+};
+
+export const simulationSubmissions = pgTable(
+  "simulation_submissions",
+  {
+    activityId: uuid("activity_id").notNull(),
+    profileId: uuid("profile_id").notNull(),
+    role: text("role").$type<"primary" | "secondary">().notNull(),
+    answers: jsonb("answers").$type<Record<string, unknown>>().notNull(),
+    contentVersion: integer("content_version").notNull().default(1),
+    autoPoints: numeric("auto_points", { mode: "number" }).notNull(),
+    autoMax: numeric("auto_max", { mode: "number" }).notNull(),
+    reviewMax: numeric("review_max", { mode: "number" }).notNull().default(0),
+    reviewPoints: numeric("review_points", { mode: "number" }),
+    reviewStatus: text("review_status").$type<"not_required" | "pending" | "reviewed">().notNull(),
+    criteria: jsonb("criteria").$type<CriterionResult[]>().notNull().default([]),
+    review: jsonb("review").$type<{ ratings?: Record<string, number>; comment?: string }>().notNull().default({}),
+    reviewedBy: uuid("reviewed_by"),
+    reviewedAt: ts("reviewed_at"),
+    submittedAt: ts("submitted_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.activityId, t.profileId] })],
+);
+
+export const finaleSubmissions = pgTable("finale_submissions", {
+  profileId: uuid("profile_id").primaryKey(),
+  answers: jsonb("answers").$type<Record<string, string>>().notNull(),
+  marks: jsonb("marks").$type<Record<string, number | null>>().notNull().default({}),
+  points: numeric("points", { mode: "number" }).notNull().default(0),
+  markedBy: uuid("marked_by"),
+  markedAt: ts("marked_at"),
+  submittedAt: ts("submitted_at").notNull().defaultNow(),
+});

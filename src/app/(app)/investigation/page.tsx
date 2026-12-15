@@ -39,13 +39,8 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
   }
 
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">My Investigation</h1>
-          <p className="page-lede">Organize evidence, take notes, and develop your theory. Your workspace is private to you.</p>
-        </div>
-      </header>
+    <div className="content content-flush content-fit">
+      <h1 className="sr-only">My Investigation</h1>
       <Workspace
         folders={data.folders}
         selectedId={data.selected?.id ?? null}

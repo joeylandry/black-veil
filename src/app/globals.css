@@ -211,6 +211,10 @@ img { max-width: 100%; display: block; }
 .menu-item.is-danger { color: var(--danger); }
 
 .content { padding: 0 2.25rem 3rem; }
+/* Participant pages with no page banner: the page's own work starts right under the top bar. */
+.content.content-flush { padding-top: 1.25rem; }
+/* My Investigation: the workbench fills the viewport under the top bar, with no page scroll on desktop. */
+.content.content-fit { padding-bottom: 1.25rem; }
 
 /* Page banner: title on the left, waterfront image fading in on the right */
 .banner { position: relative; display: flex; align-items: center; min-height: 172px; margin: 0 -2.25rem 1.75rem; padding: 1.5rem 2.25rem; overflow: hidden; border-bottom: 1px solid var(--line); }
@@ -263,16 +267,6 @@ img { max-width: 100%; display: block; }
 /* ═════════════════════════════ Home ═════════════════════════════ */
 .home { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: calc(100vh - var(--header-h)); }
 .home-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; padding: 1.75rem 1.75rem 3rem 2.25rem; }
-.hero { position: relative; overflow: hidden; min-height: 268px; padding: 2.2rem 2.4rem; border-radius: var(--radius); border: 1px solid var(--line); background: #0a0f17; }
-/* The Black Veil exterior fills the hero; a left-to-right scrim keeps the title and intro text readable. */
-/* The exterior (made at 2400×1000, the hero's shape) fills the hero; a left-to-right scrim keeps the title and intro readable. */
-.hero::before { content: ""; position: absolute; inset: 0; background: url("/images/black-veil-exterior.png") center / cover no-repeat; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,15,23,.92) 0%, rgba(10,15,23,.82) 45%, rgba(10,15,23,.5) 70%, rgba(10,15,23,.2) 100%); }
-.hero > * { position: relative; z-index: 1; max-width: 560px; }
-.hero h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.2rem, 3.4vw, 3rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); }
-.hero p { margin: 1.1rem 0 0; font-size: 1.12rem; line-height: 1.6; color: var(--ivory); }
-.hero h1, .hero p { text-shadow: 0 1px 14px rgba(0,0,0,.85); }
-@media (max-width: 640px) { .hero::before { background-position: 66% center; } .hero::after { background: rgba(10,15,23,.72); } }
 .current-card { padding: 1.5rem 1.6rem 1.7rem; }
 .current-card .eyebrow { margin: 0; }
 .current-card h2 { margin: .5rem 0 .35rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; line-height: 1.15; }
@@ -886,7 +880,7 @@ a.brand:focus-visible, .topbar-home:focus-visible { outline: 2px solid var(--gol
 
 /* ═════════════════════════════ My Investigation: equal-height columns ═════════════════════════════
    Folders, the open folder and Add Evidence are the same height (the viewport under the header), and
-   each scrolls inside itself, so the page itself only scrolls past the banner. */
+   each scrolls inside itself, so the page itself does not scroll. */
 @media (min-width: 861px) {
   .workspace { --ws-h: max(560px, calc(100vh - var(--header-h) - 2.5rem)); grid-template-rows: var(--ws-h); align-items: stretch; }
   .workspace > .panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }

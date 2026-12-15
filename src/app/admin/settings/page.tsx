@@ -69,6 +69,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
             <label className="check" style={{ alignSelf: "end", paddingBottom: ".7rem" }}>
               <input type="checkbox" name="surnameApproved" defaultChecked={canon.surnameApproved} /> Surname approved by owner
             </label>
+            <label className="field span-2">
+              <span className="field-label">The Industrialist (full name)</span>
+              <input className="input" name="industrialistName" required defaultValue={canon.industrialistName} />
+            </label>
             <label className="field span-4">
               <span className="field-label">Review notes</span>
               <textarea className="input textarea" name="reviewNotes" style={{ minHeight: 70 }} defaultValue={canon.reviewNotes ?? ""} />

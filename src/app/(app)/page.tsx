@@ -25,13 +25,7 @@ export default async function HomePage() {
   return (
     <div className="home">
       <div className="home-main">
-        <section className="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">The Black Veil</h1>
-          <p>
-            A classified archive from the 1926 Black Veil has been rediscovered beneath the new Fidelity headquarters. We need your
-            help to restore the archives, recover the missing records, and uncover the truth behind the incident.
-          </p>
-        </section>
+        <h1 className="sr-only">Home</h1>
 
         <section className="panel current-card" aria-labelledby="current-title">
           {current ? (

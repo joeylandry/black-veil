@@ -13,7 +13,7 @@ import { individualScoreSummaries, profiles, regionalScoreSummaries, regions, sc
  */
 
 export type RegionStanding = { regionId: string; label: string; participants: number; value: number; rank: number };
-export type LeaderRow = { profileId: string; displayName: string; regionId: string; regionLabel: string; points: number; rank: number; isMe: boolean };
+export type LeaderRow = { profileId: string; displayName: string; regionId: string; regionLabel: string; points: number; bonusPoints: number; rank: number; isMe: boolean };
 
 export type Leaderboards =
   | { pending: true; regions: { regionId: string; label: string; participants: number }[] }
@@ -107,6 +107,7 @@ export async function getIndividualLeaderboard(db: AppDb, opts: { meId: string; 
       regionId: individualScoreSummaries.regionId,
       regionLabel: regions.label,
       points: individualScoreSummaries.points,
+      bonusPoints: individualScoreSummaries.bonusPoints,
     })
     .from(individualScoreSummaries)
     .innerJoin(profiles, eq(profiles.id, individualScoreSummaries.profileId))
@@ -120,6 +121,7 @@ export async function getIndividualLeaderboard(db: AppDb, opts: { meId: string; 
       regionId: r.regionId,
       regionLabel: r.regionLabel,
       points: Number(r.points),
+      bonusPoints: Number(r.bonusPoints),
       isMe: r.profileId === opts.meId,
     })),
     (r) => r.points,

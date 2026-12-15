@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import {
+  IconCheckCircle,
   IconDoc,
   IconFlag,
   IconHome,
@@ -25,6 +26,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/participants", label: "Participants", icon: <IconUser size={22} /> },
   { href: "/admin/codes", label: "Access Codes", icon: <IconKey size={22} /> },
   { href: "/admin/program", label: "Restoration Stages", icon: <IconTerminal size={22} /> },
+  { href: "/admin/simulations", label: "Simulations", icon: <IconCheckCircle size={22} /> },
   { href: "/admin/evidence", label: "Evidence", icon: <IconLayers size={22} /> },
   { href: "/admin/releases", label: "Regional Releases", icon: <IconFlag size={22} /> },
   { href: "/admin/scoring", label: "Scoring", icon: <IconTrophy size={22} /> },

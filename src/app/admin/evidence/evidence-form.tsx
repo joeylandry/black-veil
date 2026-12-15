@@ -11,6 +11,10 @@ const RENDERERS = [
   ["employee-register", "Employee register (structured)"],
   ["engagements-register", "Engagements register (structured)"],
   ["service-orders", "Service orders (structured)"],
+  ["police-letter", "Police letter report (structured)"],
+  ["statement", "Witness statement (structured)"],
+  ["papers", "Bundle of papers (structured)"],
+  ["property-register", "Property register (structured)"],
   ["photograph", "Photograph print"],
 ] as const;
 

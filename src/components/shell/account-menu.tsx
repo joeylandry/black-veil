@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconLogout, IconSettings, IconShield, IconUser } from "@/components/icons";
+import { IconLogout, IconSettings, IconShield, IconTerminal, IconUser } from "@/components/icons";
 import { signOutAction } from "@/app/actions/session";
 
 export function AccountMenu({ name, email, isGameMaster, inAdmin }: { name: string; email: string; isGameMaster: boolean; inAdmin?: boolean }) {
@@ -59,6 +59,9 @@ export function AccountMenu({ name, email, isGameMaster, inAdmin }: { name: stri
               <IconSettings size={18} /> Participant view
             </Link>
           )}
+          <Link className="menu-item" role="menuitem" href="/boot" onClick={() => setOpen(false)}>
+            <IconTerminal size={18} /> Replay intro
+          </Link>
           <form action={signOutAction}>
             <button className="menu-item is-danger" role="menuitem" type="submit">
               <IconLogout size={18} /> Sign out

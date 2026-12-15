@@ -2,7 +2,7 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { AdminHeader, Flash } from "@/components/admin/flash";
 import { listAdjustments, listScoreConfigs } from "@/server/admin";
 import { asGameMaster } from "@/server/gm";
-import { addAdjustmentAction, createScoreConfigAction, scoreConfigOpAction } from "../actions";
+import { addAdjustmentAction, createScoreConfigAction, scoreConfigOpAction, setBonusPctAction } from "../actions";
 
 export const metadata = { title: "Scoring" };
 
@@ -16,7 +16,7 @@ export default async function ScoringPage({ searchParams }: PageProps<"/admin/sc
 
   return (
     <div className="content admin">
-      <AdminHeader title="Scoring" lede="The scoring formula has not been approved. Nothing is shown on the leaderboards until a configuration is activated. Points come only from activity point values set on the Restoration Stages page and from adjustments recorded here." />
+      <AdminHeader title="Scoring" lede="Nothing is shown on the leaderboards until a configuration is activated. A simulation earns its activity point value (Restoration Stages) multiplied by the share of marks earned — never by speed. Optional secondary-track simulations earn the bonus percentage below, recorded separately. Adjustments are recorded here." />
       <Flash params={params} />
       <section className="panel panel-pad stack">
         <h2 className="panel-title">Configurations</h2>
@@ -24,12 +24,23 @@ export default async function ScoringPage({ searchParams }: PageProps<"/admin/sc
         {data.configs.length > 0 && (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th scope="col">Name</th><th scope="col">Regional measure</th><th scope="col">Status</th><th scope="col" className="num">Events</th><th scope="col">Actions</th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">Regional measure</th><th scope="col">Secondary bonus</th><th scope="col">Status</th><th scope="col" className="num">Events</th><th scope="col">Actions</th></tr></thead>
               <tbody>
                 {data.configs.map(({ c, events }) => (
                   <tr key={c.id}>
                     <td>{c.name}{c.notes && <div className="faint" style={{ fontSize: ".85rem" }}>{c.notes}</div>}</td>
                     <td className="muted">{c.regionalMetric === "total_points" ? "Total points" : "Average points per participant"}</td>
+                    <td>
+                      {c.status === "retired" ? (
+                        <span className="muted">{Number(c.secondaryBonusPct)}%</span>
+                      ) : (
+                        <form action={setBonusPctAction} className="btn-row">
+                          <input type="hidden" name="id" value={c.id} />
+                          <input className="input" style={{ width: "5.5rem" }} type="number" name="pct" min={0} max={100} step={1} defaultValue={Number(c.secondaryBonusPct)} aria-label={`Secondary bonus percentage for ${c.name}`} />
+                          <button className="btn btn-xs" type="submit">Set</button>
+                        </form>
+                      )}
+                    </td>
                     <td><span className={`chip ${c.status === "active" ? "chip-green" : c.status === "retired" ? "chip-dim" : ""}`}>{c.status}</span></td>
                     <td className="num">{Number(events)}</td>
                     <td>
@@ -61,6 +72,10 @@ export default async function ScoringPage({ searchParams }: PageProps<"/admin/sc
                   <option value="total_points">Total points of the office</option>
                   <option value="average_points">Average points per registered participant</option>
                 </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Secondary-track bonus (%)</span>
+                <input className="input" type="number" name="secondaryBonusPct" min={0} max={100} step={1} defaultValue={50} />
               </label>
               <label className="field span-4">
                 <span className="field-label">Notes (source of approval)</span>

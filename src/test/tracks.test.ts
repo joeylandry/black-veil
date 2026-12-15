@@ -18,8 +18,9 @@ describe("tracks", () => {
   before(async () => {
     driver = await testDb();
     [stageFour] = await driver.db.select().from(programStages).where(eq(programStages.position, 4));
-    const [a1] = await driver.db.insert(restorationActivities).values({ stageId: stageFour.id, title: "SWE simulation", track: "swe" }).returning();
-    const [a2] = await driver.db.insert(restorationActivities).values({ stageId: stageFour.id, title: "SA simulation", track: "sa" }).returning();
+    // Restoration IV's built-in simulations: one per track.
+    const [a1] = await driver.db.select().from(restorationActivities).where(eq(restorationActivities.simulationKey, "s4-swe"));
+    const [a2] = await driver.db.select().from(restorationActivities).where(eq(restorationActivities.simulationKey, "s4-sa"));
     sweActivity = a1.id;
     saActivity = a2.id;
     swe = await participant(driver.db, "westlake", "Sky Engineer", "swe");
@@ -27,10 +28,11 @@ describe("tracks", () => {
   });
   after(() => driver.close());
 
-  it("splits Restorations IV–VII and shares the rest", async () => {
+  it("splits Restorations II–VIII by track and shares Restoration I", async () => {
     const stages = await driver.db.select().from(programStages);
+    assert.deepEqual(stages.map((s) => s.position).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
     const split = stages.filter((s) => s.trackSplit).map((s) => s.position).sort((a, b) => a - b);
-    assert.deepEqual(split, [4, 5, 6, 7]);
+    assert.deepEqual(split, [2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("shows both simulations but counts only the participant's own track", async () => {
@@ -52,7 +54,7 @@ describe("tracks", () => {
   });
 
   it("release thresholds count each participant's own track", async () => {
-    const [batch] = await driver.db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 2));
+    const [batch] = await driver.db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 4));
     await driver.db.update(evidenceBatches).set({ releaseStageId: stageFour.id }).where(eq(evidenceBatches.id, batch.id));
     const westlake = async () => (await getReleaseProgress(driver.db)).find((p) => p.batchId === batch.id && p.regionId === "westlake")!;
 

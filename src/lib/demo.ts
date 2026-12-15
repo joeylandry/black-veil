@@ -35,12 +35,12 @@ export const DEMO_PASSWORD = "BlackVeil1926";
 
 /** Fixed ids so a demo session stays valid on every server instance (each one seeds its own database). */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
-  { id: "00000000-0000-4000-8000-00000000d001", email: "demo.merrimack@blackveil.local", fullName: "Avery Collins", regionId: "merrimack", gameMaster: false, track: "swe", note: "Software Engineer · Merrimack, NH (Batch 01 released)" },
-  { id: "00000000-0000-4000-8000-00000000d005", email: "demo.analyst@blackveil.local", fullName: "Sam Okafor", regionId: "merrimack", gameMaster: false, track: "sa", note: "Systems Analyst · Merrimack, NH (Batch 01 released)" },
+  { id: "00000000-0000-4000-8000-00000000d001", email: "demo.merrimack@blackveil.local", fullName: "Avery Collins", regionId: "merrimack", gameMaster: false, track: "swe", note: "Software Engineer · Merrimack, NH" },
+  { id: "00000000-0000-4000-8000-00000000d005", email: "demo.analyst@blackveil.local", fullName: "Sam Okafor", regionId: "merrimack", gameMaster: false, track: "sa", note: "Systems Analyst · Merrimack, NH" },
   { id: "00000000-0000-4000-8000-00000000d0aa", email: "gm@blackveil.local", fullName: "Preview Game Master", regionId: null, gameMaster: true, track: null, note: "admin console" },
-  { id: "00000000-0000-4000-8000-00000000d002", email: "demo.westlake@blackveil.local", fullName: "Jordan Reyes", regionId: "westlake", gameMaster: false, track: "sa", note: "Systems Analyst · Westlake, TX (awaiting release)" },
-  { id: "00000000-0000-4000-8000-00000000d003", email: "demo.raleigh@blackveil.local", fullName: "Morgan Hale", regionId: "raleigh", gameMaster: false, track: "swe", note: "Software Engineer · Raleigh, NC (awaiting release)" },
-  { id: "00000000-0000-4000-8000-00000000d004", email: "demo.ireland@blackveil.local", fullName: "Niamh Byrne", regionId: "ireland", gameMaster: false, track: "sa", note: "Systems Analyst · Ireland (awaiting release)" },
+  { id: "00000000-0000-4000-8000-00000000d002", email: "demo.westlake@blackveil.local", fullName: "Jordan Reyes", regionId: "westlake", gameMaster: false, track: "sa", note: "Systems Analyst · Westlake, TX" },
+  { id: "00000000-0000-4000-8000-00000000d003", email: "demo.raleigh@blackveil.local", fullName: "Morgan Hale", regionId: "raleigh", gameMaster: false, track: "swe", note: "Software Engineer · Raleigh, NC" },
+  { id: "00000000-0000-4000-8000-00000000d004", email: "demo.ireland@blackveil.local", fullName: "Niamh Byrne", regionId: "ireland", gameMaster: false, track: "sa", note: "Systems Analyst · Ireland" },
 ];
 
 /** Used only in demo mode when no SESSION_SECRET is configured; demo sessions guard nothing real. */

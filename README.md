@@ -1,7 +1,7 @@
 # The Black Veil — Fidelity LEAP Investigative Initiative
 
-A ten-stage investigative program for Fidelity LEAP participants across four offices (Merrimack, NH ·
-Westlake, TX · Raleigh, NC · Ireland). Participants complete technical restoration activities; as each
+An eight-stage investigative program for Fidelity LEAP participants across four offices (Merrimack, NH ·
+Westlake, TX · Raleigh, NC · Ireland). Participants complete browser-based technical simulations on the Restoration Bench; as each
 office reaches the release threshold, the next batch of 1926 case evidence is restored for everyone in that
 office. They organise the evidence in a private case file and compete on regional and individual
 leaderboards. Game Masters run the program from a separate console.
@@ -34,12 +34,13 @@ and seeds a **local preview**:
 - Register with any name and email and a code above. Without an email provider the sign-in link is shown on
   the "Check your email" page (development only) and printed in the terminal.
 - Game Master console: sign in as `gm@blackveil.local` → `/admin`.
-- In the preview, Restoration I is active and Batch 01 is released to Merrimack only. Other offices see the
-  locked state until you release it from **Admin → Regional Releases** or record completions.
+- In the preview and demo, Restoration I is active and the program is at week 3: Batches 01–03 are released to
+  every office (`DEMO_RELEASED_THROUGH` in `src/lib/db/seed.ts`). An existing demo database picks up new
+  artifacts, corrected artifact text and these releases on its next start. Batches 04–10 stay withheld until
+  released from **Admin → Regional Releases** or by completions.
 - Reset everything: `npm run db:reset:local` (or stop the server and delete `.data/`).
 
-The preview codes, the preview Game Master and the "Preview placeholder activity" exist only in the local
-database. `npm run db:seed` (production seeding) never creates them.
+The preview codes and the preview Game Master exist only in the local database. `npm run db:seed` (production seeding) never creates them.
 
 ## Demo mode (Vercel deployments of this repository)
 
@@ -68,10 +69,11 @@ preview deployments share it.
 | `npm run build` / `start` | Production build / server                                                    |
 | `npm run lint`            | ESLint                                                                       |
 | `npm run typecheck`       | Route types + TypeScript                                                     |
-| `npm test`                | Database tests on in-memory Postgres: RLS isolation, auth, releases, scoring |
-| `npm run evidence:check`  | Batch 01 continuity check (names, rooms, times, GM-only leaks)               |
+| `npm test`                | Database tests on in-memory Postgres: RLS isolation, auth, releases, scoring, simulation grading, finale |
+| `npm run evidence:check`  | Batch 01–03 continuity check (names, rooms, times, amounts, exhibits, leaks) |
+| `npm run evidence:build:02` | Render Batch 02 (BV-010…013) to PDF + JPG in `db/evidence/batch-02/`       |
 | `npm run db:migrate`      | Apply `db/migrations/*.sql` to `DATABASE_URL`                                |
-| `npm run db:seed`         | Regions, stages, batches and Batch 01 documents (idempotent)                 |
+| `npm run db:seed`         | Regions, stages, batches and Batch 01–03 documents (idempotent)                 |
 | `npm run gm:grant -- you@example.com "Full Name"` | Create or promote a Game Master                     |
 
 ## Deploying (Supabase + Vercel)
@@ -100,11 +102,22 @@ scanners cannot consume it. Sessions are signed httpOnly cookies re-validated on
 participant or "sign out everywhere" revokes them. Codes are stored as HMAC hashes. Registration and
 sign-in are rate-limited per client and per email.
 
-**Tracks.** Most restorations have one simulation for both tracks. Stages marked "separate simulation for
-each track" (Restorations IV–VII by default; Admin → Restoration Stages) show participants a Software Engineer
-tab and a Systems Analyst tab, own track first. Each activity is for both tracks or for one. A participant's
-progress and the release thresholds count the shared activities plus their own track's; they can also
-complete the other track's simulation, which earns that activity's points.
+**Tracks.** Registration chooses Software Engineer or Systems Analyst. Restoration I is shared; Restoration II
+has a shared core plus a track extension; Restorations III–VIII have a separate simulation per track. Those
+stages show a Software Engineer tab and a Systems Analyst tab, own track first. The other track's simulation
+opens only after the participant submits their own, never counts toward progression or evidence release, and
+earns a configurable bonus (50% of its points by default, Admin → Scoring).
+
+**Simulations.** Each stage's work runs inside the site (`/restoration-bench/[position]/[part]`): a briefing,
+tasks (simulated git terminal, SQL console on a read-only sandbox, code editors checked by reference models,
+diagram editor with live preview, API workbench, data pipeline builder, review and form tasks) and a single
+final submission. Work autosaves to the server. Grading happens on the server only: deterministic checks
+automatically, interpretive work by a Game Master against the published rubric (Admin → Simulations). Answer
+keys live in `src/simulations/keys` and never reach the browser. No real code is compiled or executed, and
+the screens say so.
+
+**Final Investigation.** Week 10 has no technical work. Game Masters write and open it in Admin → Finale;
+participants submit once; marks and points stay hidden until the reveal.
 
 **Data isolation.** Every participant request runs inside a transaction as the `bv_participant` database
 role with the user id set, so Postgres row-level security — not application code — decides what is visible:
@@ -119,10 +132,11 @@ a configured expected roster. Releases are evaluated on the server (at most once
 immediately after relevant admin actions), are sticky, and are audited. Game Masters can release, withhold
 or hold any batch for any office with a confirmation and a recorded reason.
 
-**Scoring.** No formula has been approved, so none is assumed. Leaderboards show "Scoring configuration
-pending" until a Game Master activates a configuration, choosing explicitly whether offices are ranked by
-total or average points. Points come only from activity point values and recorded adjustments. Equal
-points share a rank; no tie-break is applied.
+**Scoring.** Points = activity points × share of marks earned; there is no speed component. Leaderboards show
+"Scoring configuration pending" until a Game Master activates a configuration, choosing explicitly whether
+offices are ranked by total or average points. Points come only from graded submissions, recorded
+completions, finale marks after the reveal, and recorded adjustments. Equal points share a rank; no
+tie-break is applied.
 
 **Story names.** The victim's surname is not approved. Documents store tokens (`{{victim}}`, `{{wife}}`…)
 that are filled from **Admin → Settings → Story names** when rendered, so the surname can be changed in one

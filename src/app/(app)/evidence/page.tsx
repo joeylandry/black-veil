@@ -43,13 +43,8 @@ export default async function EvidenceArchivePage({ searchParams }: PageProps<"/
   };
 
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">Evidence Archive</h1>
-          <p className="page-lede">Browse all restored records from the Black Veil investigation. Filter by release batch or document type to focus your investigation.</p>
-        </div>
-      </header>
+    <div className="content content-flush">
+      <h1 className="sr-only">Evidence Archive</h1>
 
       <nav className="batch-tabs" aria-label="Release batches">
         <Link href={tabHref()} aria-current={!batch ? "page" : undefined}>All Documents</Link>

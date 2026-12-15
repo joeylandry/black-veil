@@ -8,13 +8,8 @@ export const metadata: Metadata = { title: "Profile" };
 export default async function ProfilePage() {
   const user = await requireUser();
   return (
-    <div className="content">
-      <header className="banner">
-        <div>
-          <h1 className="page-title">Profile</h1>
-          <p className="page-lede">Your registration for the Fidelity LEAP Investigative Initiative.</p>
-        </div>
-      </header>
+    <div className="content content-flush">
+      <h1 className="sr-only">Profile</h1>
       <section className="panel panel-pad" style={{ maxWidth: 640 }}>
         <dl className="kv">
           <dt>Name</dt>

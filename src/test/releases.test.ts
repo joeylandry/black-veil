@@ -16,7 +16,8 @@ describe("regional release threshold", () => {
   before(async () => {
     driver = await testDb();
     const [stage] = await driver.db.select().from(programStages).where(eq(programStages.position, 1));
-    const [a] = await driver.db.insert(restorationActivities).values({ stageId: stage.id, title: "Required activity", isRequired: true }).returning();
+    // Restoration I's built-in simulation (shared by both tracks) is its only required activity.
+    const [a] = await driver.db.select().from(restorationActivities).where(eq(restorationActivities.stageId, stage.id));
     activityId = a.id;
     batchId = (await driver.db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 1)))[0].id;
     for (let i = 0; i < 5; i++) people.push(await participant(driver.db, "ireland"));
