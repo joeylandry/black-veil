@@ -268,7 +268,7 @@ img { max-width: 100%; display: block; }
 .home-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; padding: 1.75rem 1.75rem 3rem 2.25rem; }
 .current-card { padding: 1.5rem 1.6rem 1.7rem; }
 .current-card .eyebrow { margin: 0; }
-.current-card h2 { margin: .5rem 0 .35rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; line-height: 1.15; }
+.current-card h2 { margin: .5rem 0 1.1rem; font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; line-height: 1.15; }
 .current-card .desc { margin: 0 0 1.3rem; color: var(--ivory-2); font-size: 1.08rem; }
 .current-card .progress-box { margin-bottom: 1.3rem; }
 .progress-box .value { color: var(--tone, var(--gold)); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -351,9 +351,6 @@ a.pipeline-card { transition: border-color .15s, background .15s; }
 .progress-box { padding: 1.2rem 1.3rem 1.35rem; border-radius: 10px; border: 1px solid var(--line-cool); background: rgba(8,12,19,.5); margin-bottom: 1.6rem; }
 .progress-box header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .8rem; }
 .progress-box .label { font-size: .82rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ivory-2); }
-.activity-list { margin: 0 0 1.3rem; padding: 0; list-style: none; display: grid; gap: .45rem; }
-.activity-list li { display: flex; align-items: center; gap: .7rem; color: var(--ivory-2); }
-.activity-list .done { color: var(--green); }
 
 /* ═════════════════════════════ Responsive shell ═════════════════════════════ */
 .mobile-nav-toggle { display: none; }
@@ -870,7 +867,6 @@ a.brand:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .track-tablist { border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 1.4rem; }
 .track-tablist .chip { text-transform: none; font-size: .72rem; }
 .track-panel { display: grid; gap: .9rem; }
-.track-panel .activity-list { margin-bottom: .4rem; }
 .track-extra { margin: 0; color: var(--ivory-2); font-size: .95rem; }
 .track-locked { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line-cool); border-radius: 10px; color: var(--ivory-2); }
 .track-field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-width: 0; }

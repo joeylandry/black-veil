@@ -1,4 +1,4 @@
-import { IconCheckCircle, IconInfo } from "@/components/icons";
+import { IconInfo } from "@/components/icons";
 import { RestorationAction } from "@/components/restoration-action";
 import { statusTone } from "@/components/stage-icon";
 import { TrackTabs } from "@/components/track-tabs";
@@ -6,7 +6,8 @@ import type { StageView } from "@/server/program";
 
 /**
  * The restoration card shared by Home (Current Restoration) and the Restoration Bench detail panel:
- * status badge, title, description, restoration progress, activities and the one primary action.
+ * status badge, title, restoration progress, track tabs where a stage has one simulation per track, and the one
+ * primary action.
  */
 export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: StageView; eyebrow: string; fallbackHref?: string; titleId: string }) {
   const queued = stage.status === "queued";
@@ -33,7 +34,6 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
         )}
       </div>
       <h2 id={titleId}>{stage.title}</h2>
-      <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>
       {!queued && (
         <div className={`progress-box tone-${tone}`}>
           <header>
@@ -48,19 +48,7 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
       {stage.trackSplit ? (
         <TrackTabs stage={stage} fallbackHref={fallbackHref} idBase={titleId} />
       ) : (
-        <>
-          {stage.activities.length > 1 && (
-            <ul className="activity-list" aria-label="Activities">
-              {stage.activities.map((a) => (
-                <li key={a.id}>
-                  <IconCheckCircle size={18} className={a.done ? "done" : ""} />
-                  {a.title}
-                </li>
-              ))}
-            </ul>
-          )}
-          <RestorationAction stage={stage} fallbackHref={fallbackHref} />
-        </>
+        <RestorationAction stage={stage} fallbackHref={fallbackHref} />
       )}
     </>
   );

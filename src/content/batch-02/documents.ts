@@ -48,29 +48,34 @@ export type RegisterEntry = { no: number; name: string; association: string; adm
 
 const m = (no: number, name: string, association: string, admitted: string): RegisterEntry => ({ no, name, association, admitted });
 
-/** The twenty original members, the Proprietress included, in order of admission. */
-export const ORIGINAL_MEMBERS: RegisterEntry[] = [
-  m(1, HOUSE.proprietress, "Proprietress, The Black Veil", "Mar. 1"),
-  m(2, "Matthias Stoddard", "Treasurer, Stoddard Coastwise Steamship Co., Rowes Wharf", "Mar. 15"),
-  m(3, "Edmund Vale", "Attorney & Counsellor at Law; Vale & Pryor, 30 Kilby Street", "Mar. 15"),
-  m(4, "Mrs. Lavinia Hensley", "Trustee, Hensley Estate (real property), Back Bay & South Boston", "Apr. 2"),
-  m(5, "Hollis Ware", "Ware, Bancroft & Co., Marine Underwriters, Kilby Street", "Apr. 2"),
-  m(6, BANKER_FIRM.banker.name, `${BANKER_FIRM.banker.title}, ${BANKER_FIRM.firm}`, "Apr. 19"),
-  m(7, BANKER_FIRM.brother.name, `${BANKER_FIRM.brother.title}, ${BANKER_FIRM.firm}`, "Apr. 19"),
-  m(8, "Dr. Wendell Hoyt", "Physician & Surgeon, Marlborough Street", "May 6"),
-  m(9, "Kit Kessler", "Kessler & Co., Public Accountants, Water Street", "May 6"),
-  m(10, "Jasper Noonan", "President, Noonan Stevedoring Co., Commonwealth Pier", "May 24"),
-  m(11, "Anselm Greer", "Greer & Doane, Wholesale Fish Dealers, Boston Fish Pier", "May 24"),
-  m(12, "Charles Whitlock", "Whitlock & Co., Wool Merchants, Summer Street", "June 10"),
-  m(13, "Tobias Merrow", "Merrow Wharf & Warehouse Co., Atlantic Avenue", "June 10"),
-  m(14, "Rufus Haddon", "Haddon & Coyle, Custom House Brokers, India Street", "June 28"),
-  m(15, "Morton Sayles", "Treasurer, Sayles Machine Works, South Boston", "June 28"),
-  m(16, "Quentin Mears", "Mears & Talbot, Members Boston Stock Exchange", "July 15"),
-  m(17, "Ezra Copeland", "Copeland & Co., Hide & Leather Importers, South Street", "July 15"),
-  m(18, "Lyman Teel", "Manager, Hotel Kendrick, Park Square", "Aug. 2"),
-  m(19, "Asa Quimby", "Treasurer, Quimby Trucking & Teaming Co., South Boston", "Aug. 2"),
-  m(20, "Lucien Ferris", "President, Ferris Wholesale Drug Co., Broad Street", "Aug. 30"),
+/**
+ * The twenty original members, the Proprietress included, in order of admission. Johnson, the Keeper of Records,
+ * is entered directly under the Proprietress (owner decision); the register gives his first name only, because his
+ * surname is still under owner review (src/content/canon.ts) and this page is a baked image.
+ */
+const MEMBER_ROWS: [name: string, association: string, admitted: string][] = [
+  [HOUSE.proprietress, "Proprietress, The Black Veil", "Mar. 1"],
+  ["Johnson", "Keeper of Records, The Black Veil", "Mar. 1"],
+  ["Matthias Stoddard", "Treasurer, Stoddard Coastwise Steamship Co., Rowes Wharf", "Mar. 15"],
+  ["Edmund Vale", "Attorney & Counsellor at Law; Vale & Pryor, 30 Kilby Street", "Mar. 15"],
+  ["Mrs. Lavinia Hensley", "Trustee, Hensley Estate (real property), Back Bay & South Boston", "Apr. 2"],
+  ["Hollis Ware", "Ware, Bancroft & Co., Marine Underwriters, Kilby Street", "Apr. 2"],
+  [BANKER_FIRM.banker.name, `${BANKER_FIRM.banker.title}, ${BANKER_FIRM.firm}`, "Apr. 19"],
+  [BANKER_FIRM.brother.name, `${BANKER_FIRM.brother.title}, ${BANKER_FIRM.firm}`, "Apr. 19"],
+  ["Dr. Wendell Hoyt", "Physician & Surgeon, Marlborough Street", "May 6"],
+  ["Kit Kessler", "Kessler & Co., Public Accountants, Water Street", "May 6"],
+  ["Jasper Noonan", "President, Noonan Stevedoring Co., Commonwealth Pier", "May 24"],
+  ["Anselm Greer", "Greer & Doane, Wholesale Fish Dealers, Boston Fish Pier", "May 24"],
+  ["Charles Whitlock", "Whitlock & Co., Wool Merchants, Summer Street", "June 10"],
+  ["Tobias Merrow", "Merrow Wharf & Warehouse Co., Atlantic Avenue", "June 10"],
+  ["Rufus Haddon", "Haddon & Coyle, Custom House Brokers, India Street", "June 28"],
+  ["Morton Sayles", "Treasurer, Sayles Machine Works, South Boston", "June 28"],
+  ["Quentin Mears", "Mears & Talbot, Members Boston Stock Exchange", "July 15"],
+  ["Ezra Copeland", "Copeland & Co., Hide & Leather Importers, South Street", "July 15"],
+  ["Lyman Teel", "Manager, Hotel Kendrick, Park Square", "Aug. 2"],
+  ["Asa Quimby", "Treasurer, Quimby Trucking & Teaming Co., South Boston", "Aug. 2"],
 ];
+export const ORIGINAL_MEMBERS: RegisterEntry[] = MEMBER_ROWS.map(([name, association, admitted], i) => m(i + 1, name, association, admitted));
 
 /** BV-010 — the house book. Written in Cassie's voice; the register is in her hand. */
 export const HOUSE_BOOK = {
@@ -163,7 +168,6 @@ export const HOUSE_BOOK = {
   ],
   register: {
     heading: "Register of Members",
-    subheading: "Members of the House, in the order of their admission",
     columns: ["No.", "Name", "Business or Profession", "Admitted, 1924"],
     entries: ORIGINAL_MEMBERS,
   },

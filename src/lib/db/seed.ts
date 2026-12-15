@@ -147,6 +147,25 @@ async function seedEvidenceFiles(db: AppDb) {
   }
 }
 
+/**
+ * LOCAL PREVIEW / DEMO ONLY. Replaces each supplied file's stored original when the file in the repository has
+ * changed (for example a rebuilt Batch 02 page), so an existing demo database shows the current version.
+ */
+async function refreshPreviewEvidenceFiles(db: AppDb) {
+  for (const [code, { file, mimeType }] of Object.entries(EVIDENCE_FILES)) {
+    const [item] = await db.select({ id: evidenceItems.id }).from(evidenceItems).where(eq(evidenceItems.code, code));
+    if (!item) continue;
+    const data = readFileSync(path.join(process.cwd(), file));
+    const stored = await db
+      .select({ id: evidenceAssets.id, data: evidenceAssets.data })
+      .from(evidenceAssets)
+      .where(and(eq(evidenceAssets.evidenceId, item.id), eq(evidenceAssets.kind, "original")));
+    if (stored.length === 1 && Buffer.from(stored[0].data).equals(data)) continue;
+    await db.delete(evidenceAssets).where(eq(evidenceAssets.evidenceId, item.id));
+    await db.insert(evidenceAssets).values({ evidenceId: item.id, kind: "original", mimeType, byteSize: data.byteLength, data });
+  }
+}
+
 /** Re-writes Batch 01 … 03 artifact content from src/content (after an approved content edit). */
 export async function refreshEvidenceContent(db: AppDb) {
   for (const item of [...BATCH_01, ...BATCH_02, ...BATCH_03]) {
@@ -262,6 +281,7 @@ export async function releaseDemoBatches(db: AppDb) {
 export async function upgradePreviewData(db: AppDb) {
   await seedBase(db);
   await refreshEvidenceContent(db);
+  await refreshPreviewEvidenceFiles(db);
   await openPreviewStages(db);
   await releaseDemoBatches(db);
 }

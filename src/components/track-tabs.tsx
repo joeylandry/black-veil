@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconCheckCircle, IconLock } from "@/components/icons";
+import { IconLock } from "@/components/icons";
 import { RestorationAction } from "@/components/restoration-action";
 import { TRACKS, type Track } from "@/lib/tracks";
 import type { ActivityView, ParticipantStageState, StageView } from "@/server/program";
@@ -60,17 +60,7 @@ export function TrackTabs({ stage, fallbackHref, idBase }: { stage: StageView; f
         ) : acts.length === 0 ? (
           <p className="track-locked">The {current.label} simulation is coming soon.</p>
         ) : (
-          <>
-            <ul className="activity-list" aria-label={`${current.label} activities`}>
-              {acts.map((a) => (
-                <li key={a.id}>
-                  <IconCheckCircle size={18} className={a.done ? "done" : ""} />
-                  {a.title}
-                </li>
-              ))}
-            </ul>
-            <RestorationAction stage={{ ...stage, activities: acts, mine: stateOf(acts) }} fallbackHref={fallbackHref} />
-          </>
+          <RestorationAction stage={{ ...stage, activities: acts, mine: stateOf(acts) }} fallbackHref={fallbackHref} />
         )}
       </div>
     </div>
