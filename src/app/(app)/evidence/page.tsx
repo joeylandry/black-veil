@@ -91,7 +91,7 @@ export default async function EvidenceArchivePage({ searchParams }: PageProps<"/
               {items.map((item) => (
                 <li key={item.id}>
                   <Link className="doc-card" href={`/evidence/${item.code}`}>
-                    <DocThumb width={132} doc={{ ...item, content: applyCanonDeep(item.content, canon) }} />
+                    <DocThumb width={112} doc={{ ...item, content: applyCanonDeep(item.content, canon) }} />
                     <span className="doc-card-text">
                       <span className="doc-type">
                         <DocTypeIcon type={item.docType} size={18} /> {item.docType}
