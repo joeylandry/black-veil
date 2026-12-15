@@ -29,7 +29,7 @@ export default async function HomePage() {
 
         <section className="panel current-card" aria-labelledby="current-title">
           {current ? (
-            <StageCard stage={current} eyebrow="Current Restoration" fallbackHref={`/restoration-bench?stage=${current.position}`} titleId="current-title" />
+            <StageCard stage={current} eyebrow="Current Restoration" fallbackHref={`/restoration-bench?stage=${current.position}`} titleId="current-title" showTracks={false} />
           ) : (
             <>
               <div className="section-head">

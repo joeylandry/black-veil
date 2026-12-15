@@ -6,10 +6,23 @@ import type { StageView } from "@/server/program";
 
 /**
  * The restoration card shared by Home (Current Restoration) and the Restoration Bench detail panel:
- * status badge, title, restoration progress, track tabs where a stage has one simulation per track, and the one
- * primary action.
+ * status badge, title, restoration progress, track tabs where a stage has one simulation per track (Restoration
+ * Bench only), and the one primary action.
  */
-export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: StageView; eyebrow: string; fallbackHref?: string; titleId: string }) {
+export function StageCard({
+  stage,
+  eyebrow,
+  fallbackHref,
+  titleId,
+  showTracks = true,
+}: {
+  stage: StageView;
+  eyebrow: string;
+  fallbackHref?: string;
+  titleId: string;
+  /** Show both tracks' tabs (Restoration Bench). Home shows only the action for the participant's own track. */
+  showTracks?: boolean;
+}) {
   const queued = stage.status === "queued";
   const tone = queued ? "blue" : statusTone(stage);
   return (
@@ -34,7 +47,8 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
         )}
       </div>
       <h2 id={titleId}>{stage.title}</h2>
-      {!queued && (
+      {/* A closed restoration reads Complete; its progress bar would only contradict that. */}
+      {stage.status === "active" && (
         <div className={`progress-box tone-${tone}`}>
           <header>
             <span className="label">Restoration progress</span>
@@ -45,10 +59,13 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
           </div>
         </div>
       )}
-      {stage.trackSplit ? (
+      {stage.trackSplit && showTracks ? (
         <TrackTabs stage={stage} fallbackHref={fallbackHref} idBase={titleId} />
       ) : (
-        <RestorationAction stage={stage} fallbackHref={fallbackHref} />
+        <RestorationAction
+          stage={stage.trackSplit ? { ...stage, activities: stage.activities.filter((a) => a.track === null || a.track === stage.myTrack) } : stage}
+          fallbackHref={fallbackHref}
+        />
       )}
     </>
   );
