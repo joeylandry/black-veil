@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { activityContent } from "@/simulations/registry";
 import type { Executor } from "@/lib/db/driver";
 import {
   programStages,
@@ -17,6 +18,9 @@ export type ActivityView = {
   /** The track this activity is for; null means both tracks. */
   track: Track | null;
   done: boolean;
+  /** Built-in simulation: where it opens on the Restoration Bench. Null for externally hosted activities. */
+  href: string | null;
+  minutes: number | null;
 };
 export type StageView = {
   id: string;
@@ -64,6 +68,7 @@ export async function getStagesForParticipant(tx: Executor, userId: string, myTr
       launchUrl: restorationActivities.launchUrl,
       isRequired: restorationActivities.isRequired,
       track: restorationActivities.track,
+      simulationKey: restorationActivities.simulationKey,
     })
     .from(restorationActivities)
     .orderBy(asc(restorationActivities.sortOrder), asc(restorationActivities.title));
@@ -80,7 +85,12 @@ export async function getStagesForParticipant(tx: Executor, userId: string, myTr
   const nextQueued = stages.find((s) => s.status === "queued" && (!current || s.position > current.position));
 
   return stages.map((s) => {
-    const acts = activities.filter((a) => a.stageId === s.id).map((a) => ({ ...a, done: done.has(a.id) }));
+    const acts = activities
+      .filter((a) => a.stageId === s.id)
+      .map(({ simulationKey, ...a }) => {
+        const sim = activityContent(simulationKey);
+        return { ...a, done: done.has(a.id), href: sim ? `/restoration-bench/${s.position}/${sim.part}` : null, minutes: sim?.minutes ?? null };
+      });
     // Progress counts the shared activities and the participant's own track; the other track's are extra.
     const required = acts.filter((a) => a.isRequired && (a.track === null || a.track === myTrack));
     const completedCount = required.filter((a) => a.done).length;

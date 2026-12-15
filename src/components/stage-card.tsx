@@ -19,11 +19,11 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
           // Hovering the badge or the icon shows the same warning.
           <span className="status-wrap info-tip">
             <span className={`status tone-${tone}`} aria-describedby={`${titleId}-tip`}>{stage.label}</span>
-            <button type="button" className="info-tip-btn" aria-label="Why start now?" aria-describedby={`${titleId}-tip`}>
+            <button type="button" className="info-tip-btn" aria-label="About this restoration" aria-describedby={`${titleId}-tip`}>
               <IconInfo size={16} />
             </button>
             <span role="tooltip" id={`${titleId}-tip`} className="info-tip-body">
-              <strong>Time is ticking…</strong> The faster you restore the evidence, the more points you accumulate.
+              <strong>Your office is waiting.</strong> Evidence is restored to your office when enough investigators complete this restoration. Points reflect the quality of your work, not how fast you finish.
             </span>
           </span>
         ) : (
@@ -33,7 +33,7 @@ export function StageCard({ stage, eyebrow, fallbackHref, titleId }: { stage: St
         )}
       </div>
       <h2 id={titleId}>{stage.title}</h2>
-      <p className="track-note">{stage.trackSplit ? "Separate simulations for each track" : "One simulation for both tracks"}</p>
+      <p className="track-note">{stage.trackSplit ? (stage.activities.some((a) => a.track === null) ? "A shared investigation with a track extension" : "Separate simulations for each track") : "One simulation for both tracks"}</p>
       <p className="desc">{stage.description ?? "Details for this restoration will be published soon."}</p>
       {!queued && (
         <div className={`progress-box tone-${tone}`}>

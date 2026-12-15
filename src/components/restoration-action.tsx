@@ -3,11 +3,13 @@ import { IconArrowRight, IconTerminal } from "@/components/icons";
 import type { StageView } from "@/server/program";
 
 /**
- * The one primary action for a restoration, chosen from real state. Opens the next incomplete activity's
- * launch link when one is configured; otherwise there is honestly nothing to launch yet.
+ * The one primary action for a restoration, chosen from real state. Built-in simulations open on the
+ * Restoration Bench; an externally hosted activity opens its launch link; otherwise there is honestly
+ * nothing to launch yet.
  */
 export function RestorationAction({ stage, fallbackHref }: { stage: StageView; fallbackHref?: string }) {
-  const next = stage.activities.find((a) => !a.done && a.launchUrl) ?? stage.activities.find((a) => a.launchUrl);
+  const launchable = stage.activities.filter((a) => a.href || a.launchUrl);
+  const next = launchable.find((a) => !a.done) ?? launchable[0];
   const label =
     stage.status === "closed" || stage.mine === "complete"
       ? "Review Restoration"
@@ -16,6 +18,16 @@ export function RestorationAction({ stage, fallbackHref }: { stage: StageView; f
         : "Begin Restoration";
   if (stage.status === "queued") {
     return <p className="muted" style={{ margin: 0 }}>This restoration has not opened yet.</p>;
+  }
+  if (next?.href) {
+    return (
+      <div className="action-stack">
+        <Link className="btn btn-primary btn-lg btn-block" href={next.href}>
+          <IconTerminal /> <span className="grow">{label}</span> <IconArrowRight />
+        </Link>
+        {next.minutes && stage.status === "active" && !next.done && <p className="faint action-note">{next.title} · about {next.minutes} minutes · saved as you work</p>}
+      </div>
+    );
   }
   if (!next?.launchUrl) {
     if (fallbackHref) {
