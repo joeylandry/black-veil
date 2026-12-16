@@ -1,4 +1,5 @@
 import { IconInfo } from "@/components/icons";
+import { Dots } from "@/components/pipeline";
 import { RestorationAction } from "@/components/restoration-action";
 import { statusTone } from "@/components/stage-icon";
 import { TrackTabs } from "@/components/track-tabs";
@@ -12,11 +13,12 @@ export type OfficeProgress = { released: boolean; pct: number | null; threshold:
  * the participant has finished, a call to rally their office while its evidence is still locked. The nudge says
  * finishing faster earns more points: the intended scoring, which src/server/scores.ts does not apply yet.
  */
-function stageTip(stage: StageView, office: OfficeProgress | null): { title: string; body: string } | null {
+function stageTip(stage: StageView, office: OfficeProgress | null): { title: string; body: string; dots?: boolean } | null {
   if (stage.status !== "active") return null;
   if (stage.mine !== "complete") {
     return {
-      title: "Time is ticking.",
+      title: "Time is ticking",
+      dots: true,
       body: "The faster you complete this restoration, the more points you earn. Finishing also brings your office's evidence closer to being restored.",
     };
   }
@@ -68,7 +70,7 @@ export function StageCard({
               <IconInfo size={16} />
             </button>
             <span role="tooltip" id={`${titleId}-tip`} className="info-tip-body">
-              <strong>{tip.title}</strong> {tip.body}
+              <strong>{tip.title}{tip.dots && <Dots />}</strong> {tip.body}
             </span>
           </span>
         ) : (
