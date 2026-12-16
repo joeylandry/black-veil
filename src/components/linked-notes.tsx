@@ -47,7 +47,7 @@ export function LinkedNotes({ notes }: { notes: LinkedNote[] }) {
           <ul className="atcf-browse">
             {notes.map((n) => (
               <li key={n.id} className="atcf-row">
-                <Link className="atcf-open linked-note" href={`/investigation?folder=${n.folderId}&tab=notes&note=${n.id}`} onClick={() => setOpen(false)}>
+                <Link className="atcf-open linked-note" href={`/investigation?folder=${n.folderId}&note=${n.id}`} onClick={() => setOpen(false)}>
                   <IconNote size={17} />
                   <span className="linked-note-text">
                     <strong>{n.title}</strong>

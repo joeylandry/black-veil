@@ -9,15 +9,15 @@ export type OfficeProgress = { released: boolean; pct: number | null; threshold:
 
 /**
  * The note behind the status badge on an open restoration: a nudge to finish while it is still to do, and once
- * the participant has finished, a call to rally their office while its evidence is still locked. Points never
- * depend on speed, so the nudge speaks of points counting sooner, not of earning more.
+ * the participant has finished, a call to rally their office while its evidence is still locked. The nudge says
+ * finishing faster earns more points: the intended scoring, which src/server/scores.ts does not apply yet.
  */
 function stageTip(stage: StageView, office: OfficeProgress | null): { title: string; body: string } | null {
   if (stage.status !== "active") return null;
   if (stage.mine !== "complete") {
     return {
       title: "Time is ticking.",
-      body: "Complete this restoration to put your points on the board sooner and bring your office's evidence closer to being restored.",
+      body: "The faster you complete this restoration, the more points you earn. Finishing also brings your office's evidence closer to being restored.",
     };
   }
   if (!office || office.released) return null;

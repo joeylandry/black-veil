@@ -49,7 +49,6 @@ export default async function InvestigationPage({ searchParams }: PageProps<"/in
         evidence={data.evidence.map((e) => ({ id: e.id, code: e.code, title: e.title, docType: e.docType, batchNumber: e.batchNumber }))}
         thumbs={large}
         smallThumbs={small}
-        initialTab={params.tab === "notes" ? "notes" : "evidence"}
         initialNoteId={typeof params.note === "string" && data.notes.some((n) => n.id === params.note) ? params.note : null}
       />
     </div>
