@@ -155,7 +155,6 @@ export function ApiTask({ task, answer, set, ctx }: TaskProps<"api">) {
           </li>
         ))}
       </ul>
-      <p className="sim-hint">The service is a deterministic simulation. On submission, each attached request is sent again to the same service, with your final answers in place.</p>
     </div>
   );
 }
@@ -392,7 +391,6 @@ export function PipelineTask({ task, answer, set, ctx }: TaskProps<"pipeline">) 
         {showCode ? "Hide" : "Show"} equivalent pandas code
       </button>
       {showCode && <pre className="sim-pre">{`import pandas as pd\n${toPandas(ops, "orders")}`}</pre>}
-      <p className="sim-hint">The pipeline runs in a built-in DataFrame engine, not a Python kernel. The pandas code is shown for reference.</p>
     </div>
   );
 }

@@ -90,7 +90,7 @@ export function LineReviewTask({ task, answer, set, ctx }: TaskProps<"linereview
           </li>
         ))}
       </ul>
-      <p className="sim-hint">Flagging a line that has no problem reduces the score.</p>
+      <p className="sim-hint">Flagging a line with no problem costs marks.</p>
     </div>
   );
 }
