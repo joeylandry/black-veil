@@ -36,7 +36,8 @@ function UploadRing({ pct }: { pct: number }) {
   );
 }
 
-function Dots() {
+/** Three dots that fade in one after another (reduced motion: shown still). */
+export function Dots() {
   return (
     <span className="dots" aria-hidden>
       <span>.</span>
