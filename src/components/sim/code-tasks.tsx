@@ -99,9 +99,6 @@ export function CodeTask({ task, answer, set, ctx }: TaskProps<"code">) {
           </table>
         </div>
       )}
-      <p className="sim-hint">
-        Visible tests run in your browser. Hidden tests run on submission and check the same rules with other inputs.
-      </p>
     </div>
   );
 }
@@ -197,7 +194,7 @@ export function TestcasesTask({ task, answer, set, ctx }: TaskProps<"testcases">
       </div>
       <p className="sim-hint">
         {task.minRows}–{task.maxRows} test cases.{" "}
-        {codeTask ? "“Run” executes your corrected code from the earlier task, which may itself be wrong: record the result the specification requires." : "“Run” executes the routine as it is today."}
+        {codeTask ? "Record the result the rules require, even if your code disagrees." : "“Run” uses the code as it is today."}
       </p>
     </div>
   );
@@ -256,7 +253,7 @@ export function SqlConsole({ activityId, target, query, onQuery, readOnly, sandb
         <button type="button" className="btn btn-primary btn-sm" onClick={exec} disabled={busy || !query.trim()}>
           {busy ? "Running…" : "Run query"}
         </button>
-        <span className="faint">Ctrl + Enter · read-only, simulated data · results limited to 500 rows</span>
+        <span className="faint">Ctrl + Enter to run</span>
       </div>
       <div aria-live="polite">
         {res && !res.ok && <p className="sim-err sim-sql-error">{res.error}</p>}
@@ -300,7 +297,6 @@ export function SqlTask({ task, answer, set, ctx }: TaskProps<"sql">) {
         <Md text={task.expect} />
       </div>
       <SqlConsole activityId={ctx.activityId} target={task.id} query={query} onQuery={(q) => set({ kind: "sql", query: q })} readOnly={ctx.readOnly} sandbox={ctx.sandboxes[task.sandbox]} />
-      <p className="sim-hint">Your saved query is what is graded: it runs again against the same data when you submit.</p>
     </div>
   );
 }

@@ -90,7 +90,6 @@ export function SimulationResults(props: {
               <p>{props.reviewComment}</p>
             </blockquote>
           )}
-          <p className="sim-hint">Points reflect the quality of the work, not the time taken.</p>
         </section>
 
         <section className="panel panel-pad" aria-labelledby="criteria-title">

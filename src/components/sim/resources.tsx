@@ -225,7 +225,7 @@ function SchemaView({ activityId, resourceId, sandbox, note }: { activityId: str
       </div>
       <details className="sim-scratch">
         <summary>Scratch console</summary>
-        <p className="faint">Explore the data here. Queries typed in this console are not saved or graded.</p>
+        <p className="faint">Scratch space: nothing here is saved or graded.</p>
         <SqlConsole activityId={activityId} target={resourceId} query={query} onQuery={setQuery} readOnly={false} />
       </details>
     </div>
@@ -394,7 +394,7 @@ function TicketView() {
   return (
     <div className="stack">
       <p className="sim-hint">
-        A behavioural reproduction of release 6.3 for exploration. Its keyboard and screen-reader defects are described in the markup, not reproduced here, so that this page itself stays accessible.
+        A working copy of release 6.3 to try out.
       </p>
       <div className="sim-ticket">
         <h4>Trade</h4>
@@ -489,8 +489,8 @@ export function ResourcePanel({ resources, activityId, sandboxes }: { resources:
   const current = resources.find((r) => r.id === id) ?? resources[0];
   if (!current) return null;
   return (
-    <section className="sim-resources panel" aria-label="Case materials">
-      <div className="sim-res-tabs" role="tablist" aria-label="Case materials">
+    <section className="sim-resources" aria-label="Case files">
+      <div className="sim-res-tabs" role="tablist" aria-label="Case files">
         {resources.map((r) => (
           <button key={r.id} type="button" role="tab" id={`res-tab-${r.id}`} aria-controls="res-panel" aria-selected={r.id === current.id} className={`sim-res-tab ${r.id === current.id ? "is-on" : ""}`} onClick={() => setId(r.id)}>
             {r.title}

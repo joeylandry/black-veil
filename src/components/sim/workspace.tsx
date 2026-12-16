@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { IconArrowLeft, IconArrowRight, IconCheck, IconDoc, IconX } from "@/components/icons";
 import type { ActivityContent, Answers, Task, TaskAnswer } from "@/simulations/types";
 import { FormTask, GridTask, MultiTask, OrderTask, SingleTask, StoriesTask, TextTask } from "./basic-tasks";
 import { CodeTask, SqlTask, TestcasesTask } from "./code-tasks";
@@ -51,13 +52,22 @@ function TaskEditor({ task, answer, set, ctx }: { task: Task; answer: TaskAnswer
 }
 
 const SAVE_LABEL: Record<SaveState, string> = {
-  saved: "All work saved",
-  dirty: "Unsaved changes",
+  saved: "Saved",
+  dirty: "Saving…",
   saving: "Saving…",
-  offline: "Offline — saved in this browser, will retry",
-  conflict: "Opened in another window",
+  offline: "Offline, will retry",
+  conflict: "Open in another window",
   error: "Not saved",
 };
+
+/** Wide enough to show the case files beside the task; narrower screens open them as a drawer over it. */
+const WIDE = "(min-width: 1180px)";
+const subscribeWide = (cb: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 
 export function SimulationWorkspace(props: Props) {
   const { activityId, content, readOnly } = props;
@@ -71,7 +81,10 @@ export function SimulationWorkspace(props: Props) {
   const [save, setSave] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
-  const [showMaterials, setShowMaterials] = useState(true);
+  // Case files: null follows the screen (beside the task when wide, closed when narrow) until toggled.
+  const [materialsPref, setMaterialsPref] = useState<boolean | null>(null);
+  const wide = useWide();
+  const materialsShown = materialsPref ?? wide;
   const revision = useRef(props.saved?.revision ?? 0);
   const serverRevision = useRef<number | null>(null);
   const [initialSnapshot] = useState(() => (props.saved ? snapshot(answers, step) : null));
@@ -113,7 +126,8 @@ export function SimulationWorkspace(props: Props) {
     }
     inFlight.current = true;
     pending.current = false;
-    setSave("saving");
+    // Moving between steps saves the position quietly; only changed answers show "Saving…".
+    setSave((s) => (s === "dirty" ? "saving" : s));
     const sent = snapshot(latest.current.answers, latest.current.step);
     try {
       const res = await fetch(`/api/simulations/${activityId}/draft`, { method: "PUT", headers: { "content-type": "application/json" }, body: body() });
@@ -200,7 +214,6 @@ export function SimulationWorkspace(props: Props) {
   const ctx: Ctx = useMemo(() => ({ activityId, content, answers, sandboxes: props.sandboxes, readOnly }), [activityId, content, answers, props.sandboxes, readOnly]);
   const statuses = content.tasks.map((t) => taskStatus(t, answers[t.id]));
   const done = statuses.filter((s) => s === "done").length;
-  const total = content.tasks.reduce((n, t) => n + t.points + (t.review?.max ?? 0), 0);
 
   /* ───────── submit ───────── */
   const [confirming, setConfirming] = useState(false);
@@ -231,38 +244,74 @@ export function SimulationWorkspace(props: Props) {
 
   const go = (s: number | "brief" | "review") => {
     setStep(s);
-    requestAnimationFrame(() => document.getElementById("sim-main")?.focus());
+    requestAnimationFrame(() => {
+      // Start each step at the top, with the tracker in view.
+      document.getElementById("sim-main")?.focus({ preventScroll: true });
+      document.querySelector(".sim-shell")?.scrollIntoView({ block: "start" });
+    });
   };
 
   const task = typeof step === "number" ? content.tasks[step] : null;
+  const hasMaterials = content.resources.length > 0;
+  const materialsClass = !hasMaterials ? "" : materialsPref === null ? "materials-auto" : materialsPref ? "materials-open" : "materials-closed";
+  const stepState = (i: number) => (statuses[i] === "done" ? "is-done" : statuses[i] === "started" ? "is-started" : "");
 
   return (
     <div className="sim-shell">
-      <header className="sim-head">
-        <div>
-          <p className="eyebrow">
-            {props.role === "secondary" ? "Bonus track" : "Restoration"} · {content.role}
-          </p>
-          <h1 className="page-title sim-title">{content.title}</h1>
-          <p className="faint">
-            About {content.minutes} minutes · {total} marks{props.trackLabel ? ` · ${props.trackLabel}` : ""}
-            {props.role === "secondary" ? " · optional, earns bonus points only" : ""}
-          </p>
-        </div>
-        <div className="sim-head-actions">
+      <header className="sim-bar">
+        <a className="icon-btn sim-back" href={props.backHref} aria-label={props.backLabel ?? "Back to the bench"} title={props.backLabel ?? "Back to the bench"}>
+          <IconArrowLeft size={18} />
+        </a>
+        <h1 className="sim-bar-title">{content.title}</h1>
+        {props.role === "secondary" && <span className="chip chip-gold">Bonus</span>}
+        <div className="sim-bar-actions">
           {!readOnly && (
             <span className={`sim-save is-${save}`} role="status" aria-live="polite" title={saveError ?? undefined}>
               <span className="sim-save-dot" aria-hidden /> {SAVE_LABEL[save]}
             </span>
           )}
-          <a className="btn btn-sm btn-ghost" href={props.backHref}>{props.backLabel ?? "Back to the bench"}</a>
+          {hasMaterials && (
+            <button type="button" className={`btn btn-sm ${materialsShown ? "is-on" : ""} sim-files-btn`} aria-expanded={materialsShown} aria-controls="sim-files" onClick={() => setMaterialsPref(!materialsShown)}>
+              <IconDoc size={16} /> Case files
+            </button>
+          )}
         </div>
       </header>
+
+      <nav className="sim-stepper" aria-label="Tasks">
+        <ol>
+          <li className={`${step === "brief" ? "is-on" : ""} is-done`}>
+            <button type="button" aria-current={step === "brief" ? "step" : undefined} onClick={() => go("brief")}>
+              <span className="sim-dot" aria-hidden>i</span>
+              <span className="sim-step-label">Briefing</span>
+            </button>
+          </li>
+          {content.tasks.map((t, i) => (
+            <li key={t.id} className={`${step === i ? "is-on" : ""} ${stepState(i)}`}>
+              <button type="button" aria-current={step === i ? "step" : undefined} onClick={() => go(i)} title={t.title}>
+                <span className="sim-dot" aria-hidden>{statuses[i] === "done" ? <IconCheck size={14} /> : i + 1}</span>
+                <span className="sim-step-label">
+                  {t.title}
+                  <span className="sr-only">, {statuses[i] === "done" ? "answered" : statuses[i] === "started" ? "started" : "not started"}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+          {!readOnly && (
+            <li className={`${step === "review" ? "is-on" : ""} ${done === content.tasks.length ? "is-done" : ""}`}>
+              <button type="button" aria-current={step === "review" ? "step" : undefined} onClick={() => go("review")}>
+                <span className="sim-dot" aria-hidden><IconArrowRight size={14} /></span>
+                <span className="sim-step-label">Submit</span>
+              </button>
+            </li>
+          )}
+        </ol>
+      </nav>
 
       {readOnly && props.readOnlyReason && <p className="notice">{props.readOnlyReason}</p>}
       {restored && (
         <p className="notice" role="status">
-          Recovered unsaved work from this browser. It will be saved to your account now.{" "}
+          Recovered unsaved work from this browser.{" "}
           <button type="button" className="link link-gold" onClick={() => setRestored(false)}>Dismiss</button>
         </p>
       )}
@@ -294,87 +343,64 @@ export function SimulationWorkspace(props: Props) {
         </p>
       )}
 
-      <div className={`sim-layout ${showMaterials ? "" : "is-wide"}`}>
-        <nav className="sim-steps" aria-label="Tasks">
-          <button type="button" className={`sim-step ${step === "brief" ? "is-on" : ""}`} aria-current={step === "brief" ? "step" : undefined} onClick={() => go("brief")}>
-            <span className="sim-step-n">◆</span>
-            <span>Briefing</span>
-          </button>
-          {content.tasks.map((t, i) => (
-            <button key={t.id} type="button" className={`sim-step ${step === i ? "is-on" : ""} is-${statuses[i]}`} aria-current={step === i ? "step" : undefined} onClick={() => go(i)}>
-              <span className="sim-step-n" aria-hidden>{statuses[i] === "done" ? "✓" : i + 1}</span>
-              <span>
-                {t.title}
-                <span className="sr-only">, {statuses[i] === "done" ? "answered" : statuses[i] === "started" ? "started" : "not started"}</span>
-              </span>
-            </button>
-          ))}
-          {!readOnly && (
-            <button type="button" className={`sim-step ${step === "review" ? "is-on" : ""}`} aria-current={step === "review" ? "step" : undefined} onClick={() => go("review")}>
-              <span className="sim-step-n">→</span>
-              <span>Review &amp; submit</span>
-            </button>
-          )}
-          <p className="sim-steps-meta faint">
-            {done} of {content.tasks.length} answered
-          </p>
-        </nav>
-
+      <div className={`sim-layout ${materialsClass}`}>
         <main id="sim-main" className="sim-main panel" tabIndex={-1}>
           {step === "brief" && (
             <article className="sim-brief">
-              {content.intro.epigraph && (
-                <blockquote className="sim-epigraph">
-                  “{content.intro.epigraph.text}”<footer>— {content.intro.epigraph.source}</footer>
-                </blockquote>
-              )}
-              <Md text={content.intro.narrative} className="sim-narrative" />
-              <h2 className="sim-h2">Briefing</h2>
-              <Md text={content.intro.briefing} />
-              <h2 className="sim-h2">Objective</h2>
-              <p>{content.intro.objective}</p>
-              <h2 className="sim-h2">You will deliver</h2>
-              <ul className="md-list">
-                {content.intro.deliverables.map((d) => (
-                  <li key={d}>{d}</li>
+              <p className="sim-kicker">Your goal</p>
+              <Md text={content.intro.objective} className="sim-lead" />
+              <ol className="sim-plan">
+                {content.tasks.map((t, i) => (
+                  <li key={t.id} className={stepState(i)}>
+                    <button type="button" onClick={() => go(i)}>
+                      <span className="sim-dot" aria-hidden>{statuses[i] === "done" ? <IconCheck size={14} /> : i + 1}</span>
+                      {t.title}
+                    </button>
+                  </li>
                 ))}
-              </ul>
-              <details className="sim-tools">
-                <summary>About the tools in this workspace</summary>
-                <ul className="md-list">
-                  {content.tools.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </details>
-              <div className="sim-rules">
-                <p>
-                  <strong>How this is scored.</strong> Your work is assessed on the server when you submit, once. Points reflect the quality of your work, never how fast you finish. Interpretive answers are reviewed by your Game Master. Work saves automatically as you go, so you can leave and come back.
-                </p>
-              </div>
-              <div className="btn-row">
+              </ol>
+              <div className="sim-start">
                 <button type="button" className="btn btn-primary" onClick={() => go(0)}>
-                  {readOnly ? "View the tasks" : props.saved ? "Continue" : "Begin"}
+                  {readOnly ? "View the tasks" : props.saved ? "Continue" : "Begin"} <IconArrowRight size={16} />
                 </button>
+                <span className="faint">
+                  About {content.minutes} min{!readOnly && " · saves as you go"}
+                </span>
               </div>
+              <details className="sim-more">
+                <summary>Read the full briefing</summary>
+                <div className="sim-more-body">
+                  {content.intro.epigraph && (
+                    <blockquote className="sim-epigraph">
+                      “{content.intro.epigraph.text}”<footer>— {content.intro.epigraph.source}</footer>
+                    </blockquote>
+                  )}
+                  <Md text={content.intro.narrative} />
+                  <Md text={content.intro.briefing} />
+                  {content.tools.length > 0 && (
+                    <ul className="md-list">
+                      {content.tools.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
             </article>
           )}
 
           {task && typeof step === "number" && (
             <article className="sim-task" aria-labelledby="task-title">
-              <p className="eyebrow">
-                Task {step + 1} of {content.tasks.length}
-                <span className="faint"> · {task.points > 0 ? `${task.points} marks` : ""}{task.points > 0 && task.review ? " + " : ""}{task.review ? `${task.review.max} reviewed` : ""}</span>
-              </p>
+              <p className="sim-kicker">Task {step + 1} of {content.tasks.length}</p>
               <h2 className="sim-task-title" id="task-title">{task.title}</h2>
               <Md text={task.prompt} className="sim-prompt-text" />
               {task.review && (
                 <details className="sim-rubric">
-                  <summary>What the reviewer looks for</summary>
+                  <summary>How this is marked</summary>
                   <ul>
                     {task.review.criteria.map((c) => (
                       <li key={c.id}>
-                        <strong>{c.label}</strong> ({c.max}) — {c.description}
+                        <strong>{c.label}</strong> — {c.description}
                       </li>
                     ))}
                   </ul>
@@ -384,11 +410,13 @@ export function SimulationWorkspace(props: Props) {
                 <TaskEditor key={task.id} task={task} answer={answers[task.id]} set={(a) => setAnswer(task.id, a)} ctx={ctx} />
               </div>
               <div className="sim-task-nav">
-                <button type="button" className="btn btn-sm" onClick={() => go(step === 0 ? "brief" : step - 1)}>← Previous</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => go(step === 0 ? "brief" : step - 1)}>
+                  <IconArrowLeft size={16} /> Back
+                </button>
                 {step < content.tasks.length - 1 ? (
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => go(step + 1)}>Next →</button>
+                  <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>Next <IconArrowRight size={16} /></button>
                 ) : (
-                  !readOnly && <button type="button" className="btn btn-sm btn-primary" onClick={() => go("review")}>Review &amp; submit →</button>
+                  !readOnly && <button type="button" className="btn btn-primary" onClick={() => go("review")}>Finish <IconArrowRight size={16} /></button>
                 )}
               </div>
             </article>
@@ -396,8 +424,8 @@ export function SimulationWorkspace(props: Props) {
 
           {step === "review" && !readOnly && (
             <article className="sim-review">
-              <h2 className="sim-h2">Review &amp; submit</h2>
-              <p>You can submit once. After submitting, your work is graded on the server and can no longer be changed.</p>
+              <h2 className="sim-task-title">Ready to submit?</h2>
+              <p className="faint">You can submit once. After that your answers are locked.</p>
               <ul className="sim-review-list">
                 {content.tasks.map((t, i) => (
                   <li key={t.id} className={`is-${statuses[i]}`}>
@@ -405,20 +433,22 @@ export function SimulationWorkspace(props: Props) {
                       {i + 1}. {t.title}
                     </button>
                     <span className={`status ${statuses[i] === "done" ? "tone-green" : statuses[i] === "started" ? "tone-amber" : "tone-muted"}`}>
-                      {statuses[i] === "done" ? "Answered" : statuses[i] === "started" ? "Incomplete" : "Not started"}
+                      {statuses[i] === "done" ? "Done" : statuses[i] === "started" ? "Unfinished" : "Not started"}
                     </span>
                   </li>
                 ))}
               </ul>
-              {done < content.tasks.length && <p className="notice">Some tasks are incomplete. Unanswered tasks earn no marks.</p>}
+              {done < content.tasks.length && <p className="notice">{content.tasks.length - done} {content.tasks.length - done === 1 ? "task isn't" : "tasks aren't"} finished. Unfinished tasks earn no marks.</p>}
               {submitError && (
                 <p className="notice sim-notice-error" role="alert">{submitError}</p>
               )}
               {!confirming ? (
-                <button type="button" className="btn btn-primary" onClick={() => setConfirming(true)} disabled={save === "conflict"}>Submit final work</button>
+                <div>
+                  <button type="button" className="btn btn-primary" onClick={() => setConfirming(true)} disabled={save === "conflict"}>Submit</button>
+                </div>
               ) : (
                 <div className="sim-confirm-box" role="alertdialog" aria-labelledby="confirm-title">
-                  <p id="confirm-title"><strong>Submit your final work for “{content.title}”?</strong> This cannot be undone.</p>
+                  <p id="confirm-title"><strong>Submit now?</strong> This can&apos;t be undone.</p>
                   <div className="btn-row">
                     <button type="button" className="btn btn-primary" onClick={submit} disabled={submitting} autoFocus>
                       {submitting ? "Submitting…" : "Yes, submit"}
@@ -431,13 +461,17 @@ export function SimulationWorkspace(props: Props) {
           )}
         </main>
 
-        {content.resources.length > 0 && (
-          <aside className="sim-aside" aria-label="Case materials">
-            <button type="button" className="btn btn-xs btn-ghost sim-aside-toggle" aria-expanded={showMaterials} onClick={() => setShowMaterials((v) => !v)}>
-              {showMaterials ? "Hide case materials" : "Show case materials"}
-            </button>
-            {showMaterials && <ResourcePanel resources={content.resources} activityId={activityId} sandboxes={props.sandboxes} />}
-          </aside>
+        {hasMaterials && (
+          <>
+            <button type="button" className="sim-scrim" aria-label="Close case files" tabIndex={-1} onClick={() => setMaterialsPref(false)} />
+            <aside className="sim-aside panel" id="sim-files" aria-label="Case files">
+              <div className="sim-aside-head">
+                <h2><IconDoc size={18} /> Case files</h2>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label="Close case files" onClick={() => setMaterialsPref(false)}><IconX size={16} /></button>
+              </div>
+              <ResourcePanel resources={content.resources} activityId={activityId} sandboxes={props.sandboxes} />
+            </aside>
+          </>
         )}
       </div>
     </div>

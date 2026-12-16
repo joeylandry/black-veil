@@ -37,7 +37,7 @@ export function MultiTask({ task, answer, set, ctx }: TaskProps<"multi">) {
           </span>
         </label>
       ))}
-      <p className="sim-hint">Select every item that applies. Incorrect selections reduce the score.</p>
+      <p className="sim-hint">Select all that apply. Wrong picks cost marks.</p>
     </fieldset>
   );
 }
@@ -165,7 +165,7 @@ export function OrderTask({ task, answer, set, ctx }: TaskProps<"order">) {
       )}
       {!touched && !task.pool && !ctx.readOnly && (
         <div className="sim-confirm">
-          <span className="faint">Arrange the items, or confirm this order if you believe it is already correct.</span>
+          <span className="faint">Put them in order, or confirm if it’s already right.</span>
           <button type="button" className="btn btn-sm" onClick={() => put(order)}>Confirm this order</button>
         </div>
       )}
