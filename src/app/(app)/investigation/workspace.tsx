@@ -166,7 +166,6 @@ export function Workspace(props: {
   evidence: Evidence[];
   thumbs: Record<string, ReactNode>;
   smallThumbs: Record<string, ReactNode>;
-  initialTab: "evidence" | "notes";
   initialNoteId?: string | null;
 }) {
   const { folders, selectedId, items, notes, evidence, thumbs, smallThumbs } = props;
@@ -182,7 +181,6 @@ export function Workspace(props: {
     return current.map((f) => (f.parentId === order.parentId ? moved[i++] : f));
   });
 
-  const [tab, setTab] = useState<"evidence" | "notes">(props.initialTab);
   const [view, setView] = useState<"grid" | "list">("grid");
   // The open note belongs to the folder it was opened in; switching folders closes it.
   const [openNote, setOpenNote] = useState<{ folderId: string | null; noteId: string | null }>({ folderId: selectedId, noteId: props.initialNoteId ?? null });
@@ -194,7 +192,9 @@ export function Workspace(props: {
   const quiet = (fn: () => Promise<unknown>) => startQuiet(async () => void (await fn()));
   // Notes only exist once something is written; blanks left by the old editor stay hidden.
   const visibleNotes = notes.filter((n) => !isEmptyNote(n));
-  const [composeTick, setComposeTick] = useState(0);
+  // The new-note sticky: opened from the + menu, closed once added or cancelled. It belongs to one folder.
+  const [composing, setComposing] = useState<{ folderId: string | null; tick: number } | null>(null);
+  const composeKey = composing && composing.folderId === selectedId ? composing.tick : null;
   const [pickerOpen, setPickerOpen] = useState(false);
   // Side panels: resizable by their drag handles and collapsible to a rail (remembered in this browser).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -214,11 +214,10 @@ export function Workspace(props: {
     );
   };
 
-  /** "Add note" elsewhere (the evidence pane) opens the Notes tab with the composer focused. */
+  /** "Add Note" opens a blank sticky at the top of the folder with its text box focused. */
   const addNote = () => {
-    setTab("notes");
     setActiveNoteId(null);
-    setComposeTick((t) => t + 1);
+    setComposing({ folderId: selectedId, tick: (composing?.tick ?? 0) + 1 });
   };
 
   return (
@@ -230,7 +229,6 @@ export function Workspace(props: {
         onCollapse={() => saveLayout({ ...layout, leftCollapsed: true })}
         folders={shownFolders}
         selectedId={selectedId}
-        showTip={!(selected && tab === "notes")}
         onCreate={(name) => call(() => act.createFolderAction(name), (r) => router.push(`/investigation?folder=${r.data}`, { scroll: false }))}
         onRename={(id, name) => call(() => act.renameFolderAction(id, name))}
         onMove={(id, dir) => call(() => act.moveFolderAction(id, dir))}
@@ -266,6 +264,9 @@ export function Workspace(props: {
             <FolderHeader
               folder={selected}
               itemCount={items.length}
+              noteCount={visibleNotes.length}
+              view={view}
+              setView={setView}
               onAddEvidence={() => setPickerOpen(true)}
               onAddNote={addNote}
               onRename={(name) => call(() => act.renameFolderAction(selected.id, name))}
@@ -278,53 +279,26 @@ export function Workspace(props: {
                 })
               }
             />
-            <div className="ws-tabs">
-              <div role="tablist" aria-label="Folder contents" className="ws-tablist">
-                <button role="tab" type="button" aria-selected={tab === "evidence"} onClick={() => setTab("evidence")}>
-                  <IconDoc size={18} /> Evidence ({items.length})
-                </button>
-                <button role="tab" type="button" aria-selected={tab === "notes"} onClick={() => setTab("notes")}>
-                  <IconNote size={18} /> Notes ({visibleNotes.length})
-                </button>
-              </div>
-              {tab === "evidence" && (
-                <div className="segmented icons" role="group" aria-label="View">
-                  <button type="button" aria-pressed={view === "grid"} aria-label="Grid view" onClick={() => setView("grid")}><IconGrid size={18} /></button>
-                  <button type="button" aria-pressed={view === "list"} aria-label="List view" onClick={() => setView("list")}><IconList size={18} /></button>
-                </div>
-              )}
-            </div>
-
             <div className="ws-scroll">
-            {tab === "evidence" ? (
-              <EvidencePane
+              <FolderContents
+                key={selected.id}
                 folder={selected}
                 items={items}
+                notes={visibleNotes}
                 view={view}
                 thumbs={thumbs}
                 smallThumbs={smallThumbs}
+                composeKey={composeKey}
+                onCloseComposer={() => setComposing(null)}
+                editingId={activeNoteId}
+                setEditingId={setActiveNoteId}
                 onDropEvidence={(evidenceId) => addToFolder(evidenceId)}
                 onReorder={(ids) => call(() => act.reorderFolderItemsAction(selected.id, ids))}
                 onRemove={(item) => call(() => act.removeFolderItemAction(item.id), () => show(`Removed from “${selected.name}”.`))}
-                notesFor={(item) => notes.filter((n) => n.linkedItemIds.includes(item.id))}
-                onOpenNote={(noteId) => {
-                  setTab("notes");
-                  setActiveNoteId(noteId);
-                }}
-              />
-            ) : (
-              <NotesPane
-                key={selected.id}
-                folderName={selected.name}
-                notes={visibleNotes}
-                items={items}
-                editingId={activeNoteId}
-                setEditingId={setActiveNoteId}
-                composeTick={composeTick}
-                onCreate={(patch) => call(() => act.createNoteAction(selected.id, patch), () => show("Note added.", "success"))}
+                onCreateNote={(patch) => call(() => act.createNoteAction(selected.id, patch), () => show("Note added.", "success"))}
                 onAutosave={(id, patch) => quiet(() => act.updateNoteAction(id, patch))}
                 onDiscard={(id) => quiet(() => act.deleteNoteAction(id))}
-                onDelete={(n) =>
+                onDeleteNote={(n) =>
                   setConfirm({
                     title: "Delete this note?",
                     body: "This note will be permanently deleted.",
@@ -333,7 +307,6 @@ export function Workspace(props: {
                   })
                 }
               />
-            )}
             </div>
           </>
         )}
@@ -395,14 +368,11 @@ function FolderColumn({
   onReorder,
   onNest,
   onDelete,
-  showTip,
   onCollapse,
 }: {
   onCollapse: () => void;
   folders: Folder[];
   selectedId: string | null;
-  /** The drag-evidence tip only helps on the Evidence tab; it is hidden while notes are open or being written. */
-  showTip: boolean;
   onCreate: (name: string) => void;
   onRename: (id: string, name: string) => void;
   onMove: (id: string, dir: "up" | "down") => void;
@@ -576,12 +546,10 @@ function FolderColumn({
           ))}
         </ul>
       )}
-      {showTip && (
-        <p className="ws-tip">
-          <IconInfo size={18} />
-          <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. A document can be in as many folders as you like.</span>
-        </p>
-      )}
+      <p className="ws-tip">
+        <IconInfo size={18} />
+        <span><strong>Tip:</strong> drag evidence from the right into a folder, or use its + button. A document can be in as many folders as you like.</span>
+      </p>
       {nesting && (
         <NestDialog folder={nesting} folders={folders} onClose={() => setNesting(null)} onPick={(parent) => { onNest(nesting.id, parent); setNesting(null); }} />
       )}
@@ -624,7 +592,23 @@ function NestDialog({ folder, folders, onClose, onPick }: { folder: Folder; fold
 
 /* ───────────────────────────── Center: selected folder ───────────────────────────── */
 
-function FolderHeader({ folder, itemCount, onRename, onDelete, onAddEvidence, onAddNote }: { folder: Folder; itemCount: number; onRename: (name: string) => void; onDelete: () => void; onAddEvidence: () => void; onAddNote: () => void }) {
+function FolderHeader({
+  folder,
+  itemCount,
+  noteCount,
+  view,
+  setView,
+  onRename,
+  onDelete,
+  onAddEvidence,
+  onAddNote,
+}: {
+  folder: Folder;
+  itemCount: number;
+  noteCount: number;
+  view: "grid" | "list";
+  setView: (v: "grid" | "list") => void;
+  onRename: (name: string) => void; onDelete: () => void; onAddEvidence: () => void; onAddNote: () => void }) {
   const [editing, setEditing] = useState(false);
   // The name gets its own full-width line; the item count and the actions share the line under it.
   return (
@@ -646,8 +630,15 @@ function FolderHeader({ folder, itemCount, onRename, onDelete, onAddEvidence, on
           <h2>{folder.name}</h2>
         )}
       </div>
-      <p className="meta">{itemCount} {itemCount === 1 ? "item" : "items"}</p>
+      <p className="meta">
+        {itemCount} {itemCount === 1 ? "document" : "documents"}
+        {noteCount > 0 && <> · {noteCount} {noteCount === 1 ? "note" : "notes"}</>}
+      </p>
       <div className="actions">
+        <div className="segmented icons" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === "grid"} aria-label="Grid view" onClick={() => setView("grid")}><IconGrid size={18} /></button>
+          <button type="button" aria-pressed={view === "list"} aria-label="List view" onClick={() => setView("list")}><IconList size={18} /></button>
+        </div>
         <Menu
           label={`Add to ${folder.name}`}
           icon={<IconPlus size={20} />}
@@ -664,32 +655,62 @@ function FolderHeader({ folder, itemCount, onRename, onDelete, onAddEvidence, on
   );
 }
 
-function EvidencePane({
+/**
+ * Everything in the folder in one grid (or list): the participant's notes as sticky notes first, then the
+ * evidence. "Add Note" puts a blank sticky at the front; nothing is saved until something is written. Click a
+ * sticky to edit it in place; edits save as you type, and a note emptied out is deleted. Evidence can be dropped
+ * anywhere in the folder and dragged to reorder.
+ */
+function FolderContents({
   folder,
   items,
+  notes,
   view,
   thumbs,
   smallThumbs,
+  composeKey,
+  onCloseComposer,
+  editingId,
+  setEditingId,
   onDropEvidence,
   onReorder,
   onRemove,
-  notesFor,
-  onOpenNote,
+  onCreateNote,
+  onAutosave,
+  onDiscard,
+  onDeleteNote,
 }: {
   folder: Folder;
   items: Item[];
+  notes: Note[];
   view: "grid" | "list";
   thumbs: Record<string, ReactNode>;
   smallThumbs: Record<string, ReactNode>;
+  /** Set while a new note is being written; a new value starts a fresh sticky. */
+  composeKey: number | null;
+  onCloseComposer: () => void;
+  editingId: string | null;
+  setEditingId: (id: string | null) => void;
   onDropEvidence: (evidenceId: string) => void;
   onReorder: (ids: string[]) => void;
   onRemove: (item: Item) => void;
-  notesFor: (item: Item) => Note[];
-  onOpenNote: (noteId: string) => void;
+  onCreateNote: (patch: NoteDraft) => void;
+  onAutosave: (id: string, patch: NoteDraft) => void;
+  onDiscard: (id: string) => void;
+  onDeleteNote: (n: Note) => void;
 }) {
   const router = useRouter();
   const [over, setOver] = useState(false);
   const [dragItem, setDragItem] = useState<string | null>(null);
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const notesFor = (item: Item) => notes.filter((n) => n.linkedItemIds.includes(item.id));
+
+  // A note opened from an evidence card's badge (or a link from elsewhere) scrolls into view.
+  useEffect(() => {
+    if (editingId) document.getElementById(`note-${editingId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [editingId]);
+
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setOver(false);
@@ -707,6 +728,27 @@ function EvidencePane({
     ids.splice(ids.indexOf(targetId), 0, dragItem);
     onReorder(ids);
   };
+
+  const sticky = (n: Note) =>
+    n.id === editingId ? (
+      <li key={n.id} id={`note-${n.id}`} className="sticky is-editing">
+        <NoteCardEditor note={n} items={items} onAutosave={onAutosave} onDiscard={onDiscard} onDelete={onDeleteNote} onDone={() => setEditingId(null)} />
+      </li>
+    ) : (
+      <li key={n.id} id={`note-${n.id}`} className="sticky">
+        <button type="button" className="sticky-open" onClick={() => setEditingId(n.id)} aria-label={`Edit note: ${n.title === DEFAULT_NOTE_TITLE ? n.body.slice(0, 40) : n.title}`}>
+          {n.title !== DEFAULT_NOTE_TITLE && <strong>{n.title}</strong>}
+          {n.body && <span className="sticky-body">{n.body}</span>}
+          {n.linkedItemIds.length > 0 && (
+            <span className="sticky-links">
+              {n.linkedItemIds.map((id) => itemById.get(id)).filter(Boolean).map((i) => <span key={i!.id} className="sticky-chip"><IconDoc size={12} /> {i!.code}</span>)}
+            </span>
+          )}
+          <small>{fmt.format(new Date(n.updatedAt))}</small>
+        </button>
+        <button type="button" className="icon-btn icon-btn-sm sticky-delete" aria-label="Delete note" onClick={() => onDeleteNote(n)}><IconTrash size={15} /></button>
+      </li>
+    );
 
   const card = (item: Item) => {
     const linked = notesFor(item);
@@ -747,7 +789,7 @@ function EvidencePane({
           className="ws-card-notes"
           title={`Linked notes: ${linked.map((n) => n.title).join(", ")}`}
           aria-label={`${linked.length} linked ${linked.length === 1 ? "note" : "notes"} — open ${linked[0].title}`}
-          onClick={() => onOpenNote(linked[0].id)}
+          onClick={() => setEditingId(linked[0].id)}
         >
           <IconNote size={14} />
           {linked.length}
@@ -766,6 +808,7 @@ function EvidencePane({
     );
   };
 
+  const empty = items.length === 0 && notes.length === 0 && composeKey === null;
   return (
     <div
       className={`ws-evidence ${over ? "is-over" : ""}`}
@@ -779,88 +822,25 @@ function EvidencePane({
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
       onDrop={onDrop}
     >
-      {items.length > 0 ? (
-        <ul className={view === "grid" ? "ws-grid" : "ws-list"}>{items.map(card)}</ul>
+      {empty ? (
+        <p className="ws-empty-drop"><span>{over ? "Drop to add it to this folder" : <>Drag evidence here from the right, or use the <IconPlus size={16} aria-hidden /> button above to add evidence or a note.</>}</span></p>
       ) : (
-        <p className="ws-empty-drop"><span>{over ? "Drop to add it to this folder" : <>Drag evidence here from the right, or use the <IconPlus size={16} aria-hidden /> button above.</>}</span></p>
-      )}
-    </div>
-  );
-}
-
-/**
- * Folder notes: a composer at the top (nothing is saved until something is written) and the notes as
- * cards below. Click a card to edit it in place; edits save as you type, and a note emptied out is deleted.
- */
-function NotesPane({
-  folderName,
-  notes,
-  items,
-  editingId,
-  setEditingId,
-  composeTick,
-  onCreate,
-  onAutosave,
-  onDiscard,
-  onDelete,
-}: {
-  folderName: string;
-  notes: Note[];
-  items: Item[];
-  editingId: string | null;
-  setEditingId: (id: string | null) => void;
-  composeTick: number;
-  onCreate: (patch: NoteDraft) => void;
-  onAutosave: (id: string, patch: NoteDraft) => void;
-  onDiscard: (id: string) => void;
-  onDelete: (n: Note) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const shown = query ? notes.filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(query.toLowerCase())) : notes;
-  const itemById = new Map(items.map((i) => [i.id, i]));
-
-  // A note opened from an evidence card's badge scrolls into view.
-  useEffect(() => {
-    if (editingId) document.getElementById(`note-${editingId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [editingId]);
-
-  return (
-    <div className="notes">
-      <NoteComposer key={composeTick} folderName={folderName} items={items} autoFocus={composeTick > 0} onCreate={onCreate} />
-      {notes.length > 3 && (
-        <div className="input-wrap notes-search">
-          <IconSearch size={18} />
-          <input className="input" type="search" aria-label="Search notes" placeholder="Search notes…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-      )}
-      {notes.length === 0 ? (
-        <p className="notes-empty">No notes yet. Anything you write above stays in this folder and is visible only to you.</p>
-      ) : shown.length === 0 ? (
-        <p className="notes-empty">No notes match “{query}”.</p>
-      ) : (
-        <ul className="note-cards">
-          {shown.map((n) =>
-            n.id === editingId ? (
-              <li key={n.id} id={`note-${n.id}`} className="note-card is-editing">
-                <NoteCardEditor note={n} items={items} onAutosave={onAutosave} onDiscard={onDiscard} onDelete={onDelete} onDone={() => setEditingId(null)} />
-              </li>
-            ) : (
-              <li key={n.id} id={`note-${n.id}`} className="note-card">
-                <button type="button" className="note-card-open" onClick={() => setEditingId(n.id)} aria-label={`Edit note: ${n.title === DEFAULT_NOTE_TITLE ? n.body.slice(0, 40) : n.title}`}>
-                  {n.title !== DEFAULT_NOTE_TITLE && <strong>{n.title}</strong>}
-                  {n.body && <span className="note-card-body">{n.body}</span>}
-                  {n.linkedItemIds.length > 0 && (
-                    <span className="note-card-links">
-                      {n.linkedItemIds.map((id) => itemById.get(id)).filter(Boolean).map((i) => <span key={i!.id} className="tl-chip"><IconDoc size={13} /> {i!.code}</span>)}
-                    </span>
-                  )}
-                  <small>{fmt.format(new Date(n.updatedAt))}</small>
-                </button>
-                <button type="button" className="icon-btn icon-btn-sm note-card-delete" aria-label="Delete note" onClick={() => onDelete(n)}><IconTrash size={15} /></button>
-              </li>
-            ),
+        <ul className={view === "grid" ? "ws-grid" : "ws-list"}>
+          {composeKey !== null && (
+            <li key={`compose-${composeKey}`} className="sticky is-editing">
+              <NoteComposer
+                folderName={folder.name}
+                items={items}
+                onCreate={(patch) => {
+                  onCreateNote(patch);
+                  onCloseComposer();
+                }}
+                onCancel={onCloseComposer}
+              />
+            </li>
           )}
+          {notes.map(sticky)}
+          {items.map(card)}
         </ul>
       )}
     </div>
@@ -885,60 +865,47 @@ function LinkChips({ items, linked, setLinked }: { items: Item[]; linked: string
   );
 }
 
-function NoteComposer({ folderName, items, autoFocus, onCreate }: { folderName: string; items: Item[]; autoFocus: boolean; onCreate: (patch: NoteDraft) => void }) {
-  const [open, setOpen] = useState(autoFocus);
+function NoteComposer({ folderName, items, onCreate, onCancel }: { folderName: string; items: Item[]; onCreate: (patch: NoteDraft) => void; onCancel: () => void }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [linked, setLinked] = useState<string[]>([]);
   const hasText = Boolean(title.trim() || body.trim());
-  const reset = () => {
-    setTitle("");
-    setBody("");
-    setLinked([]);
-    setOpen(false);
-  };
   const submit = () => {
     if (!hasText) return;
     onCreate({ title: title.trim() || DEFAULT_NOTE_TITLE, body: body.trim(), linkedItemIds: linked });
-    reset();
   };
   return (
     <form
-      className={`note-composer${open ? " is-open" : ""}`}
+      className="note-edit"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
+      onKeyDown={(e) => e.key === "Escape" && !hasText && onCancel()}
     >
-      {open && <input className="input note-composer-title" aria-label="Note title (optional)" placeholder="Title (optional)" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />}
+      <input className="input note-composer-title" aria-label="Note title (optional)" placeholder="Title (optional)" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
       <textarea
         className="textarea"
         aria-label="New note"
         placeholder={`Write a note in “${folderName}”…`}
-        rows={open ? 4 : 1}
+        rows={4}
         value={body}
         maxLength={50000}
-        autoFocus={autoFocus}
-        onFocus={() => setOpen(true)}
+        autoFocus
         onChange={(e) => setBody(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             submit();
           }
-          if (e.key === "Escape" && !hasText) reset();
         }}
       />
-      {open && (
-        <>
-          <LinkChips items={items} linked={linked} setLinked={setLinked} />
-          <div className="note-composer-foot">
-            <span className="faint">Ctrl + Enter to add</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>Cancel</button>
-            <button type="submit" className="btn btn-primary btn-sm" disabled={!hasText}><IconPlus size={16} /> Add note</button>
-          </div>
-        </>
-      )}
+      <LinkChips items={items} linked={linked} setLinked={setLinked} />
+      <div className="note-composer-foot">
+        <span className="faint">Ctrl + Enter to add</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn btn-primary btn-sm" disabled={!hasText}><IconPlus size={16} /> Add note</button>
+      </div>
     </form>
   );
 }
@@ -966,7 +933,7 @@ function NoteCardEditor({
   const dirty = title !== shownTitle(note.title) || body !== note.body || linked.join() !== note.linkedItemIds.join();
   const empty = isEmptyNote(patch);
 
-  // Save a moment after typing stops. On close (Done, another card, another tab or folder) save what is
+  // Save a moment after typing stops. On close (Done, another sticky, another folder) save what is
   // pending, or delete the note if it was emptied. Nothing is pending on mount, so a remount is harmless.
   const latest = useRef({ patch, dirty, empty });
   useEffect(() => {
