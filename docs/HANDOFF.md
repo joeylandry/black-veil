@@ -121,7 +121,7 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 - Browser walk-throughs (Playwright) of all fifteen simulation workspaces, a full Stage I run (autosave,
   reload, submit, results, Batch 01 released to the office), SQL, API, pipeline and code runners, the Game
   Master review flow and the finale open → submit → mark flow.
-- `npm run evidence:check` — 458 continuity checks. Batch 01: inventory, classifications, 100 unique registry
+- `npm run evidence:check` — 459 continuity checks. Batch 01: inventory, classifications, 100 unique registry
   entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks.
   Batch 04 (1924): exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
   built files present and in step with the content. Batch 03 (private affairs): hotel dates, times, one room and

@@ -1,7 +1,7 @@
 /**
  * Renderers for Batch 03 (BV-021 … BV-028). Each issuer keeps its own paper:
  *   - the Hotel Vendome: selected entries from its register, typed on the hotel's paper (BV-021);
- *   - The Black Veil's own book of appointments and private rooms, on the house's ledger paper (BV-026);
+ *   - a slip from The Black Veil's book of private-room appointments, on the house's black-and-gold card (BV-026);
  *   - three private letters, each in its writer's own hand and on his or her own paper (BV-022, 027, 028);
  *   - a typed dossier from the Proprietor's private files, under the house's device; its classification is
  *     given once, at the foot (BV-024).
@@ -101,46 +101,61 @@ export function HotelExtract({ c, mode }: { c: Content; mode: Mode }) {
   );
 }
 
-/* ───────────────────────────── BV-026 The Black Veil's own register ───────────────────────────── */
+/* ───────────────────────────── BV-026 The Black Veil's appointment slip ───────────────────────────── */
 
 /**
- * One page of the house's book of appointments and private rooms, on the same ledger paper and under the
- * same house heading as the Guest and Membership Registry (BV-004), filled in by hand.
+ * A slip from the house's book of private-room appointments: a small card printed black and gold like the
+ * masquerade programme (BV-003), with its counterfoil edge, filled in by hand and stamped paid. Kept a while
+ * in a pocket or a drawer: folded once, rubbed at the corners, ringed by a cup.
  */
 export function PrivateRooms({ c, classification }: { c: Content; classification: string | null }) {
   const particulars = c.particulars as [string, string][];
-  const columns = c.columns as string[];
   return (
-    <div className="paper ledger bv-rooms">
-      <header className="ledger-head">
-        <p className="ledger-house">{String(c.house)}</p>
-        <h2>{String(c.title)}</h2>
-        <p className="ledger-sub">{String(c.date)}</p>
-      </header>
-      <table className="ledger-table bv-rooms-table">
-        <thead>
-          <tr>
-            {columns.map((col) => (
-              <th key={col}>{col}</th>
+    <div className="bv-slip-wrap">
+      <div className="bv-slip">
+        <div className="bv-slip-stub" aria-hidden>
+          <span>{String(c.slip)}</span>
+        </div>
+        <div className="bv-slip-body">
+          <header className="bv-slip-head">
+            <div className="deco-fan bv-slip-fan" aria-hidden />
+            <p className="bv-slip-house">{String(c.house)}</p>
+            <p className="bv-slip-addr">{String(c.address)}</p>
+          </header>
+          <div className="bv-slip-titles">
+            <p className="bv-slip-title">{String(c.title)}</p>
+            <p className="bv-slip-sub">
+              {String(c.subtitle)} <span className="bv-slip-no">{String(c.slip)}</span>
+            </p>
+          </div>
+          <dl className="bv-slip-fields">
+            <div className="bv-slip-row bv-slip-date">
+              <dt>Date</dt>
+              <dd className="ink">{String(c.date)}</dd>
+            </div>
+            {particulars.map(([k, v]) => (
+              <div key={k} className="bv-slip-row">
+                <dt>{k}</dt>
+                <dd className="ink">
+                  {v.split(" / ").map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </dd>
+              </div>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {particulars.map(([k, v]) => (
-            <tr key={k}>
-              <th scope="row">{k}</th>
-              <td className="hand">{v}</td>
-            </tr>
-          ))}
-          <tr className="bv-rooms-remarks">
-            <th scope="row">Remarks</th>
-            <td className="hand">{String(c.remarks)}</td>
-          </tr>
-        </tbody>
-      </table>
-      <footer className="ledger-foot">
-        {classification && <p className="doc-classification">{classification}</p>}
-      </footer>
+            <div className="bv-slip-row bv-slip-remarks">
+              <dt>Remarks</dt>
+              <dd className="ink">{String(c.remarks)}</dd>
+            </div>
+          </dl>
+          {typeof c.stamp === "string" && (
+            <div className="rubber-stamp bv-slip-stamp" aria-label={c.stamp}>
+              <span>{c.stamp}</span>
+            </div>
+          )}
+          {classification && <p className="bv-slip-class">{classification}</p>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -232,7 +247,6 @@ export function Dossier({ c, classification }: { c: Content; classification: str
             ))}
           </section>
         ))}
-        <p className="ds-footer">{String(c.footer)}</p>
       </div>
       {classification && <p className="doc-classification ds-class">{classification}</p>}
     </div>

@@ -207,7 +207,6 @@ export const BATCH_03: SeedEvidence[] = [
           paragraphs: ["Additional records are required before the information is presented to the subject or his associates."],
         },
       ],
-      footer: "Prepared for the private files of {{victim}}.",
     },
   },
   {
@@ -252,9 +251,11 @@ export const BATCH_03: SeedEvidence[] = [
     classification: "BLACK VEIL CONFIDENTIAL",
     content: {
       house: "The Black Veil",
-      title: "Appointments and Private Rooms",
+      address: "118 Northern Avenue · Boston",
+      title: "Private Rooms",
+      subtitle: "Appointment",
+      slip: "No. 417",
       date: PRIVATE_MEETING.date,
-      columns: ["Entry", "Particulars"],
       particulars: [
         ["Time reserved", PRIVATE_MEETING.time],
         ["Room", PRIVATE_MEETING.room],
@@ -265,6 +266,7 @@ export const BATCH_03: SeedEvidence[] = [
         ["Purpose", "Not stated"],
       ],
       remarks: "Both gentlemen arrived separately. Mr. Ashford departed first. Mr. Whitlock remained several minutes afterward.",
+      stamp: "Paid",
     },
   },
   {

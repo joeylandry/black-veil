@@ -418,6 +418,8 @@ export function documentWidth(renderer: string) {
       return 900;
     case "letter":
       return 700;
+    case "private-rooms":
+      return 640;
     default:
       return 816;
   }

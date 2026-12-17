@@ -255,13 +255,15 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
   1925 to Oct. 21, 1926, mostly Thursdays, all between 7 and midnight, one room, no overnight stay. "Supper for
   two sent up" (four times) and "Flowers sent up" (once) suggest company without naming it. No visit on
   Oct. 24, 1926 (the day of the meeting at The Black Veil) and none after Oct. 21.
-- **BV-026 — The Black Veil: Record of a Private Meeting.** Owner revision: the meeting took place at The Black
-  Veil, not at the hotel. It is now a page of the house's own book of **Appointments and Private Rooms** for
-  Sunday, October 24, 1926, on the ledger paper and under the house heading of the Guest and Membership
-  Registry (BV-004), classified **BLACK VEIL CONFIDENTIAL** like the house's other registers. The approved
-  particulars are kept ("Approx." for "Approximately"), with "Parlour No. 3" replaced by **Room: Library** (a
-  room on the BV-005 plan, next to the Proprietor's Office; choose another if you prefer). The clerk's note is
-  now the entry's *Remarks*, unsigned, so it names no member of staff. Nothing on it is certified or refers to
+- **BV-026 — The Black Veil: Record of a Private Meeting.** Owner revisions: the meeting took place at The
+  Black Veil, not at the hotel, and the record is a small worn card. It is a slip from the house's **Private
+  Rooms** appointment book for Sunday, October 24, 1926: printed black and gold like the programme (BV-003),
+  with the house name, fan and address (118 Northern Avenue), a torn counterfoil edge, the particulars
+  handwritten, a red "PAID" stamp, and wear (a fold, rubbed corners, cup rings). Classified **BLACK VEIL
+  CONFIDENTIAL** like the house's other registers. The approved particulars are kept ("Approx." for
+  "Approximately"), with "Parlour No. 3" replaced by **Room: Library** (a room on the BV-005 plan, next to the
+  Proprietor's Office; choose another if you prefer). The clerk's note is the slip's *Remarks*, unsigned, so it
+  names no member of staff. The slip number (**No. 417**) is invented. Nothing on it is certified or refers to
   the police.
 - **Whitlock's letter (BV-027)** has no addressee (as drafted), so it reads as a letter never sent; it is dated
   **Oct. 27th, 1925** (the brief gave only October 1925) on plain folded paper, with one word struck out
@@ -273,8 +275,10 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
 - **Eleanor's letter (BV-022)** — Monday, October 12th, 1925, on her own monogrammed notepaper (initial E).
   "anymore" → "any more" (period spelling). No address or sister's name, so nothing new is introduced.
 - **The dossier (BV-024)** is the first **BLACK VEIL HIGHLY CONFIDENTIAL** document. It carries the house name
-  and the Proprietor's device (the B V and fan from BV-020); the body is the draft's, typed. Owner revision: the
-  "Highly Confidential" marking under the heading was removed; the classification appears once, at the foot.
+  and the Proprietor's device (the B V and fan from BV-020); the body is the draft's, typed. Owner revisions:
+  the "Highly Confidential" marking under the heading was removed (the classification appears once, at the
+  foot), and the draft's closing line "Prepared for the private files of John H. Johnson" was dropped, since he
+  would not write that of his own file.
 - **Hands.** Three new handwriting fonts, one per writer: La Belle Aurore (Eleanor), Homemade Apple (Whitlock)
   and Mr De Haviland (Ashford; replaced Petit Formal Script at the owner's request). Credits in
   `src/app/fonts/FONTS.md`.
