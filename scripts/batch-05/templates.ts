@@ -155,6 +155,12 @@ function typed(text: string, x: number, y: number, r: () => number, cls = "") {
   return `<div class="tl ${cls}" style="left:${f(x)}px;top:${f(y)}px">${cells}</div>`;
 }
 
+/** The classification typed at the foot of a sheet, centred, in the red half of the ribbon (as on BV-030). */
+const FOOT_CELL = 9.6;
+function typedFooter(text: string, sheetWidth: number, y: number, seed: number) {
+  return typed(text, Math.round((sheetWidth - text.length * FOOT_CELL) / 2), y, rng(seed), "red");
+}
+
 const TYPE_CSS = (cell: number, size: number, family: string, ink: string) => `
 .tl{position:absolute;z-index:2;white-space:pre;font-family:${family},monospace;font-size:${size}px;line-height:1;color:${ink};height:${size}px}
 .tl i{display:inline-block;width:${cell}px;text-align:center;font-style:normal}
@@ -468,7 +474,7 @@ export function gatheringPlan() {
   const MW = PLAN_W;
   const MH = Math.round(map.height);
   const W = MW + MARGIN * 2;
-  const H = MH + MARGIN * 2 + 34;
+  const H = MH + MARGIN * 2 + 52;
   const MX = MARGIN;
   const MY = MARGIN;
   const at = (lat: number, lon: number): Pt => {
@@ -584,11 +590,10 @@ ${letter("PRICE 50 CENTS", MX + MW, 14, { size: 6.5, anchor: "end", seed: 342 })
   paragraph(PLAN.marks.placeNote, { ...RED, xHeight: 9.5 }, 230).forEach((w, i) => ink.push(place(w, note[0] + 36, note[1] + 22 + i * 22, { rotate: -2 })));
   ink.push(place(write(PLAN.marks.place, { ...RED, xHeight: 13, capScale: 1.3, seed: 3240 }), sn[0] + 34, sn[1] + 26));
 
-  const [st1, st2] = PLAN.classification.split(/(?<=VEIL) /);
   const sheet = `<section class="sheet chart">
   ${printed.join("")}
   ${ink.join("")}
-  ${stamp([st1, st2], { x: MX + 1330, y: MY + 128, rotate: -4, color: "#a52a22", size: 19, double: true })}
+  ${typedFooter(PLAN.classification, W, MY + MH + 64, 32)}
   <div class="fold v" style="left:${f(W / 2)}px"></div><div class="fold h" style="top:${f(H / 2)}px"></div>
   </section>`;
 
@@ -603,7 +608,7 @@ ${letter("PRICE 50 CENTS", MX + MW, 14, { size: 6.5, anchor: "end", seed: 342 })
 .fold.v{top:0;bottom:0;width:3px;background:rgba(255,255,255,.22);box-shadow:3px 0 5px rgba(50,40,25,.14)}
 .fold.h{left:0;right:0;height:3px;background:rgba(255,255,255,.22);box-shadow:0 3px 5px rgba(50,40,25,.14)}
 .hw{z-index:5}
-.stamp{z-index:8}
+${TYPE_CSS(FOOT_CELL, 15, "Courier", "#24202a")}
 `;
   return page("BV-032", css, sheet);
 }
@@ -752,7 +757,7 @@ export function masterRegister(proof = false) {
   ${stain.join("")}
   ${ink.join("")}
   ${stainSvg}
-  ${stamp([R.classification], { x: 1214, y: 52, rotate: 3, color: "#a52a22", size: 16, double: true })}
+  ${typedFooter(R.classification, W, H - 62, 33)}
   </section>`;
 
   const css = `
@@ -762,7 +767,8 @@ export function masterRegister(proof = false) {
 .rules{position:absolute;left:0;top:0;z-index:1}
 .stain{position:absolute;left:0;top:0;z-index:4;mix-blend-mode:multiply;pointer-events:none}
 .band{position:absolute;left:40px;right:40px;z-index:2;mix-blend-mode:multiply}
-.stamp{z-index:7}
+${TYPE_CSS(FOOT_CELL, 15, "Courier", "#24202a")}
+.tl{z-index:7}
 ${proof ? `#stack{flex-direction:row;align-items:flex-start}
 .proofnotes{width:560px;padding:28px 30px;background:#fbfaf6;color:#1b1b1b;font:14px/1.5 system-ui,sans-serif}
 .proofnotes h2{margin:0 0 8px;font-size:18px;color:#a3201a}.proofnotes .key{display:inline-block;width:26px;height:12px;margin-right:8px;vertical-align:middle;border:1px solid #999}

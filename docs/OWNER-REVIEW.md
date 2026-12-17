@@ -128,7 +128,8 @@ survivors, no Jeweler, nothing of Cassie's fate, the maid or the brother, and no
   (Oct. 31): the documents say nothing of how the two relate.
 - **Classifications** use the established form, without the brief's dash: BV-030 **BLACK VEIL CONFIDENTIAL**,
   BV-031 **BLACK VEIL INTERNAL**, BV-032 and BV-033 **BLACK VEIL HIGHLY CONFIDENTIAL** (the first use of that
-  level for the 1924 house). BV-029 is a government paper and carries the Bureau's own CONFIDENTIAL stamp, not a
+  level for the 1924 house). The house's classification is typed at the foot of each of its papers in the red of
+  a two-colour ribbon, never stamped. BV-029 is a government paper and carries the Bureau's own CONFIDENTIAL stamp, not a
   house classification.
 - **BV-029 (Bureau of Investigation).** Never "FBI" (that name dates from 1935). The file number (61-118), the
   Special Agent in Charge (L. D. Haskell), the two agents (R. M. Conant, T. J. Dwyer) and Informant B-7 are
