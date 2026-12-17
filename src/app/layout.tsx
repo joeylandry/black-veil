@@ -49,7 +49,7 @@ const signature = localFont({ src: "./fonts/mrs-saint-delafield-latin-400-normal
 /* Three private hands for the Batch 03 letters, one per writer (Eleanor, Whitlock, Ashford). */
 const handEleanor = localFont({ src: "./fonts/la-belle-aurore-latin-400-normal.woff2", variable: "--font-hand-eleanor", display: "swap" });
 const handWhitlock = localFont({ src: "./fonts/homemade-apple-latin-400-normal.woff2", variable: "--font-hand-whitlock", display: "swap" });
-const handAshford = localFont({ src: "./fonts/petit-formal-script-latin-400-normal.woff2", variable: "--font-hand-ashford", display: "swap" });
+const handAshford = localFont({ src: "./fonts/mr-de-haviland-latin-400-normal.woff2", variable: "--font-hand-ashford", display: "swap" });
 const deco = localFont({ src: "./fonts/poiret-one-latin-400-normal.woff2", variable: "--font-deco", display: "swap" });
 const bodoni = localFont({ src: "./fonts/bodoni-moda-display-600.ttf", variable: "--font-bodoni", display: "swap" });
 

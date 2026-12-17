@@ -175,13 +175,22 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
   she does not see them. Age 22 is new.
 - **The same words twice.** Mrs. ___ (BV-023, 10:30, Dining Room) and the gentleman (BV-025, before the toast,
   Proprietor's Office) both say "You are not going to get away with this." — kept exactly, as briefed.
-- **Hotel Vendome.** A real Boston hotel (Commonwealth Avenue at Dartmouth Street); its clerks, the "Office of
-  Records", Room 316, Parlour No. 3 and the chief clerk **F. W. Doherty** are invented. 39 evenings from Apr. 16,
+- **Hotel Vendome (BV-021).** A real Boston hotel (Commonwealth Avenue at Dartmouth Street); its clerks' initials
+  and Room 316 are invented. Owner revision: the sheet is headed only "Selected Entries, April 1925 to October
+  1926". It does not say who copied the entries, for whom or when: there is no police request, no Callahan, no
+  certificate and no clerk's note (the brief's note and November 6 certification were removed). The names in it
+  (his full name, "J. A.", "Mr. Johnson A.") are the only link to the Proprietor. 39 evenings from Apr. 16,
   1925 to Oct. 21, 1926, mostly Thursdays, all between 7 and midnight, one room, no overnight stay. "Supper for
   two sent up" (four times) and "Flowers sent up" (once) suggest company without naming it. No visit on
-  Oct. 24, 1926 (the parlour meeting) and none after Oct. 21. Both extracts share one letterhead and office.
-- **BV-026** keeps the approved particulars word for word; "Approx." for "Approximately" to fit the register's
-  hand. The clerk's initials (T. R.) and the certifying signature are new.
+  Oct. 24, 1926 (the day of the meeting at The Black Veil) and none after Oct. 21.
+- **BV-026 — The Black Veil: Record of a Private Meeting.** Owner revision: the meeting took place at The Black
+  Veil, not at the hotel. It is now a page of the house's own book of **Appointments and Private Rooms** for
+  Sunday, October 24, 1926, on the ledger paper and under the house heading of the Guest and Membership
+  Registry (BV-004), classified **BLACK VEIL CONFIDENTIAL** like the house's other registers. The approved
+  particulars are kept ("Approx." for "Approximately"), with "Parlour No. 3" replaced by **Room: Library** (a
+  room on the BV-005 plan, next to the Proprietor's Office; choose another if you prefer). The clerk's note is
+  now the entry's *Remarks*, unsigned, so it names no member of staff. Nothing on it is certified or refers to
+  the police.
 - **Whitlock's letter (BV-027)** has no addressee (as drafted), so it reads as a letter never sent; it is dated
   **Oct. 27th, 1925** (the brief gave only October 1925) on plain folded paper, with one word struck out
   ("threats", replaced by "insinuations"). It says "the jewels", not "the necklace", which was commissioned
@@ -191,10 +200,12 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
   the foot are additions; the text is the draft's.
 - **Eleanor's letter (BV-022)** — Monday, October 12th, 1925, on her own monogrammed notepaper (initial E).
   "anymore" → "any more" (period spelling). No address or sister's name, so nothing new is introduced.
-- **The dossier (BV-024)** is the first **BLACK VEIL HIGHLY CONFIDENTIAL** document. It carries the house name,
-  the Proprietor's device (the B V and fan from BV-020) and a red marking; the body is the draft's, typed.
+- **The dossier (BV-024)** is the first **BLACK VEIL HIGHLY CONFIDENTIAL** document. It carries the house name
+  and the Proprietor's device (the B V and fan from BV-020); the body is the draft's, typed. Owner revision: the
+  "Highly Confidential" marking under the heading was removed; the classification appears once, at the foot.
 - **Hands.** Three new handwriting fonts, one per writer: La Belle Aurore (Eleanor), Homemade Apple (Whitlock)
-  and Petit Formal Script (Ashford). Credits in `src/app/fonts/FONTS.md`.
+  and Mr De Haviland (Ashford; replaced Petit Formal Script at the owner's request). Credits in
+  `src/app/fonts/FONTS.md`.
 
 ## Batch 01 changes made for Batch 02 (the supplemental investigation)
 

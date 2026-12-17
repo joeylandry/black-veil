@@ -26,11 +26,12 @@ database or email account has been provisioned from this work.
   statements of the butler, the footman and a hired server, the jeweler's and mask maker's bills with the
   house cash-book folio, the kitchen book, the Medical Examiner's supplementary report (Vesperine), and the
   police property register. Rendered as HTML like Batch 01. Open questions in `docs/OWNER-REVIEW.md`.
-- **Batch 03** — private affairs, BV-021…BV-028: two certified extracts from the Hotel Vendome's books (the
-  Proprietor's evening visits, 1925–1926; the Whitlock–Ashford parlour meeting of Oct. 24, 1926), Eleanor's letter
-  to her sister, the kitchen maid's statement, Harris's further statement, a Black Veil HIGHLY CONFIDENTIAL dossier
-  on the Industrialist, Whitlock's 1925 letter and Ashford's letter to Whitlock. Rendered as HTML (three new
-  renderers: `hotel-extract`, `letter`, `dossier`); each letter has its writer's own hand. See `docs/OWNER-REVIEW.md`.
+- **Batch 03** — private affairs, BV-021…BV-028: selected entries from the Hotel Vendome's register (the
+  Proprietor's evening visits, 1925–1926), The Black Veil's own record of the Whitlock–Ashford meeting in the
+  Library on Oct. 24, 1926, Eleanor's letter to her sister, the kitchen maid's statement, Harris's further
+  statement, a Black Veil HIGHLY CONFIDENTIAL dossier on the Industrialist, Whitlock's 1925 letter and Ashford's
+  letter to Whitlock. Rendered as HTML (four new renderers: `hotel-extract`, `private-rooms`, `letter`,
+  `dossier`); each letter has its writer's own hand. See `docs/OWNER-REVIEW.md`.
 - **Evidence reserve** — the 1924 club (BV-010 house rules and register of the twenty original members, BV-011
   the original masquerade invitation, BV-012 and BV-013 Boston front pages of Nov. 1 and 2, 1924), first released
   as Batch 02, is held in reserve: in no batch, invisible to every office, intact with its files, listed in Admin
@@ -111,11 +112,11 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 - Browser walk-throughs (Playwright) of all fifteen simulation workspaces, a full Stage I run (autosave,
   reload, submit, results, Batch 01 released to the office), SQL, API, pipeline and code runners, the Game
   Master review flow and the finale open → submit → mark flow.
-- `npm run evidence:check` — 384 continuity checks. Batch 01: inventory, classifications, 100 unique registry
+- `npm run evidence:check` — 387 continuity checks. Batch 01: inventory, classifications, 100 unique registry
   entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks.
   1924 reserve: exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
   built files present and in step with the content. Batch 03 (private affairs): hotel dates, times, one room and
-  no overnight stay, statements against Batches 01–02, letters against the commissions and the parlour meeting,
+  no overnight stay, statements against Batches 01–02, letters against the commissions and the private meeting,
   tokens, no solution. Batch 02 (supplemental): exhibits against artifacts, amounts, exact and
   ordered kitchen times against the programme, the glass-and-champagne sequence in every document, and nothing
   cleared, accused or connected to the necklace or masks.

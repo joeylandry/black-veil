@@ -7,7 +7,7 @@ import type { FloorPlanContent } from "@/content/batch-01/floor-plan";
 import { FloorSvg, ScaleBar } from "./floor-plan-svg";
 import { PhotoPrint } from "./photo-print";
 import { Papers, PoliceLetter, PropertyRegister, Statement } from "./batch-02";
-import { Dossier, HotelExtract, Letter } from "./batch-03";
+import { Dossier, HotelExtract, Letter, PrivateRooms } from "./batch-03";
 
 type Content = Record<string, unknown>;
 export type RenderMode = "full" | "thumb";
@@ -389,6 +389,8 @@ export function DocumentRenderer({ doc, mode = "full" }: { doc: RenderableDoc; m
       return <HotelExtract c={c} mode={mode} />;
     case "letter":
       return <Letter c={c} mode={mode} />;
+    case "private-rooms":
+      return <PrivateRooms c={c} classification={doc.classification} />;
     case "dossier":
       return <Dossier c={c} classification={doc.classification} />;
     case "photograph":

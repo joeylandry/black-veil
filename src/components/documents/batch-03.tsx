@@ -1,9 +1,10 @@
 /**
  * Renderers for Batch 03 (BV-021 … BV-028). Each issuer keeps its own paper:
- *   - the Hotel Vendome: one engraved letterhead and one certifying office for both of its extracts — a long
- *     typed transcript of the register (BV-021) and a page of the parlour register filled in by hand (BV-026);
+ *   - the Hotel Vendome: selected entries from its register, typed on the hotel's paper (BV-021);
+ *   - The Black Veil's own book of appointments and private rooms, on the house's ledger paper (BV-026);
  *   - three private letters, each in its writer's own hand and on his or her own paper (BV-022, 027, 028);
- *   - a typed dossier from the Proprietor's private files, under the house's own marks (BV-024).
+ *   - a typed dossier from the Proprietor's private files, under the house's device; its classification is
+ *     given once, at the foot (BV-024).
  * The police statements (BV-023, BV-025) use the Batch 02 statement form, as the same detective took them.
  * Server components; text stays text.
  */
@@ -14,8 +15,7 @@ type Content = Record<string, unknown>;
 type Mode = "full" | "thumb";
 
 /* ───────────────────────────── Hotel Vendome ───────────────────────────── */
-type Hotel = { name: string; address: string; city: string; office: string };
-type Notation = { heading: string; text: string; initials: string };
+type Hotel = { name: string; address: string; city: string };
 type Visit = { year: string; date: string; name: string; room: string; arrived: string; left: string; clerk: string; remarks: string };
 
 function HotelHead({ hotel, title, subtitle }: { hotel: Hotel; title: string; subtitle: string }) {
@@ -29,7 +29,6 @@ function HotelHead({ hotel, title, subtitle }: { hotel: Hotel; title: string; su
       <p className="hv-addr">
         {hotel.address} <span className="hv-dot">·</span> {hotel.city}
       </p>
-      <p className="hv-office">{hotel.office}</p>
       <div className="hv-rule" aria-hidden />
       <h2 className="hv-title">{title}</h2>
       <p className="hv-sub">{subtitle}</p>
@@ -37,41 +36,8 @@ function HotelHead({ hotel, title, subtitle }: { hotel: Hotel; title: string; su
   );
 }
 
-function HotelCertificate({ c }: { c: Content }) {
-  const stamp = c.stamp as string[];
-  const notation = c.notation as Notation | undefined;
-  return (
-    <>
-      {notation && (
-        <div className="hv-note">
-          <span className="hv-note-head">{notation.heading}.</span>
-          <span className="ink"> {notation.text} </span>
-          <span className="ink hv-note-init">{notation.initials}</span>
-        </div>
-      )}
-      <footer className="hv-cert">
-        <div className="rubber-stamp hv-stamp" aria-label={stamp.join(" ")}>
-          {stamp.map((line, i) => (
-            <span key={i}>{line}</span>
-          ))}
-        </div>
-        <div className="hv-cert-text tw">
-          <p>{String(c.certification)}</p>
-          <p>{String(c.certifiedAt)}</p>
-          <p className="hv-sign">
-            <span className="sig-signed">{String(c.signature)}</span>
-            <span>
-              {String(c.signature)}, {String(c.signatureTitle)}
-            </span>
-          </p>
-        </div>
-      </footer>
-    </>
-  );
-}
-
-/** BV-021: the typed transcript of the register, year by year, on as many sheets as it needs. */
-function HotelRegisterExtract({ c, mode }: { c: Content; mode: Mode }) {
+/** BV-021: selected entries from the register, typed out year by year on as many sheets as they need. */
+export function HotelExtract({ c, mode }: { c: Content; mode: Mode }) {
   const hotel = c.hotel as Hotel;
   const entries = c.entries as Visit[];
   const columns = c.columns as string[];
@@ -87,13 +53,10 @@ function HotelRegisterExtract({ c, mode }: { c: Content; mode: Mode }) {
           <section key={pi} className="papers-sheet" aria-label={`Sheet ${pi + 1}`}>
             <div className="paper hotel">
               {pi === 0 ? (
-                <>
-                  <HotelHead hotel={hotel} title={String(c.title)} subtitle={String(c.subtitle)} />
-                  <p className="tw hv-preface">{String(c.preface)}</p>
-                </>
+                <HotelHead hotel={hotel} title={String(c.title)} subtitle={String(c.subtitle)} />
               ) : (
                 <p className="hv-cont">
-                  {hotel.name} <span className="hv-dot">·</span> Extract, continued
+                  {hotel.name} <span className="hv-dot">·</span> {String(c.title)}, continued
                 </p>
               )}
               <table className="hv-table tw">
@@ -128,7 +91,7 @@ function HotelRegisterExtract({ c, mode }: { c: Content; mode: Mode }) {
                   })}
                 </tbody>
               </table>
-              {last ? <HotelCertificate c={c} /> : <p className="tw hv-over">(Over.)</p>}
+              {!last && <p className="tw hv-over">(Over.)</p>}
               <p className="hv-sheet">Sheet {pi + 1} of {pages.length}</p>
             </div>
           </section>
@@ -138,15 +101,23 @@ function HotelRegisterExtract({ c, mode }: { c: Content; mode: Mode }) {
   );
 }
 
-/** BV-026: one entry from the parlour register, the printed ruling filled in by the desk clerk. */
-function ParlourExtract({ c }: { c: Content }) {
-  const hotel = c.hotel as Hotel;
+/* ───────────────────────────── BV-026 The Black Veil's own register ───────────────────────────── */
+
+/**
+ * One page of the house's book of appointments and private rooms, on the same ledger paper and under the
+ * same house heading as the Guest and Membership Registry (BV-004), filled in by hand.
+ */
+export function PrivateRooms({ c, classification }: { c: Content; classification: string | null }) {
   const particulars = c.particulars as [string, string][];
   const columns = c.columns as string[];
   return (
-    <div className="paper hotel hotel-parlour">
-      <HotelHead hotel={hotel} title={String(c.title)} subtitle={String(c.subtitle)} />
-      <table className="hv-form">
+    <div className="paper ledger bv-rooms">
+      <header className="ledger-head">
+        <p className="ledger-house">{String(c.house)}</p>
+        <h2>{String(c.title)}</h2>
+        <p className="ledger-sub">{String(c.date)}</p>
+      </header>
+      <table className="ledger-table bv-rooms-table">
         <thead>
           <tr>
             {columns.map((col) => (
@@ -158,18 +129,20 @@ function ParlourExtract({ c }: { c: Content }) {
           {particulars.map(([k, v]) => (
             <tr key={k}>
               <th scope="row">{k}</th>
-              <td className="ink">{v}</td>
+              <td className="hand">{v}</td>
             </tr>
           ))}
+          <tr className="bv-rooms-remarks">
+            <th scope="row">Remarks</th>
+            <td className="hand">{String(c.remarks)}</td>
+          </tr>
         </tbody>
       </table>
-      <HotelCertificate c={c} />
+      <footer className="ledger-foot">
+        {classification && <p className="doc-classification">{classification}</p>}
+      </footer>
     </div>
   );
-}
-
-export function HotelExtract({ c, mode }: { c: Content; mode: Mode }) {
-  return c.layout === "parlour" ? <ParlourExtract c={c} /> : <HotelRegisterExtract c={c} mode={mode} />;
 }
 
 /* ───────────────────────────── Private letters ───────────────────────────── */
@@ -245,7 +218,6 @@ export function Dossier({ c, classification }: { c: Content; classification: str
       <header className="ds-head">
         <ProprietorDevice size={58} title="The device of The Black Veil" />
         <p className="ds-house">{String(c.house)}</p>
-        <p className="ds-marking">{String(c.marking)}</p>
       </header>
       <div className="tw ds-typed">
         <p className="ds-subject">

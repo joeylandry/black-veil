@@ -1,8 +1,9 @@
 /**
  * Batch 03 — private affairs, 1925–1926. Eight player-facing artifacts, BV-021 … BV-028, that turn the inquiry
- * from the champagne service (Batch 02) to the people around the Proprietor: two extracts from the Hotel
- * Vendome's books, two private letters and a third recovered among Charles Whitlock's papers, a kitchen maid's
- * statement, William Harris's further statement, and a dossier from the Proprietor's own files.
+ * from the champagne service (Batch 02) to the people around the Proprietor: selected entries from the Hotel
+ * Vendome's register, the house's own record of a private meeting at The Black Veil, two private letters and
+ * a third recovered among Charles Whitlock's papers, a kitchen maid's statement, William Harris's further
+ * statement, and a dossier from the Proprietor's own files.
  *
  * Built from the owner's approved drafts (December 2026). Wording is adjusted only where the drafts would
  * contradict the established record or the period:
@@ -27,16 +28,16 @@ import { ROOMS } from "@/content/batch-01/floor-plan";
 const CASE = `Case No. ${EVENT.reportNumber}`;
 const DETECTIVE = `${EVENT.officer}, Detective`;
 
-/* ───────────────────────────── Hotel Vendome (BV-021, BV-026) ───────────────────────────── */
+/* ───────────────────────────── Hotel Vendome (BV-021) ───────────────────────────── */
 
-/** One letterhead and one certifying office for both extracts: they come from the same hotel. */
+/**
+ * The hotel's paper. The sheet says no more than the entries themselves: who copied them out, for whom and
+ * when is not stated on it.
+ */
 export const HOTEL = {
   name: "Hotel Vendome",
   address: "Commonwealth Avenue at Dartmouth Street",
   city: "Boston, Massachusetts",
-  office: "Office of Records",
-  certifiedBy: "F. W. Doherty",
-  certifierTitle: "Chief Clerk",
   room: "316",
 } as const;
 
@@ -87,11 +88,11 @@ export const VENDOME_VISITS: [year: string, date: string, name: string, arrived:
   ["1926", "Oct. 21", "Mr. {{victimFirst}} A.", "8.25", "10.30", "H.M.", "Engaged by telephone. Paid cash"],
 ];
 
-/** The private meeting of October 24, 1926 (BV-026), as entered in the parlour register. */
-export const PARLOUR_MEETING = {
+/** The private meeting of October 24, 1926 (BV-026), as entered in The Black Veil's own register. */
+export const PRIVATE_MEETING = {
   date: "Sunday, October 24, 1926",
   time: "4.30 P.M.",
-  parlour: "No. 3",
+  room: ROOMS.library,
   names: ["Mr. Charles Whitlock", "Mr. Richard Ashford"],
 } as const;
 
@@ -103,27 +104,15 @@ export const BATCH_03: SeedEvidence[] = [
     title: "Hotel Vendome Guest Register: Selected Entries, 1925–1926",
     docType: "Register",
     renderer: "hotel-extract",
-    preparedDate: "1926-11-06",
+    preparedDate: null,
     classification: null,
     content: {
-      layout: "register",
       hotel: HOTEL,
-      title: "Extract from the Register of Arrivals and the Room Book",
-      subtitle: "Selected entries, April 1925 to October 1926",
-      preface: `Made at the request of the Boston Police Department (Det. T. J. Callahan, ${CASE}). Entries are copied in the order in which they stand in the books of this hotel, the name in each case as written by the guest at the desk. Room ${HOTEL.room} was in each case engaged for the evening only. Times are P.M.`,
+      title: "Selected Entries",
+      subtitle: "April 1925 to October 1926",
       columns: ["Date", "Name as entered", "Room", "Arr.", "Left", "Clerk", "Remarks"],
       entries: VENDOME_VISITS.map(([year, date, name, arrived, left, clerk, remarks]) => ({ year, date, name, room: HOTEL.room, arrived, left, clerk, remarks })),
       entriesPerPage: 21,
-      notation: {
-        heading: "Clerk's note",
-        text: "The above entries, under the several names shown, are of one and the same gentleman, known to the clerks of this desk by sight, and believed to be Mr. {{victim}} of The Black Veil, Northern Avenue. No overnight stay is recorded against any of them.",
-        initials: "H. M.",
-      },
-      certification: "I certify that the foregoing is a true extract from the Register of Arrivals and the Room Book of the Hotel Vendome, prepared at the request of the Boston Police Department.",
-      certifiedAt: "Boston, November 6, 1926",
-      signature: HOTEL.certifiedBy,
-      signatureTitle: HOTEL.certifierTitle,
-      stamp: [HOTEL.name, HOTEL.office, "Nov 6 1926"],
     },
   },
   {
@@ -195,7 +184,6 @@ export const BATCH_03: SeedEvidence[] = [
     classification: "BLACK VEIL HIGHLY CONFIDENTIAL",
     content: {
       house: "The Black Veil",
-      marking: "Highly Confidential",
       subject: "{{industrialist}}",
       prepared: "Prepared October 1926",
       sections: [
@@ -257,36 +245,26 @@ export const BATCH_03: SeedEvidence[] = [
   },
   {
     code: "BV-026",
-    title: "Hotel Vendome: Record of a Private Meeting",
+    title: "The Black Veil: Record of a Private Meeting",
     docType: "Register",
-    renderer: "hotel-extract",
-    preparedDate: "1926-11-10",
-    classification: null,
+    renderer: "private-rooms",
+    preparedDate: "1926-10-24",
+    classification: "BLACK VEIL CONFIDENTIAL",
     content: {
-      layout: "parlour",
-      hotel: HOTEL,
-      title: "Appointment and Private Parlour Register",
-      subtitle: `Extract — ${PARLOUR_MEETING.date}`,
+      house: "The Black Veil",
+      title: "Appointments and Private Rooms",
+      date: PRIVATE_MEETING.date,
       columns: ["Entry", "Particulars"],
       particulars: [
-        ["Time reserved", PARLOUR_MEETING.time],
-        ["Parlour", PARLOUR_MEETING.parlour],
-        ["Names entered", PARLOUR_MEETING.names.join(" / ")],
+        ["Time reserved", PRIVATE_MEETING.time],
+        ["Room", PRIVATE_MEETING.room],
+        ["Names entered", PRIVATE_MEETING.names.join(" / ")],
         ["Duration", "Approx. 35 minutes"],
         ["Refreshments", "Coffee, two servings"],
         ["Charge", "Paid in cash"],
         ["Purpose", "Not stated"],
       ],
-      notation: {
-        heading: "Clerk's note",
-        text: "Both gentlemen arrived separately. Mr. Ashford departed first. Mr. Whitlock remained several minutes afterward.",
-        initials: "T. R.",
-      },
-      certification: "Extract certified by the Hotel's Office of Records.",
-      certifiedAt: "Boston, November 10, 1926",
-      signature: HOTEL.certifiedBy,
-      signatureTitle: HOTEL.certifierTitle,
-      stamp: [HOTEL.name, HOTEL.office, "Nov 10 1926"],
+      remarks: "Both gentlemen arrived separately. Mr. Ashford departed first. Mr. Whitlock remained several minutes afterward.",
     },
   },
   {

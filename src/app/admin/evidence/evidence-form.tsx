@@ -16,6 +16,7 @@ const RENDERERS = [
   ["papers", "Bundle of papers (structured)"],
   ["property-register", "Property register (structured)"],
   ["hotel-extract", "Hotel register extract (structured)"],
+  ["private-rooms", "Black Veil private rooms register (structured)"],
   ["letter", "Private letter (structured)"],
   ["dossier", "Black Veil dossier (structured)"],
   ["photograph", "Photograph print"],

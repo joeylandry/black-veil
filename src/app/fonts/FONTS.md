@@ -12,7 +12,7 @@ from the Fontsource npm packages. Copyright remains with their authors:
 - Cedarville Cursive — Kimberly Geswein (handwritten entries in evidence documents)
 - Mrs Saint Delafield — Sudtipos (Alejandro Paul) (signatures in evidence documents)
 - La Belle Aurore — Kimberly Geswein (Eleanor's hand, Batch 03 letters)
-- Petit Formal Script — Pablo Impallari, Brenda Gallo, Rodrigo Fuenzalida (Richard Ashford's hand, Batch 03 letters)
+- Mr De Haviland — Sudtipos (Alejandro Paul) (Richard Ashford's hand, Batch 03 letters)
 
 Homemade Apple — Font Diner (Charles Whitlock's hand, Batch 03 letters) is licensed under the Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0), obtained from the Fontsource npm package.
