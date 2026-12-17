@@ -7,7 +7,7 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | Item | Current state | Where to change it |
 | --- | --- | --- |
 | Victim / wife surname | `Johnson [A-surname TBD]`, `Eleanor [A-surname TBD]`. "Archer" rejected; "Ainsworth" suggested but **not** approved, so not used. | Admin → Settings → Story names (applies to every document at render time) |
-| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. BV-022 (Eleanor) and BV-028 (Ashford) now allude to "1924" without explaining it. | `MEMBER_ROWS` in `src/content/reserve-1924/documents.ts` |
+| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. BV-022 (Eleanor) and BV-028 (Ashford) now allude to "1924" without explaining it. | `MEMBER_ROWS` in `src/content/batch-04/documents.ts` |
 | The Industrialist's name | Not in canon. Batch 02 (BV-014, BV-018) and Batch 03 (BV-024, BV-025) print `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
@@ -51,28 +51,32 @@ account menu replays it). All copy is in `src/content/boot-script.ts`. It is new
 | Batch 01 | BV-001 … BV-009, the masquerade murder | Restoration I |
 | Batch 02 | BV-014 … BV-020, the supplemental investigation (first built as Batch 03) | Restoration II |
 | Batch 03 | BV-021 … BV-028, private affairs (new) | Restoration III |
-| Evidence reserve | BV-010 … BV-013, the 1924 collection (first built as Batch 02) | none — never released while held |
+| Batch 04 | BV-010 … BV-013, the 1924 collection (first built as Batch 02, then held in reserve) | Restoration IV |
+| Evidence reserve | nothing at present | none — never released while held |
 
 - **No BV code was changed.** So the archive's codes no longer run in release order: Batch 02 starts at BV-014.
   Renumbering would have broken every cross-reference in the documents (the property register, BV-014's
   references to statements, case folders and notes already saved by participants), so it was not done.
 - **The reserve** is "no batch" in the database (`evidence_items.batch_id` is null; migration
   `0007_evidence_reserve.sql`). Release is always of a batch, so a held document cannot reach any office, even if
-  marked ready, and even if every batch is released. To release the 1924 collection later, open each document in
-  Admin → Evidence (Evidence Reserve, at the foot of the page) and choose a batch; it then releases with that batch.
+  marked ready, and even if every batch is released. To hold a document, or return one, open it in Admin →
+  Evidence and choose its batch ("Reserve — held, not released" holds it).
+- **Batch 04** (owner decision, December 2026). The 1924 collection leaves the reserve and becomes Batch 04, after
+  private affairs; migration `0008_batch_04_1924.sql` moves it in existing databases (only while it is still in the
+  reserve) and names the batch "The 1924 Black Veil". It releases with Restoration IV like any other batch.
 - **Existing databases.** Migration 0007 moves BV-010 … 013 to the reserve and BV-014 … 020 to Batch 02, and the
   seed adds BV-021 … 028 to Batch 03. Offices that already had Batch 02 or 03 released (the demo has both) keep
   those releases, so they now see the supplemental investigation as Batch 02 and the new set as Batch 03, and lose
-  sight of the 1924 documents, including copies in their case folders (the folder references are kept and return
-  if the documents are released again).
-- **Source files** moved with the batches: `src/content/reserve-1924` (was `batch-02`), `src/content/batch-02`
+  sight of the 1924 documents, including copies in their case folders (the folder references are kept). Migration
+  0008 then puts BV-010 … 013 in Batch 04, so they, and those folder copies, return when Batch 04 is released.
+- **Source files** moved with the batches: `src/content/batch-04` (was `batch-02`), `src/content/batch-02`
   (was `batch-03`), new `src/content/batch-03`; the 1924 build is now `npm run evidence:build:1924`
-  (`scripts/reserve-1924`, images in `db/evidence/reserve-1924`, unchanged).
+  (`scripts/batch-04`, images in `db/evidence/batch-04`, unchanged).
 
-## The 1924 collection — held in reserve (BV-010 … BV-013)
+## Batch 04 — the 1924 collection (BV-010 … BV-013)
 
-Built from `src/content/reserve-1924/documents.ts` by `npm run evidence:build:1924` (PDF + JPG per artifact in
-`db/evidence/reserve-1924/`). Names the repository could not verify are flagged here rather than treated as canon:
+Built from `src/content/batch-04/documents.ts` by `npm run evidence:build:1924` (PDF + JPG per artifact in
+`db/evidence/batch-04/`). Names the repository could not verify are flagged here rather than treated as canon:
 
 - **The Banker and his brother — names provisional.** Neither is named anywhere in this repository or in the
   original Black Veil project (the 1926 jeweler alias is a later identity and is not used). They appear in
@@ -107,6 +111,74 @@ Built from `src/content/reserve-1924/documents.ts` by `npm run evidence:build:19
   are fictional titles modeled on the original game's front-page layout; they give no casualty count and no
   victim names.
 - **PDFs** are delivery files only: the app displays the JPGs (admin uploads accept images, not PDFs).
+
+## Batch 05 — closing the house (BV-029 … BV-033)
+
+Built from `src/content/batch-05/documents.ts` by `npm run evidence:build:05` (PDF + JPG per artifact in
+`db/evidence/batch-05/`). Released with Restoration V ("Week Five" in the brief). These papers establish that the
+plan existed (closure, dispersal, new names, a later payment) and nothing more: no betrayal, no staging, no
+survivors, no Jeweler, nothing of Cassie's fate, the maid or the brother, and no new suspect.
+`npm run evidence:check` enforces this. Decisions made for this batch, for approval:
+
+- **Codes.** The brief numbered the artifacts BV-014 … BV-018. Those codes are Batch 02's, so Batch 05 continues
+  the sequence: BV-029 Bureau memorandum, BV-030 closure memorandum, BV-031 agreement, BV-032 map, BV-033 register.
+- **The place and time of payment (owner decision).** A vault beneath the shed of **Commonwealth Pier**, at its
+  north end, at **eleven o'clock on Saturday night, November 29, 1924**. It ties to the boot sequence's
+  "sealed chamber beneath Commonwealth Pier". Note that the date falls four weeks *after* the masquerade
+  (Oct. 31): the documents say nothing of how the two relate.
+- **Classifications** use the established form, without the brief's dash: BV-030 **BLACK VEIL CONFIDENTIAL**,
+  BV-031 **BLACK VEIL INTERNAL**, BV-032 and BV-033 **BLACK VEIL HIGHLY CONFIDENTIAL** (the first use of that
+  level for the 1924 house). The house's classification is typed at the foot of each of its papers in the red of
+  a two-colour ribbon, never stamped. BV-029 is a government paper and carries the Bureau's own CONFIDENTIAL stamp, not a
+  house classification.
+- **BV-029 (Bureau of Investigation).** Never "FBI" (that name dates from 1935). The file number (61-118), the
+  Special Agent in Charge (L. D. Haskell), the two agents (R. M. Conant, T. J. Dwyer) and Informant B-7 are
+  fictional. The memo knows the house, its proprietress and about twenty members, but no member's name. The
+  liquor landings are left unproven against the house, and grand-jury action is expected "within the next
+  several weeks".
+- **BV-030 and BV-031** keep the approved text word for word (the check freezes it). The house machine types
+  the memorandum; Cassie signs it, and her pencilled note at the foot reads "Read to the members, Oct. 20. — C."
+  (the day the agreement was signed).
+- **Signatures.** All twenty original members sign BV-031, Cassie large at the head, the nineteen below in
+  register order. Each has its own hand, drawn stroke by stroke (no fonts): a pen simulation over single-line
+  letter skeletons, one skeleton per writer, with that writer's slant, pressure, nib, ink and flourish. Cassie's
+  hand is traced from her BV-010 signature; Whitlock's from the hand of his Batch 03 letters; the Banker's is
+  deliberately unlike Ashford's. **Johnson signs "Johnson" only**: his surname is still pending. **The Banker and
+  his brother sign as Elliot and Francis Harrow**, the provisional names from Batch 04. Both names are baked into
+  BV-031 and BV-033: if they change, rebuild.
+- **Cassie's running hand.** In her notes (BV-030, BV-032, BV-033) her S, N and b and her figures are the plainer
+  copybook forms, because the traced forms misread in running text. Her signature is unchanged.
+- **BV-032 is a drawn plan, after the period maps.** The printed sheet is our own city plan of the inner harbor
+  and the South Boston waterfront (`scripts/batch-05/map.ts`), done in the manner of the reference maps the owner
+  supplied (the Boston Elevated's 1924 map and the older engraved city plans), which are not reproduced. Its
+  features are the ones borrowed from those maps:
+  - tan paper and a pale green harbor with hatched shores;
+  - black streets with drafted capitals, the Atlantic Avenue Elevated in red, and the East Boston tunnel dashed;
+  - a graduated border;
+  - a title block and legend;
+  - an enlarged inset of Commonwealth Pier.
+  The lettering is drawn by the pen engine, not set in a font. The publisher, "Dwight & Ober, 30 Cornhill", is
+  invented. The geography is approximate, as of 1923–24. In red ink, Cassie marks her route on foot from the
+  South Station over the Northern Avenue bridge to the pier. She rings the north end of the shed on the plan and
+  on the inset, and writes "V. Commonwealth Pier, below — north end of the shed". She writes the day, hour and
+  conditions in the open harbor. The instructions are my wording, in her voice; the notices "by hand when the
+  time comes" keep the agreement's promise that the place is disclosed later.
+- **BV-033, the register.** Her master copy, one line per member (Nos. 2–20), in her hand. Every new name and
+  destination is a **placeholder**, chosen to clash with no name in Batches 01–04. Story status per line is in
+  `REGISTER_LINES` and on the review proof `docs/review/bv-033-story-proof.jpg` (tinted rows and notes; never
+  served, and no status reaches the archive):
+  - *Reserved, for the story team to decide:* No. 2 Johnson (Henry Ladd, Philadelphia); No. 4 Edmund Vale
+    (Martin Sewall, New York: is this his 1926 assumed identity?); No. 10 Kit Kessler (Conrad Rossiter, Chicago);
+    No. 13 Charles Whitlock (Clement Haines, New Orleans; he appears under his own name in 1926).
+  - *Withheld:* Nos. 6–9 (Hollis Ware, the Banker, his brother, Dr. Hoyt) lie under a water stain in the
+    new-name and destination columns. **Nothing true is written under it** (illegible letters, blurred), so the
+    Banker's new identity cannot be recovered from the image. Their instructions stay legible and are generic.
+    Decide what a later batch reveals.
+  - *Provisional:* every other line.
+  - No line goes to Montreal: it is on the list of survival hints kept out of the 1924 papers.
+- **Not changed:** the Batch 04 newspaper account (BV-012/013) stands; nothing here contradicts it.
+- **Earlier batches still use script fonts** for handwriting (Cassie's BV-010 signature, the Batch 03 letters).
+  They could be redrawn with the Batch 05 pen if wanted.
 
 ## Batch 02 artifacts (1926 supplemental investigation, BV-014 … BV-020)
 
@@ -239,11 +311,13 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
   threshold. **Set the Industrialist's name before any office can finish Restoration II** — earlier than before,
   because the supplemental investigation (BV-014, BV-018) is now Batch 02 — or it will release showing the
   placeholder. To hold a batch instead, link it to no stage or hold it per office in Admin → Regional Releases.
-- **The 1924 reserve** (BV-010 … 013) is not linked to anything and will not release until you assign it a batch.
+- **Batch 04** (the 1924 collection, BV-010 … 013) is linked to Restoration IV and releases to an office at that
+  stage's threshold. The Banker and his brother's names in BV-010 are still provisional (see above): settle them
+  before any office can finish Restoration IV.
 - **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
   Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014,
-  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents are no longer visible in the demo.
-- **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
+  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents (Batch 04) are not yet released in the demo.
+- **Batches 05–10.** Shells exist (withheld everywhere). Batches 05–08 are linked to Restorations V–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").
 

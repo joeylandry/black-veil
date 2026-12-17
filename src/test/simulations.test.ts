@@ -121,8 +121,10 @@ describe("simulation submissions", () => {
   it("counts only primary completions towards the regional release", async () => {
     const [batch] = await driver.db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 4));
     const [release] = await driver.db.select().from(regionalEvidenceReleases).where(and(eq(regionalEvidenceReleases.batchId, batch.id), eq(regionalEvidenceReleases.regionId, "westlake")));
-    // Batch 04 has no ready artifacts in the base seed, so nothing is released even though both Westlake participants finished.
-    assert.equal(release.status, "withheld");
+    // Both Westlake participants finished Restoration IV on their own track, so Batch 04 (the 1924 collection)
+    // released to Westlake by threshold. The bonus run on the other track adds nothing to the count below.
+    assert.equal(release.status, "released");
+    assert.equal(release.source, "threshold");
     const { getReleaseProgress } = await import("@/server/releases");
     const p = (await getReleaseProgress(driver.db)).find((x) => x.batchId === batch.id && x.regionId === "westlake")!;
     assert.equal(p.completers, 2);

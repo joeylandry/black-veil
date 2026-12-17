@@ -45,8 +45,11 @@ next-env.d.ts
 # demo mode database snapshot (built by scripts/demo-snapshot.ts)
 /db/demo-snapshot.tar.gz
 
-# 1924 reserve build intermediates (scripts/reserve-1924/build.ts)
-/scripts/reserve-1924/assets/work/
-/scripts/reserve-1924/assets/_*.html
+# Batch 04 (1924 collection) build intermediates (scripts/batch-04/build.ts)
+/scripts/batch-04/assets/work/
+/scripts/batch-04/assets/_*.html
+# Batch 05 build intermediates (scripts/batch-05/build.ts)
+/scripts/batch-05/assets/work/
+/scripts/batch-05/assets/_*.html
 
 scratch/
