@@ -472,7 +472,8 @@ const bv021 = b3text("BV-021");
 check(/^Selected Entries$/.test(String(b3("BV-021").content.title)) && b3("BV-021").content.subtitle === "April 1925 to October 1926", "BV-021 is headed only \"Selected Entries, April 1925 to October 1926\"");
 check(!/Police|Callahan|Detective|certif|request|Black Veil|gentleman|overnight|Extract|Register of Arrivals|Room Book|Office of Records/i.test(bv021) && !bv021.includes(EVENT.reportNumber) && b3("BV-021").preparedDate === null, "BV-021 says nothing of who copied the entries, for whom or when (no police request, no certificate, no clerk's note)");
 check(PRIVATE_MEETING.date.startsWith(weekday("1926-10-24")) && /October 24, 1926/.test(PRIVATE_MEETING.date) && b3("BV-026").preparedDate === "1926-10-24", "The private meeting's weekday is right (Sunday, October 24, 1926), and the register is of that day");
-check(b3("BV-026").renderer === "private-rooms" && b3("BV-026").content.house === "The Black Veil", "BV-026 is The Black Veil's own register, under the house's heading");
+check(b3("BV-026").renderer === "private-rooms" && b3("BV-026").content.house === "The Black Veil" && b3("BV-026").content.address === "118 Northern Avenue · Boston", "BV-026 is The Black Veil's own appointment slip, under the house's heading and address (as BV-003)");
+check(/118 Northern Avenue/.test(JSON.stringify(BATCH_01.find((d) => d.code === "BV-003")!.content)), "The slip's address is the house's address on the programme (BV-003)");
 check((Object.values(ROOMS) as string[]).includes(PRIVATE_MEETING.room) && b3text("BV-026").includes(PRIVATE_MEETING.room), "The meeting's room is a room of The Black Veil (BV-005)", PRIVATE_MEETING.room);
 check(/4\.30 P\.M\./.test(b3text("BV-026")) && /Approx\. 35 minutes/.test(b3text("BV-026")) && /Coffee, two servings/.test(b3text("BV-026")) && /Paid in cash/.test(b3text("BV-026")) && /Not stated/.test(b3text("BV-026")), "BV-026 holds the approved particulars");
 check(/arrived separately/.test(b3text("BV-026")) && /Ashford departed first/.test(b3text("BV-026")) && /Whitlock remained/.test(b3text("BV-026")), "BV-026 remarks: separate arrivals, Ashford leaves first");
@@ -512,7 +513,7 @@ check(/31 years/.test(harris2) && /31 years/.test(b2text("BV-018")), "Harris's a
 /* the dossier */
 const dossier = b3text("BV-024");
 check(/Prepared October 1926/.test(dossier) && b3("BV-024").preparedDate!.startsWith("1926-10"), "The dossier is of October 1926");
-check(/private files of Johnson/.test(dossier), "The dossier was prepared for the Proprietor's private files");
+check(b3("BV-024").content.file === "Proprietor's Office · Private File" && !/private files of|my (own )?(private |personal )?files/i.test(dossier), "The dossier is filed as the Proprietor's private file, by the house's printed heading, not by a line he would never write of himself");
 check(!("marking" in b3("BV-024").content) && (dossier.match(/HIGHLY CONFIDENTIAL/gi) ?? []).length === 0, "The dossier's heading carries no marking: its classification is shown once, at the foot");
 check(/Summary of Findings/.test(dossier) && /Consequences of Disclosure/.test(dossier) && /Further Action/.test(dossier), "The dossier has its three approved parts");
 
