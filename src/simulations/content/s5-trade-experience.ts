@@ -94,7 +94,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "The Trade Ticket",
   role: "Software Engineer, web trading",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "What the customer saw is part of the record too.", source: "Restoration Desk working notes" },
@@ -265,7 +265,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "The Customer's View",
   role: "Systems Analyst, digital experience",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "What the customer saw is part of the record too.", source: "Restoration Desk working notes" },

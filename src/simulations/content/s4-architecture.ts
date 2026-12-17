@@ -132,7 +132,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "The Positions Contract",
   role: "Software Engineer, positions team",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "Every boundary is a promise. Find the promise that was broken.", source: "Restoration Desk working notes" },
@@ -302,7 +302,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "The Statement Domain",
   role: "Systems Analyst, statements",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "Every boundary is a promise. Find the promise that was broken.", source: "Restoration Desk working notes" },

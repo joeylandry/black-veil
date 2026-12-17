@@ -139,7 +139,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "Exactly Once",
   role: "Software Engineer, post-trade platform",
-  minutes: 60,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "A record entered twice is as false as a record never entered.", source: "Restoration Desk working notes" },
@@ -272,7 +272,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "User Acceptance",
   role: "Systems Analyst, UAT lead",
-  minutes: 60,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "A record entered twice is as false as a record never entered.", source: "Restoration Desk working notes" },

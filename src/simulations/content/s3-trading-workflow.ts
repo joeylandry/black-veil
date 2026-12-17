@@ -126,7 +126,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "The Fill Status Defect",
   role: "Software Engineer, OMS team",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "Before you change what a system does, be certain you can say what it was meant to do.", source: "Restoration Desk working notes" },
@@ -297,7 +297,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "The Order Lifecycle",
   role: "Systems Analyst, OMS team",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "Before you change what a system does, be certain you can say what it was meant to do.", source: "Restoration Desk working notes" },

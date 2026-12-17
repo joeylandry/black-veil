@@ -128,7 +128,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "Who May Read This Account",
   role: "Software Engineer, identity platform",
-  minutes: 55,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "A name on a page is only as good as whoever vouches for it.", source: "Restoration Desk working notes" },
@@ -332,7 +332,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "The Address That Never Arrived",
   role: "Systems Analyst, customer platforms",
-  minutes: 55,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "A name on a page is only as good as whoever vouches for it.", source: "Restoration Desk working notes" },

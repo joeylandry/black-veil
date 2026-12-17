@@ -36,7 +36,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "Orders That Disappear",
   role: "Software Engineer, data and analytics",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "One record is an anecdote. A thousand are a pattern — once you trust them.", source: "Restoration Desk working notes" },
@@ -186,7 +186,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "The People Behind the Pattern",
   role: "Systems Analyst, mobile product",
-  minutes: 50,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "One record is an anecdote. A thousand are a pattern — once you trust them.", source: "Restoration Desk working notes" },
