@@ -513,7 +513,7 @@ check(/31 years/.test(harris2) && /31 years/.test(b2text("BV-018")), "Harris's a
 /* the dossier */
 const dossier = b3text("BV-024");
 check(/Prepared October 1926/.test(dossier) && b3("BV-024").preparedDate!.startsWith("1926-10"), "The dossier is of October 1926");
-check(b3("BV-024").content.file === "Proprietor's Office · Private File" && !/private files of|my (own )?(private |personal )?files/i.test(dossier), "The dossier is filed as the Proprietor's private file, by the house's printed heading, not by a line he would never write of himself");
+check(!("footer" in b3("BV-024").content) && !/private files|my (own )?(private |personal )?files|prepared for/i.test(dossier), "The dossier carries no line filing it under the Proprietor's own name (he would not write that of his own file)");
 check(!("marking" in b3("BV-024").content) && (dossier.match(/HIGHLY CONFIDENTIAL/gi) ?? []).length === 0, "The dossier's heading carries no marking: its classification is shown once, at the foot");
 check(/Summary of Findings/.test(dossier) && /Consequences of Disclosure/.test(dossier) && /Further Action/.test(dossier), "The dossier has its three approved parts");
 

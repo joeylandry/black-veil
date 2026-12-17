@@ -437,30 +437,21 @@
 .hand-ashford .lt-body { font-family: var(--font-hand-ashford), cursive; font-size: 29px; line-height: 1.45; word-spacing: .14em; color: #1d2740; }
 .lt-marking { margin: 0 0 -1.6em; text-decoration: underline; text-underline-offset: 4px; }
 
-/* BV-024: a dossier from the Proprietor's private files, on the house's own file paper — black-bordered, its
-   head printed black and gold like the programme (BV-003), the device in gold. */
+/* BV-024: a dossier from the Proprietor's private files — the house's marks over a typed sheet. */
 .dossier {
-  padding: 22px 22px 22px;
-  background: linear-gradient(180deg, #efebe0, #e4ddcb);
+  padding: 54px 76px 60px;
+  background: linear-gradient(180deg, #eeebe2, #e4dfd1);
+  outline: 1.5px solid rgba(43, 36, 26, .55); outline-offset: -22px;
 }
-.dossier::after {
-  content: ""; position: absolute; inset: 12px; pointer-events: none;
-  border: 10px solid #14110d; box-shadow: inset 0 0 0 4px #ece6d6, inset 0 0 0 5px #b8955a;
-}
-.ds-band { position: relative; padding: 30px 40px 22px; text-align: center; background: #14110d; color: #d9bf82; }
-.ds-band::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 5px; border-top: 1.5px solid #b8955a; border-bottom: .8px solid #b8955a; }
-.ds-fan { width: 132px; height: 48px; margin: 0 auto -16px; }
-.ds-seal { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto; border-radius: 50%; background: #14110d; border: 1.5px solid #b8955a; box-shadow: 0 0 0 4px #14110d, 0 0 0 5px rgba(184, 149, 90, .55); }
-.ds-seal .device-sketch { color: #e6cd92; }
-.ds-house { margin: 14px 0 0; font-family: var(--font-display), Georgia, serif; font-weight: 700; font-size: 38px; letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; color: #ead39a; line-height: 1.05; }
-.ds-rule { margin: 14px auto 10px; width: 56%; }
-.ds-file { margin: 0; font-family: var(--font-deco), Georgia, serif; font-size: 13px; letter-spacing: .36em; padding-left: .36em; text-transform: uppercase; }
-.ds-foot { margin: 40px 0 0; padding: 13px 0 12px; text-align: center; background: #14110d; border-top: 1.5px solid #b8955a; }
-.ds-foot p { margin: 0; font-family: var(--font-display), Georgia, serif; font-size: 13px; font-weight: 700; letter-spacing: .4em; padding-left: .4em; color: #d9bf82; }
-.ds-typed { padding: 40px 56px 0; font-size: 15.5px; line-height: 1.62; }
+.dossier::after { content: ""; position: absolute; inset: 27px; border: .6px solid rgba(43, 36, 26, .4); pointer-events: none; }
+.ds-head { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.ds-head .device-sketch { color: var(--ink); }
+.ds-house { margin: 2px 0 0; font-family: var(--font-display), Georgia, serif; font-size: 24px; letter-spacing: .46em; text-transform: uppercase; padding-left: .46em; }
+.ds-typed { margin-top: 30px; font-size: 15.5px; line-height: 1.62; }
 .ds-subject { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .ds-subject span { margin-right: 1.5ch; }
 .ds-prepared { margin: 6px 0 22px; }
 .ds-section { margin-top: 18px; }
 .ds-section h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; }
 .ds-section p { margin: 0 0 10px; text-indent: 5ch; }
+.ds-class { margin-top: 40px; }

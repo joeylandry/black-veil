@@ -3,8 +3,8 @@
  *   - the Hotel Vendome: selected entries from its register, typed on the hotel's paper (BV-021);
  *   - a slip from The Black Veil's book of private-room appointments, on the house's black-and-gold card (BV-026);
  *   - three private letters, each in its writer's own hand and on his or her own paper (BV-022, 027, 028);
- *   - a typed dossier from the Proprietor's private files, on the house's black-and-gold file paper; its
- *     classification is given once, at the foot (BV-024).
+ *   - a typed dossier from the Proprietor's private files, under the house's device; its classification is
+ *     given once, at the foot (BV-024).
  * The police statements (BV-023, BV-025) use the Batch 02 statement form, as the same detective took them.
  * Server components; text stays text.
  */
@@ -230,14 +230,9 @@ export function Dossier({ c, classification }: { c: Content; classification: str
   const sections = c.sections as DossierSection[];
   return (
     <div className="paper dossier">
-      <header className="ds-band">
-        <div className="deco-fan ds-fan" aria-hidden />
-        <div className="ds-seal">
-          <ProprietorDevice size={54} title="The device of The Black Veil" />
-        </div>
+      <header className="ds-head">
+        <ProprietorDevice size={58} title="The device of The Black Veil" />
         <p className="ds-house">{String(c.house)}</p>
-        <div className="deco-rule ds-rule" aria-hidden />
-        <p className="ds-file">{String(c.file)}</p>
       </header>
       <div className="tw ds-typed">
         <p className="ds-subject">
@@ -253,11 +248,7 @@ export function Dossier({ c, classification }: { c: Content; classification: str
           </section>
         ))}
       </div>
-      {classification && (
-        <footer className="ds-foot">
-          <p>{classification}</p>
-        </footer>
-      )}
+      {classification && <p className="doc-classification ds-class">{classification}</p>}
     </div>
   );
 }

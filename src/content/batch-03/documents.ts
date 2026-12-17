@@ -184,7 +184,6 @@ export const BATCH_03: SeedEvidence[] = [
     classification: "BLACK VEIL HIGHLY CONFIDENTIAL",
     content: {
       house: "The Black Veil",
-      file: "Proprietor's Office · Private File",
       subject: "{{industrialist}}",
       prepared: "Prepared October 1926",
       sections: [
