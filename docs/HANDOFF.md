@@ -36,6 +36,14 @@ database or email account has been provisioned from this work.
   BV-011 the original masquerade invitation, BV-012 and BV-013 Boston front pages of Nov. 1 and 2, 1924). First
   released as Batch 02, then held in the evidence reserve, now Batch 04 (migration 0008), released with
   Restoration IV. Built to PDF + JPG by `npm run evidence:build:1924`; the JPGs are seeded as image assets.
+- **Batch 05** — closing the house, BV-029…BV-033 (Oct. 1924): the Bureau of Investigation's memorandum on
+  118 Northern Avenue, Cassie's closure memorandum and the Private Agreement of Membership (both owner-approved
+  text, word for word; the agreement signed by all twenty), her plan of the final gathering drawn on the Boston
+  Elevated's own 1924 map, and her master register of new names and destinations. Released with Restoration V.
+  Built to PDF + JPG by `npm run evidence:build:05`. **No handwriting is a font**: every signature and note is
+  drawn by a pen simulation (`scripts/batch-05/hand.ts`) over single-line letter skeletons, one per writer
+  (`writers.ts`, `assets/hands/HANDS.md`). The build also writes a story-team review proof of the register
+  to `docs/review/` (never served). See `docs/OWNER-REVIEW.md`.
 - **Evidence reserve** — any document can be held back in no batch (invisible to every office, intact with its
   files) from Admin → Evidence → Evidence Reserve. Empty at present.
 - **My Investigation** — empty to start; case folders (create, rename, nest, reorder, delete with
@@ -102,7 +110,7 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 
 ## Verified
 
-- `npm test` — 98 tests: cross-office evidence isolation, the release order, Batch 04 and the evidence reserve (held
+- `npm test` — 99 tests: cross-office evidence isolation, the release order, Batches 04 and 05 and the evidence reserve (held
   documents never visible even with every batch released; migrations 0007 and 0008 on an old-order database), column privileges, private workspace
   isolation (read, insert, update), GM denied private workspaces, append-only audit, code hashing,
   registration/activation/single-use tokens, rate limiting, release threshold (below / exactly at 80%,
@@ -113,14 +121,17 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 - Browser walk-throughs (Playwright) of all fifteen simulation workspaces, a full Stage I run (autosave,
   reload, submit, results, Batch 01 released to the office), SQL, API, pipeline and code runners, the Game
   Master review flow and the finale open → submit → mark flow.
-- `npm run evidence:check` — 387 continuity checks. Batch 01: inventory, classifications, 100 unique registry
+- `npm run evidence:check` — 458 continuity checks. Batch 01: inventory, classifications, 100 unique registry
   entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks.
   Batch 04 (1924): exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
   built files present and in step with the content. Batch 03 (private affairs): hotel dates, times, one room and
   no overnight stay, statements against Batches 01–02, letters against the commissions and the private meeting,
   tokens, no solution. Batch 02 (supplemental): exhibits against artifacts, amounts, exact and
   ordered kitchen times against the programme, the glass-and-champagne sequence in every document, and nothing
-  cleared, accused or connected to the necklace or masks.
+  cleared, accused or connected to the necklace or masks. Batch 05 (closing the house): codes, titles,
+  classifications, dates and weekdays, the approved texts word for word, the Bureau (never "FBI"), twenty
+  signers in twenty different hands, no handwriting font, new names that clash with no earlier name, no
+  later-story reveal, built files in step with the content.
 - `npm run lint`, `npm run typecheck`, `npm run build` — clean.
 - Browser walk-throughs (Playwright) of every participant page and every admin page, plus an end-to-end run:
   GM creates a Westlake code → two participants register with it → bulk completions → Batch 01

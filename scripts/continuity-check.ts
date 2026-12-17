@@ -9,8 +9,12 @@
  * sequence across every document, and that nothing clears or accuses anyone.
  * Batch 03: private affairs — the hotel's books (dates, times, one room, no overnight stay), the statements
  * against Batch 01–02 (staff, rooms, times, Harris's first statement), the letters against the commissions
- * and the private meeting at The Black Veil, story-name tokens, and that nothing solves the case. Exits non-zero on any failure.
+ * and the private meeting at The Black Veil, story-name tokens, and that nothing solves the case.
+ * Batch 05: closing the house — dates and weekdays, classifications, the approved texts word for word, the Bureau
+ * (never “FBI”), twenty signers in twenty hands, the register's names, and that nothing later is revealed.
+ * Exits non-zero on any failure.
  */
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_CANON, applyCanonDeep } from "../src/content/canon";
@@ -30,6 +34,9 @@ import { batch04Fingerprint } from "../src/content/batch-04/fingerprint";
 import { BATCH_02, CASH_BOOK_LINES, COMMISSIONS, KITCHEN_BOOK_ENTRIES, KITCHEN_TIMES, PROPERTY } from "../src/content/batch-02/documents";
 import { PROGRAMME_SCHEDULE, PROPRIETOR_GLASS_ORDER } from "../src/content/batch-01/documents";
 import { BATCH_03, HOTEL, PRIVATE_MEETING, VENDOME_VISITS } from "../src/content/batch-03/documents";
+import { AGREEMENT, BATCH_05, BUREAU_MEMO, CLOSURE_MEMO, GATHERING, PLAN, REGISTER, SIGNED_AS } from "../src/content/batch-05/documents";
+import { batch05Fingerprint } from "../src/content/batch-05/fingerprint";
+import { WRITERS } from "./batch-05/writers";
 
 const failures: string[] = [];
 const passes: string[] = [];
@@ -420,10 +427,10 @@ const b3text = (code: string) => JSON.stringify(applyCanonDeep(b3(code).content,
 const b3all = JSON.stringify(applyCanonDeep(BATCH_03, DEFAULT_CANON));
 const b3codes = BATCH_03.map((d) => d.code);
 check(b3codes.join() === "BV-021,BV-022,BV-023,BV-024,BV-025,BV-026,BV-027,BV-028", "Batch 03 is exactly BV-021 … BV-028, in order", b3codes.join(", "));
-const allCodes = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_04].map((d) => d.code);
-check(dupes(allCodes).length === 0, "No evidence ID is used twice across Batches 01–04", dupes(allCodes).join(", "));
-const codeSequence = [...BATCH_01, ...BATCH_04, ...BATCH_02, ...BATCH_03].map((d) => d.code);
-check(codeSequence.every((c, i) => c === `BV-${String(i + 1).padStart(3, "0")}`), "BV codes run 001 … 028 without a gap (Batch 04 keeps 010 … 013)", codeSequence.join(", "));
+const allCodes = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_04, ...BATCH_05].map((d) => d.code);
+check(dupes(allCodes).length === 0, "No evidence ID is used twice across Batches 01–05", dupes(allCodes).join(", "));
+const codeSequence = [...BATCH_01, ...BATCH_04, ...BATCH_02, ...BATCH_03, ...BATCH_05].map((d) => d.code);
+check(codeSequence.every((c, i) => c === `BV-${String(i + 1).padStart(3, "0")}`), "BV codes run 001 … 033 without a gap (Batch 04 keeps 010 … 013)", codeSequence.join(", "));
 const b3titles: Record<string, string> = {
   "BV-021": "Hotel Vendome Guest Register: Selected Entries, 1925–1926",
   "BV-022": "Private Letter from Eleanor to Her Sister",
@@ -553,7 +560,121 @@ check(weekHits.length === 0, "No “Week NN” label in participant-facing sourc
 const gmDocImports = walk("src").filter((f) => /docs\/gm/.test(readFileSync(f, "utf8")));
 check(gmDocImports.length === 0, "GM-only docs are never imported by application code", gmDocImports.join(", "));
 
-console.log(`\nEvidence continuity check (Batches 01–04): ${passes.length} passed, ${failures.length} failed.\n`);
+/* ══════════════════════════════ Batch 05 — closing the house ══════════════════════════════ */
+const b5 = (code: string) => BATCH_05.find((d) => d.code === code)!;
+const b5codes = BATCH_05.map((d) => d.code);
+check(b5codes.join() === "BV-029,BV-030,BV-031,BV-032,BV-033", "Batch 05 is exactly BV-029 … BV-033, in order", b5codes.join(", "));
+const b5titles: Record<string, string> = {
+  "BV-029": "Bureau of Investigation Memorandum: 118 Northern Avenue",
+  "BV-030": "The Proprietress's Memorandum on Closing the House",
+  "BV-031": "Private Agreement of Membership",
+  "BV-032": "Plan of the Final Gathering",
+  "BV-033": "Master Register of New Names and Destinations",
+};
+for (const d of BATCH_05) check(d.title === b5titles[d.code], `${d.code} title`, d.title);
+const b5class: Record<string, string | null> = {
+  "BV-029": null,
+  "BV-030": "BLACK VEIL CONFIDENTIAL",
+  "BV-031": "BLACK VEIL INTERNAL",
+  "BV-032": "BLACK VEIL HIGHLY CONFIDENTIAL",
+  "BV-033": "BLACK VEIL HIGHLY CONFIDENTIAL",
+};
+for (const d of BATCH_05) check(d.classification === b5class[d.code], `${d.code} classification`, `${d.classification}`);
+check(CLOSURE_MEMO.classification === b5class["BV-030"] && AGREEMENT.classification === b5class["BV-031"] && PLAN.classification === b5class["BV-032"] && REGISTER.classification === b5class["BV-033"], "Each house artifact prints its own classification");
+for (const d of BATCH_05) check(d.renderer === "asset" && d.content.file === `${d.code.toLowerCase()}.jpg`, `${d.code} is shown from its built image`);
+
+/* dates */
+const b5dates: Record<string, [string, string]> = {
+  "BV-029": ["1924-10-14", BUREAU_MEMO.date],
+  "BV-030": ["1924-10-18", CLOSURE_MEMO.date],
+  "BV-031": ["1924-10-20", AGREEMENT.date],
+  "BV-032": ["1924-10-22", ""],
+  "BV-033": ["1924-10-24", REGISTER.closed],
+};
+const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+for (const [code, [iso, printed]] of Object.entries(b5dates)) {
+  check(b5(code).preparedDate === iso, `${code} is dated ${iso}`, `${b5(code).preparedDate}`);
+  if (printed) check(printed.includes(longDate(iso)), `${code} prints the date it is filed under`, printed);
+}
+check(b5dates["BV-029"][0] < b5dates["BV-030"][0] && b5dates["BV-033"][0] < "1924-10-31", "The Bureau's memo comes first, and every paper is dated before the masquerade (October 31)");
+check(GATHERING.dayDate.startsWith(weekday(GATHERING.date)) && GATHERING.dayDate.includes(longDate(GATHERING.date)), "The final gathering's weekday is right (Saturday, November 29, 1924)", GATHERING.dayDate);
+check(PLAN.instructions.join(" ").includes("Saturday, the 29th of November, 1924") && PLAN.instructions.join(" ").includes(GATHERING.hour), "The plan gives the gathering's day and hour");
+check(/annotation|Oct\. 20/.test(CLOSURE_MEMO.annotation) && AGREEMENT.date === "October 20, 1924", "The memorandum was read to the members the day the agreement was signed");
+check(/September 26, 1924/.test(BUREAU_MEMO.paragraphs[0]) && BUREAU_MEMO.received[1] === "Oct 17 1924", "The Bureau's dates run in order (letter Sept. 26, report Oct. 14, received Oct. 17)");
+
+/* the owner-approved texts, exactly as approved (a change needs the owner: update the fingerprint with them) */
+const approved = (x: unknown) => createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
+check(approved(CLOSURE_MEMO.paragraphs) === "b6f129c5f29d5f87", "BV-030 keeps the approved text word for word");
+check(approved([AGREEMENT.preamble, AGREEMENT.articles, AGREEMENT.closing, AGREEMENT.signedLine]) === "714e807f0dcb0a9b", "BV-031 keeps the approved text word for word");
+check(CLOSURE_MEMO.subject === "Closure of the Establishment and Dispersal of Membership" && CLOSURE_MEMO.signature === HOUSE.proprietress, "BV-030's subject and signature are as approved");
+
+/* the Bureau */
+const b5bureau = JSON.stringify(BUREAU_MEMO);
+check(!/\bFBI\b|Federal Bureau/i.test(JSON.stringify([BATCH_05, BUREAU_MEMO, CLOSURE_MEMO, AGREEMENT, PLAN, REGISTER])), "No “FBI” (the name dates from 1935): Bureau of Investigation only");
+check(/Department of Justice/.test(b5bureau) && /Bureau of Investigation/.test(b5bureau), "BV-029 is a Department of Justice, Bureau of Investigation paper");
+check(!/Banker|Harrow|Kessler|\bKit\b|Whitlock|Johnson|Vale|Hoyt/.test(b5bureau), "The Bureau names no member (it has no list), only the house and its proprietress");
+
+/* the signers and their hands */
+const signerNos = Object.keys(SIGNED_AS).map(Number).sort((a, b) => a - b);
+check(signerNos.join() === ORIGINAL_MEMBERS.map((m) => m.no).join(), "BV-031 is signed by every original member, and only by them", signerNos.join(", "));
+check(ORIGINAL_MEMBERS.every((m) => SIGNED_AS[m.no] === m.name.replace(/^(Mrs\.|Dr\.|Mr\.)\s+/, "")), "Every member signs the name in the Register of Members");
+const skeletons = Object.values(WRITERS).map((h) => h.skeleton);
+check(Object.keys(WRITERS).length === 20 && dupes(skeletons).length === 0, "Twenty writers, each drawn from a letter skeleton of his own (no two signatures share a hand)", dupes(skeletons).join(", "));
+check(WRITERS[1].skeleton === "traced-12", "The Proprietress's hand is the hand of her signature on BV-010");
+const handFonts = readdirSync("scripts/batch-05/assets/fonts").filter((f) => /saint|delafield|script|hand|apple|brush|signature/i.test(f));
+check(handFonts.length === 0, "No handwriting font in Batch 05: every hand is drawn stroke by stroke", handFonts.join(", "));
+
+/* the register */
+check(REGISTER.lines.map((l) => l.no).join() === ORIGINAL_MEMBERS.slice(1).map((m) => m.no).join(), "The register has one line for each member but the Proprietress, in register order");
+const visible = REGISTER.lines.filter((l) => l.story !== "withheld");
+check(REGISTER.lines.filter((l) => l.story === "withheld").every((l) => !l.assumed && !l.destination), "Under the stain there is nothing to read (no name or destination is written there)");
+check(REGISTER.lines.find((l) => l.no === 7)?.story === "withheld", "The Banker's new name is not given (No. 7 lies under the stain)");
+check(dupes(visible.map((l) => l.assumed)).length === 0 && dupes(visible.map((l) => l.destination)).length === 0, "No two members share a new name or a destination");
+const earlier = JSON.stringify(applyCanonDeep([BATCH_01, BATCH_02, BATCH_03, BATCH_04, REGISTRY_MEMBERS, REGISTRY_GUESTS, EMPLOYEES, TEMPORARY_STAFF, ORIGINAL_MEMBERS], DEFAULT_CANON));
+const clashes = visible.map((l) => l.assumed.split(" ").pop()!).filter((s) => new RegExp(`\\b${s}\\b`).test(earlier));
+check(clashes.length === 0, "No new name shares a surname with anyone in Batches 01–04", clashes.join(", "));
+const instr = REGISTER.lines.map((l) => l.instructions).join(" ");
+check(!/Johnson|Keeper/i.test(instr), "No instruction routes anything through Johnson");
+
+/* what must not be revealed (participant-facing wording only; the story team's notes are not printed) */
+const r05text = JSON.stringify({
+  BUREAU_MEMO, CLOSURE_MEMO, AGREEMENT, SIGNED_AS, PLAN,
+  REGISTER: { ...REGISTER, lines: REGISTER.lines.map(({ no, assumed, destination, instructions }) => ({ no, assumed, destination, instructions })) },
+  titles: BATCH_05.map((d) => d.title),
+});
+const r05forbidden: [RegExp, string][] = [
+  [/betray|ambush|double-cross|informer\b/i, "the betrayal or the betrayer"],
+  [/staged|feign|fake|vanish(ed)? by design|disappear/i, "that the masquerade was staged"],
+  [/surviv|still alive|is alive and|in hiding|spared|Montreal/i, "who survived"],
+  [/assassin|hitman|hired gun|massacre|murder|the List\b/i, "the massacre or the later assassinations"],
+  [/jewel|Ashford|Jeweler/i, "the Banker's later identity"],
+  [/Right-Hand/i, "a title for Whitlock"],
+  [/1926|reopen|new management/i, "the 1926 reopening"],
+  [/necklace|poison|Margaret Bell|\bmaid\b|brother/i, "the maid, the necklace or the brother"],
+  [/Seaport/i, "an anachronism (“Seaport” is not a 1924 name)"],
+];
+for (const [re, label] of r05forbidden) {
+  const hit = r05text.match(re);
+  check(!hit, `Batch 05 does not reveal ${label}`, hit ? `“${hit[0]}”` : "");
+}
+check(!/\b19(2[5-9]|[3-9]\d)\b|\b20\d\d\b/.test(r05text), "No date later than 1924 in Batch 05");
+check(!/Cassie'?s fate|shot|wounded/i.test(r05text), "Batch 05 says nothing of the Proprietress's fate");
+check(!BATCH_05.some((d) => /storyNote|reserved|withheld|provisional/i.test(JSON.stringify(d))), "No story-team status reaches the archive entries");
+
+/* the built files */
+for (const d of BATCH_05) {
+  for (const ext of ["jpg", "pdf"]) {
+    const f = `db/evidence/batch-05/${d.code.toLowerCase()}.${ext}`;
+    let size = 0;
+    try { size = statSync(f).size; } catch { /* missing */ }
+    check(size > 50_000, `${d.code} ${ext.toUpperCase()} is built`, f);
+  }
+}
+let manifest05: { fingerprint?: string } = {};
+try { manifest05 = JSON.parse(readFileSync("db/evidence/batch-05/manifest.json", "utf8")); } catch { /* missing */ }
+check(manifest05.fingerprint === batch05Fingerprint(), "Batch 05 files are built from the current wording and hands (else: npm run evidence:build:05)");
+
+console.log(`\nEvidence continuity check (Batches 01–05): ${passes.length} passed, ${failures.length} failed.\n`);
 for (const f of failures) console.log(`  ✗ ${f}`);
 if (process.argv.includes("--verbose")) for (const p of passes) console.log(`  ✓ ${p}`);
 process.exit(failures.length ? 1 : 0);

@@ -26,6 +26,7 @@ import { BATCH_01, type SeedEvidence } from "@/content/batch-01/documents";
 import { BATCH_02 } from "@/content/batch-02/documents";
 import { BATCH_03 } from "@/content/batch-03/documents";
 import { BATCH_04 } from "@/content/batch-04/documents";
+import { BATCH_05 } from "@/content/batch-05/documents";
 import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
 import { DEMO_ACCOUNTS, demoMode } from "@/lib/demo";
 import { syncSimulationCatalog } from "./simulation-catalog";
@@ -45,6 +46,7 @@ const BATCH_TITLES: Record<number, string> = {
   2: "Supplemental Investigation",
   3: "Private Affairs",
   4: "The 1924 Black Veil",
+  5: "Closing the House",
 };
 
 /**
@@ -58,6 +60,7 @@ export const SEEDED_EVIDENCE: [number | null, SeedEvidence[]][] = [
   [2, BATCH_02],
   [3, BATCH_03],
   [4, BATCH_04],
+  [5, BATCH_05],
 ];
 
 export async function isSeeded(db: AppDb) {
@@ -146,12 +149,16 @@ export async function seedBase(db: AppDb) {
 /**
  * Image files supplied for artifacts (kept in db/evidence, outside public/, so they are only ever served
  * through the release-checked /api/evidence/[code]/asset route). The Batch 04 (1924) images and their PDFs are
- * built from src/content/batch-04 by `npm run evidence:build:1924`.
+ * built from src/content/batch-04 by `npm run evidence:build:1924`; the Batch 05 images from src/content/batch-05
+ * by `npm run evidence:build:05`.
  */
 const EVIDENCE_FILES: Record<string, { file: string; mimeType: string }> = {
   "BV-009": { file: "db/evidence/batch-01/bv-009.jpg", mimeType: "image/jpeg" },
   ...Object.fromEntries(
     BATCH_04.map((d) => [d.code, { file: `db/evidence/batch-04/${String(d.content.file)}`, mimeType: "image/jpeg" }]),
+  ),
+  ...Object.fromEntries(
+    BATCH_05.map((d) => [d.code, { file: `db/evidence/batch-05/${String(d.content.file)}`, mimeType: "image/jpeg" }]),
   ),
 };
 
@@ -190,7 +197,7 @@ async function refreshPreviewEvidenceFiles(db: AppDb) {
 }
 
 /**
- * Re-writes the built-in artifacts' content from src/content (after an approved content edit): Batches 01 … 04.
+ * Re-writes the built-in artifacts' content from src/content (after an approved content edit): Batches 01 … 05.
  * Never changes which batch a document is in.
  */
 export async function refreshEvidenceContent(db: AppDb) {

@@ -12,6 +12,7 @@ import { gameMaster, participant, testDb } from "./helpers";
 const COLLECTION_1924 = ["BV-010", "BV-011", "BV-012", "BV-013"];
 const SUPPLEMENTAL = ["BV-014", "BV-015", "BV-016", "BV-017", "BV-018", "BV-019", "BV-020"];
 const PRIVATE_AFFAIRS = ["BV-021", "BV-022", "BV-023", "BV-024", "BV-025", "BV-026", "BV-027", "BV-028"];
+const CLOSING_THE_HOUSE = ["BV-029", "BV-030", "BV-031", "BV-032", "BV-033"];
 
 describe("evidence release order, Batch 04 and the reserve", () => {
   let driver: Awaited<ReturnType<typeof testDb>>;
@@ -39,9 +40,10 @@ describe("evidence release order, Batch 04 and the reserve", () => {
     assert.deepEqual(await codesIn(2), SUPPLEMENTAL);
     assert.deepEqual(await codesIn(3), PRIVATE_AFFAIRS);
     assert.deepEqual(await codesIn(4), COLLECTION_1924);
+    assert.deepEqual(await codesIn(5), CLOSING_THE_HOUSE);
     assert.deepEqual(await codesIn(null), [], "nothing built-in is held in the reserve");
-    const titles = await driver.db.select({ n: evidenceBatches.number, t: evidenceBatches.internalTitle }).from(evidenceBatches).where(inArray(evidenceBatches.number, [2, 3, 4]));
-    assert.deepEqual(Object.fromEntries(titles.map((r) => [r.n, r.t])), { 2: "Supplemental Investigation", 3: "Private Affairs", 4: "The 1924 Black Veil" });
+    const titles = await driver.db.select({ n: evidenceBatches.number, t: evidenceBatches.internalTitle }).from(evidenceBatches).where(inArray(evidenceBatches.number, [2, 3, 4, 5]));
+    assert.deepEqual(Object.fromEntries(titles.map((r) => [r.n, r.t])), { 2: "Supplemental Investigation", 3: "Private Affairs", 4: "The 1924 Black Veil", 5: "Closing the House" });
   });
 
   it("releases the 1924 collection with Batch 04 and not before", async () => {
@@ -56,6 +58,20 @@ describe("evidence release order, Batch 04 and the reserve", () => {
     codes = docs.map((d) => d.code);
     for (const code of [...SUPPLEMENTAL, ...PRIVATE_AFFAIRS, ...COLLECTION_1924]) assert.ok(codes.includes(code), code);
     assert.deepEqual(docs.filter((d) => d.batchNumber === 4).map((d) => d.code).sort(), COLLECTION_1924);
+  });
+
+  it("releases the closing of the house with Batch 05 and not before, each artifact as its built image", async () => {
+    let codes = (await withParticipant(driver.db, alice.id, (tx) => listReleasedEvidence(tx))).map((d) => d.code);
+    for (const code of CLOSING_THE_HOUSE) assert.ok(!codes.includes(code), `${code} withheld until Batch 05`);
+    const [batchFive] = await driver.db.select().from(evidenceBatches).where(eq(evidenceBatches.number, 5));
+    await driver.db.update(regionalEvidenceReleases).set({ status: "released", source: "manual", releasedAt: new Date() }).where(eq(regionalEvidenceReleases.batchId, batchFive.id));
+    const docs = await withParticipant(driver.db, alice.id, (tx) => listReleasedEvidence(tx));
+    codes = docs.map((d) => d.code);
+    assert.deepEqual(docs.filter((d) => d.batchNumber === 5).map((d) => d.code).sort(), CLOSING_THE_HOUSE);
+    for (const d of docs.filter((x) => x.batchNumber === 5)) {
+      assert.equal(d.renderer, "asset", d.code);
+      assert.doesNotMatch(JSON.stringify(d), /storyNote|reserved|withheld|Ashford|betray|Jeweler/i, `${d.code} carries no story-team note`);
+    }
   });
 
   it("never releases a document a Game Master holds in reserve, even when every batch is released, and can return it", async () => {

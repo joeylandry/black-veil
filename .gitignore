@@ -48,5 +48,8 @@ next-env.d.ts
 # Batch 04 (1924 collection) build intermediates (scripts/batch-04/build.ts)
 /scripts/batch-04/assets/work/
 /scripts/batch-04/assets/_*.html
+# Batch 05 build intermediates (scripts/batch-05/build.ts)
+/scripts/batch-05/assets/work/
+/scripts/batch-05/assets/_*.html
 
 scratch/

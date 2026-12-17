@@ -112,6 +112,64 @@ Built from `src/content/batch-04/documents.ts` by `npm run evidence:build:1924` 
   victim names.
 - **PDFs** are delivery files only: the app displays the JPGs (admin uploads accept images, not PDFs).
 
+## Batch 05 — closing the house (BV-029 … BV-033)
+
+Built from `src/content/batch-05/documents.ts` by `npm run evidence:build:05` (PDF + JPG per artifact in
+`db/evidence/batch-05/`). Released with Restoration V ("Week Five" in the brief). These papers establish that the
+plan existed (closure, dispersal, new names, a later payment) and nothing more: no betrayal, no staging, no
+survivors, no Jeweler, nothing of Cassie's fate, the maid or the brother, and no new suspect.
+`npm run evidence:check` enforces this. Decisions made for this batch, for approval:
+
+- **Codes.** The brief numbered the artifacts BV-014 … BV-018. Those codes are Batch 02's, so Batch 05 continues
+  the sequence: BV-029 Bureau memorandum, BV-030 closure memorandum, BV-031 agreement, BV-032 map, BV-033 register.
+- **The place and time of payment (owner decision).** A vault beneath the shed of **Commonwealth Pier**, at its
+  north end, at **eleven o'clock on Saturday night, November 29, 1924**. It ties to the boot sequence's
+  "sealed chamber beneath Commonwealth Pier". Note that the date falls four weeks *after* the masquerade
+  (Oct. 31): the documents say nothing of how the two relate.
+- **Classifications** use the established form, without the brief's dash: BV-030 **BLACK VEIL CONFIDENTIAL**,
+  BV-031 **BLACK VEIL INTERNAL**, BV-032 and BV-033 **BLACK VEIL HIGHLY CONFIDENTIAL** (the first use of that
+  level for the 1924 house). BV-029 is a government paper and carries the Bureau's own CONFIDENTIAL stamp, not a
+  house classification.
+- **BV-029 (Bureau of Investigation).** Never "FBI" (that name dates from 1935). The file number (61-118), the
+  Special Agent in Charge (L. D. Haskell), the two agents (R. M. Conant, T. J. Dwyer) and Informant B-7 are
+  fictional. The memo knows the house, its proprietress and about twenty members, but no member's name. The
+  liquor landings are left unproven against the house, and grand-jury action is expected "within the next
+  several weeks".
+- **BV-030 and BV-031** keep the approved text word for word (the check freezes it). The house machine types
+  the memorandum; Cassie signs it, and her pencilled note at the foot reads "Read to the members, Oct. 20. — C."
+  (the day the agreement was signed).
+- **Signatures.** All twenty original members sign BV-031, Cassie large at the head, the nineteen below in
+  register order. Each has its own hand, drawn stroke by stroke (no fonts): a pen simulation over single-line
+  letter skeletons, one skeleton per writer, with that writer's slant, pressure, nib, ink and flourish. Cassie's
+  hand is traced from her BV-010 signature; Whitlock's from the hand of his Batch 03 letters; the Banker's is
+  deliberately unlike Ashford's. **Johnson signs "Johnson" only**: his surname is still pending. **The Banker and
+  his brother sign as Elliot and Francis Harrow**, the provisional names from Batch 04. Both names are baked into
+  BV-031 and BV-033: if they change, rebuild.
+- **Cassie's running hand.** In her notes (BV-030, BV-032, BV-033) her S, N and b and her figures are the plainer
+  copybook forms, because the traced forms misread in running text. Her signature is unchanged.
+- **BV-032 is a real 1924 map.** The printed sheet is the Boston Elevated Railway's "Lines Operated 1924" map
+  (W. I. Mather; Heliotype Co.), public domain, supplied by the owner (`scripts/batch-05/assets/MAP.md`).
+  In red ink, Cassie marks her route on foot over the Northern Avenue bridge to the pier head, rings the north
+  end of Commonwealth Pier and writes "V. Commonwealth Pier, below — north end of the shed". She writes the day,
+  hour and conditions in black in the empty upper left. The instructions are my wording, in her voice; the
+  notices "by hand when the time comes" keep the agreement's promise that the place is disclosed later.
+- **BV-033, the register.** Her master copy, one line per member (Nos. 2–20), in her hand. Every new name and
+  destination is a **placeholder**, chosen to clash with no name in Batches 01–04. Story status per line is in
+  `REGISTER_LINES` and on the review proof `docs/review/bv-033-story-proof.jpg` (tinted rows and notes; never
+  served, and no status reaches the archive):
+  - *Reserved, for the story team to decide:* No. 2 Johnson (Henry Ladd, Philadelphia); No. 4 Edmund Vale
+    (Martin Sewall, New York: is this his 1926 assumed identity?); No. 10 Kit Kessler (Conrad Rossiter, Chicago);
+    No. 13 Charles Whitlock (Clement Haines, New Orleans; he appears under his own name in 1926).
+  - *Withheld:* Nos. 6–9 (Hollis Ware, the Banker, his brother, Dr. Hoyt) lie under a water stain in the
+    new-name and destination columns. **Nothing true is written under it** (illegible letters, blurred), so the
+    Banker's new identity cannot be recovered from the image. Their instructions stay legible and are generic.
+    Decide what a later batch reveals.
+  - *Provisional:* every other line.
+  - No line goes to Montreal: it is on the list of survival hints kept out of the 1924 papers.
+- **Not changed:** the Batch 04 newspaper account (BV-012/013) stands; nothing here contradicts it.
+- **Earlier batches still use script fonts** for handwriting (Cassie's BV-010 signature, the Batch 03 letters).
+  They could be redrawn with the Batch 05 pen if wanted.
+
 ## Batch 02 artifacts (1926 supplemental investigation, BV-014 … BV-020)
 
 Rendered from `src/content/batch-02/documents.ts` as HTML (like Batch 01), so the story names apply at
