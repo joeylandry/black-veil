@@ -196,7 +196,8 @@ export const evidenceItems = pgTable("evidence_items", {
   code: text("code").notNull(),
   title: text("title").notNull(),
   docType: text("doc_type").notNull(),
-  batchId: uuid("batch_id").notNull(),
+  /** Null: held in the evidence reserve — in no batch, so never released (db/migrations/0007). */
+  batchId: uuid("batch_id"),
   renderer: text("renderer").notNull().default("asset"),
   content: jsonb("content").$type<Record<string, unknown>>().notNull().default({}),
   preparedDate: date("prepared_date"),

@@ -1,445 +1,347 @@
 /**
- * Batch 03 — the supplemental investigation, November 2–4, 1926. Seven player-facing artifacts, BV-014 …
- * BV-020, that follow the first murder packet (Batch 01). They widen the inquiry — Johnson's own glass, the
- * bottle, the champagne service, the kitchen, the outside commissions, a quarrel in the Proprietor's Office —
- * and confirm the poison. They solve nothing.
+ * Batch 03 — private affairs, 1925–1926. Eight player-facing artifacts, BV-021 … BV-028, that turn the inquiry
+ * from the champagne service (Batch 02) to the people around the Proprietor: two extracts from the Hotel
+ * Vendome's books, two private letters and a third recovered among Charles Whitlock's papers, a kitchen maid's
+ * statement, William Harris's further statement, and a dossier from the Proprietor's own files.
  *
- * This file is seed data, rendered as HTML by src/components/documents/renderers.tsx (text stays selectable
- * and the story-name tokens below are filled in at display time, as for Batch 01).
+ * Built from the owner's approved drafts (December 2026). Wording is adjusted only where the drafts would
+ * contradict the established record or the period:
+ *   - Johnson is the Proprietor's FIRST name in the canon ({{victimFirst}}; surname pending, beginning with A).
+ *     The drafts' "John H. Johnson" / "Mr. Johnson" are therefore written as the canon tokens: the hotel's
+ *     abbreviations are "J. A." and "Mr. {{victimFirst}} A.", and servants say "the Proprietor" and
+ *     "Mrs. {{surname}}", as in Batch 02.
+ *   - The Industrialist has no name yet: {{industrialist}}, as in BV-014 and BV-018.
+ *   - Harris's further statement agrees with his first (BV-018): he was in the Main Corridor, not in the
+ *     Ballroom, and the door was shut while the men argued; the words he now gives were spoken when the door
+ *     opened. The gentleman went off toward the Grand Hall, as he said before.
+ *   - Alice Turner's "adjoining room" is the Dining Room, which opens off the Service Hall (BV-005).
  *
- * Tokens: {{victim}}, {{wife}}, {{surname}}, {{victimFirst}}, {{wifeFirst}} and {{industrialist}} come from
- * the story canon (src/content/canon.ts; Admin → Settings → Story names).
- *
- * Player-facing only. Nothing here may clear or accuse Pembroke or the kitchen, say how the poison was
- * given, connect the necklace or the masks to the death, say what the office quarrel was about, or carry the
- * 1924 story. `npm run evidence:check` enforces that and cross-checks names, times, amounts and exhibits.
+ * This file is seed data, rendered as HTML by src/components/documents/renderers.tsx; the story-name tokens
+ * are filled in at display time. Player-facing only: nothing here names a killer, says how the poison was
+ * given, connects the necklace to the death, names the Banker or the brother, or tells the 1924 night.
+ * `npm run evidence:check` enforces that and cross-checks names, dates, rooms and the hotel's books.
  */
 import { EVENT, type SeedEvidence } from "@/content/batch-01/documents";
 import { ROOMS } from "@/content/batch-01/floor-plan";
 
-/** Amounts shared by BV-007, BV-016 and the continuity check. */
-export const COMMISSIONS = {
-  necklace: { price: 1850, maker: "Ashford & Company" },
-  masks: { count: 100, each: 7.2, total: 720, maker: "Vincent Moreau" },
-} as const;
-
-/** Exact times in the kitchen book (BV-017). Statements give the same moments in round terms. */
-export const KITCHEN_TIMES = {
-  pembrokeAsks: "11:46 P.M.",
-  glassSupplied: "11:48 P.M.",
-  coleTray: "11:49 P.M.",
-  wordOfIllness: "12:04 A.M.",
-} as const;
-
 const CASE = `Case No. ${EVENT.reportNumber}`;
 const DETECTIVE = `${EVENT.officer}, Detective`;
 
-/** One part of a multi-sheet artifact (BV-016, BV-017). */
-export type PaperPart = { kind: string; label: string } & Record<string, unknown>;
+/* ───────────────────────────── Hotel Vendome (BV-021, BV-026) ───────────────────────────── */
 
-/* ───────────────────────────── BV-015, BV-017A, BV-018 statements ───────────────────────────── */
-
-const PEMBROKE_STATEMENT = {
-  kind: "statement",
-  label: "Statement",
-  heading: "Statement of Arthur Pembroke",
-  caseNo: CASE,
-  particulars: [
-    ["Age", "54 years"],
-    ["Occupation", "Butler, The Black Veil, 118 Northern Avenue"],
-    ["Taken at", "118 Northern Avenue, in the Butler's Office"],
-    ["Date", "November 2, 1926, 10:40 A.M."],
-    ["Taken by", DETECTIVE],
-  ],
-  paragraphs: [
-    "My name is Arthur Pembroke. I am butler to the household. On the night of October 31 I had the direction of the household servants and of the men hired for the evening, and the oversight of all the refreshment service.",
-    "The Proprietor has a champagne glass of his own. It is engraved with his device and is not one of the house glasses. It is kept apart from them and nobody else drinks from it. Below stairs it is called Johnson's glass. It has always been my custom to serve him in it myself.",
-    "At about a quarter before twelve I went to the Kitchen and asked for the Proprietor's glass. Alice Turner, the kitchen maid, brought it to me. It was his glass, with the device on it, and it appeared to me to be in order. Frederick Cole was at the Kitchen door at the time.",
-    `I carried the glass through the ${ROOMS.pantry} to the ${ROOMS.principalBar}. Richard Moore and David Young were working at the bar. I took a fresh bottle of champagne, opened it myself, and filled the Proprietor's glass, and a house glass for Mrs. {{surname}} from the same bottle. I put the two glasses on a small tray and carried them myself to the Proprietor and Mrs. {{surname}}, who were standing together in the ${ROOMS.ballroom}, and served them both. This was a few minutes before twelve.`,
-    "I did not set the tray down or leave the glasses between the time I filled them and the time I served them, and nobody else handled them in that time.",
-    "I left the bottle on the bar when I took the tray. I do not know who poured from it after that. On the morning of November 1 I pointed it out to the officers as the bottle I had opened.",
-    "The rest of the champagne for the toast was served by Frederick Cole and the hired men according to my orders. I did not pour or carry any other glass for the toast, and I cannot say who handled each bottle or glass in the rooms.",
-    "I do not know how the Proprietor came to be poisoned.",
-  ],
-  attestation: "I have read the above statement, consisting of one page, and it is true.",
-  signature: "Arthur Pembroke",
-  witness: EVENT.officer,
-  witnessTitle: "Detective",
+/** One letterhead and one certifying office for both extracts: they come from the same hotel. */
+export const HOTEL = {
+  name: "Hotel Vendome",
+  address: "Commonwealth Avenue at Dartmouth Street",
+  city: "Boston, Massachusetts",
+  office: "Office of Records",
+  certifiedBy: "F. W. Doherty",
+  certifierTitle: "Chief Clerk",
+  room: "316",
 } as const;
 
-const COLE_STATEMENT = {
-  kind: "statement",
-  label: "Statement of Frederick Cole",
-  heading: "Statement of Frederick Cole",
-  caseNo: CASE,
-  particulars: [
-    ["Age", "26 years"],
-    ["Occupation", "Footman, The Black Veil, 118 Northern Avenue"],
-    ["Taken at", "118 Northern Avenue"],
-    ["Date", "November 3, 1926, 11:15 A.M."],
-    ["Taken by", DETECTIVE],
-  ],
-  paragraphs: [
-    "I am footman in the household. On the night of October 31 I was on the general champagne service. Mr. Pembroke had charge of all the service that evening and I took my orders from him.",
-    "A little before a quarter to twelve I went down to the Kitchen door for a tray of clean glasses for the Grand Ballroom. While I was waiting there Mr. Pembroke came in and asked for Johnson's glass. That is the Proprietor's own glass, with his device cut on it. It is not kept with the other glasses and nobody uses it but him. Alice Turner went and got it and gave it to Mr. Pembroke. I saw it in his hand and I knew it.",
-    `Mr. Pembroke went out with it through the ${ROOMS.pantry}, toward the ${ROOMS.principalBar}. Then I got my tray and took it up to the ${ROOMS.ballroom}.`,
-    "A few minutes before twelve I saw Mr. Pembroke cross the Ballroom with a small tray with two glasses on it and serve the Proprietor and Mrs. {{surname}}, who were together. I was over on the other side of the room and did not see anything more than that.",
-    "Mr. Pembroke always saw to the Proprietor's glass himself. I never poured it or carried it, that night or any other time.",
-    "The champagne for the company was served from both bars by the bar men, and by the rest of us going round with trays. I was back and forth all evening. I did not see every bottle or every glass, and I could not say who handled any one bottle.",
-  ],
-  attestation: "I have read the above statement and it is true.",
-  signature: "Frederick Cole",
-  witness: EVENT.officer,
-  witnessTitle: "Detective",
+/**
+ * The evening visits, in the order they stand in the hotel's books: [year, date, name as written at the desk,
+ * arrived, left, clerk, remarks]. Times are evening (P.M.); there is no overnight stay. The names are the
+ * Proprietor's own and abbreviations of it ("J. A." — his surname begins with A in every approved form).
+ */
+export const VENDOME_VISITS: [year: string, date: string, name: string, arrived: string, left: string, clerk: string, remarks: string][] = [
+  ["1925", "Apr. 16", "{{victim}}", "7.40", "9.25", "E.L.", ""],
+  ["1925", "Apr. 30", "Mr. J. A.", "7.10", "9.50", "T.R.", ""],
+  ["1925", "May 7", "J. A.", "7.05", "10.10", "T.R.", "Supper for two sent up, 9.15"],
+  ["1925", "May 12", "J. A.", "8.35", "10.35", "H.M.", ""],
+  ["1925", "June 4", "Mr. J. A.", "8.30", "10.30", "T.R.", ""],
+  ["1925", "June 11", "Mr. {{victimFirst}} A.", "8.20", "10.20", "T.R.", ""],
+  ["1925", "June 18", "Mr. J. A.", "7.05", "9.00", "H.M.", "Engaged by telephone"],
+  ["1925", "July 21", "J. A.", "8.05", "9.50", "H.M.", ""],
+  ["1925", "July 30", "Mr. {{victim}}", "9.05", "11.20", "E.L.", ""],
+  ["1925", "Sept. 3", "J. A.", "8.20", "10.55", "H.M.", ""],
+  ["1925", "Sept. 22", "Mr. {{victimFirst}} A.", "8.50", "11.15", "E.L.", ""],
+  ["1925", "Oct. 8", "Mr. {{victimFirst}} A.", "7.10", "9.20", "T.R.", ""],
+  ["1925", "Oct. 15", "Mr. J. A.", "9.20", "11.05", "T.R.", "Supper for two sent up"],
+  ["1925", "Oct. 22", "Mr. J. A.", "8.10", "10.35", "H.M.", ""],
+  ["1925", "Nov. 10", "Mr. {{victim}}", "9.00", "11.05", "E.L.", ""],
+  ["1925", "Nov. 19", "Mr. {{victimFirst}} A.", "8.35", "10.15", "H.M.", ""],
+  ["1925", "Dec. 3", "Mr. {{victimFirst}} A.", "7.10", "9.05", "T.R.", ""],
+  ["1926", "Jan. 19", "J. A.", "8.05", "10.40", "H.M.", ""],
+  ["1926", "Feb. 9", "Mr. {{victimFirst}} A.", "8.50", "11.25", "H.M.", ""],
+  ["1926", "Feb. 16", "Mr. J. A.", "8.15", "11.05", "E.L.", "Engaged by telephone"],
+  ["1926", "Mar. 4", "Mr. {{victim}}", "7.25", "10.00", "E.L.", ""],
+  ["1926", "Mar. 18", "Mr. J. A.", "7.35", "10.20", "H.M.", ""],
+  ["1926", "Mar. 25", "Mr. J. A.", "7.10", "9.55", "H.M.", "Flowers sent up"],
+  ["1926", "Apr. 8", "Mr. J. A.", "7.20", "9.30", "T.R.", ""],
+  ["1926", "Apr. 27", "Mr. J. A.", "9.10", "11.50", "H.M.", ""],
+  ["1926", "May 11", "Mr. J. A.", "7.50", "10.20", "H.M.", ""],
+  ["1926", "May 18", "J. A.", "8.15", "10.35", "H.M.", ""],
+  ["1926", "May 25", "Mr. {{victimFirst}} A.", "9.20", "11.30", "E.L.", "Supper for two sent up"],
+  ["1926", "June 10", "J. A.", "7.10", "9.35", "T.R.", ""],
+  ["1926", "June 17", "J. A.", "8.20", "10.45", "H.M.", ""],
+  ["1926", "June 24", "J. A.", "8.05", "9.40", "E.L.", ""],
+  ["1926", "Sept. 2", "Mr. {{victimFirst}} A.", "8.45", "10.45", "E.L.", ""],
+  ["1926", "Sept. 7", "Mr. {{victimFirst}} A.", "7.35", "9.10", "E.L.", ""],
+  ["1926", "Sept. 23", "J. A.", "7.20", "9.35", "H.M.", ""],
+  ["1926", "Sept. 30", "Mr. {{victimFirst}} A.", "7.20", "9.00", "T.R.", "Left by the Dartmouth Street door"],
+  ["1926", "Oct. 7", "Mr. {{victim}}", "9.15", "11.55", "E.L.", ""],
+  ["1926", "Oct. 12", "Mr. {{victim}}", "8.15", "10.40", "H.M.", ""],
+  ["1926", "Oct. 14", "J. A.", "8.40", "10.15", "H.M.", "Supper for two sent up"],
+  ["1926", "Oct. 21", "Mr. {{victimFirst}} A.", "8.25", "10.30", "H.M.", "Engaged by telephone. Paid cash"],
+];
+
+/** The private meeting of October 24, 1926 (BV-026), as entered in the parlour register. */
+export const PARLOUR_MEETING = {
+  date: "Sunday, October 24, 1926",
+  time: "4.30 P.M.",
+  parlour: "No. 3",
+  names: ["Mr. Charles Whitlock", "Mr. Richard Ashford"],
 } as const;
 
-const HARRIS_STATEMENT = {
-  kind: "statement",
-  label: "Statement",
-  heading: "Statement of William Harris",
-  caseNo: CASE,
-  particulars: [
-    ["Age", "31 years"],
-    ["Occupation", "Waiter; residing in South Boston"],
-    ["Taken at", "Police Headquarters"],
-    ["Date", "November 3, 1926, 3:30 P.M."],
-    ["Taken by", DETECTIVE],
-  ],
-  paragraphs: [
-    `I am a waiter by trade. I was hired for the evening of October 31 at The Black Veil and was put on as a server in the ${ROOMS.ballroom}, on the south side.`,
-    `Some time between a quarter past and half past eleven I went out of the Ballroom into the ${ROOMS.mainCorridor}, to go to the ${ROOMS.pantry} for clean glasses. When I came near the door of the ${ROOMS.office} I heard two men inside talking loud. One of them was the Proprietor. I knew his voice because he spoke to the hired men in the ${ROOMS.serviceHall} before the guests came. The other voice I did not know.`,
-    "They were both angry. They were not shouting all the time, but they were going at each other hard, and twice the other man raised his voice very loud. The door was shut. I could not make out what was said and I did not hear any names.",
-    `I went on slow toward the Pantry. Before I got to the end of the corridor the office door opened and a gentleman came out quick, with his mask in his hand. His face was red and he looked very angry. He went off the other way, toward the ${ROOMS.grandHall}, and did not look at me. I did not see the Proprietor come out.`,
-    "I did not know the gentleman. I saw him again in the Ballroom after the Proprietor was taken ill, and when the officers were taking the names of the guests I showed him to Detective Callahan. The detective told me afterward that the gentleman's name is {{industrialist}}.",
-    "I do not know what the quarrel was about.",
-  ],
-  attestation: "I have read the above statement and it is true.",
-  signature: "William Harris",
-  witness: EVENT.officer,
-  witnessTitle: "Detective",
-} as const;
-
-/* ───────────────────────────── BV-017B kitchen book ───────────────────────────── */
-
-export const KITCHEN_BOOK_ENTRIES = [
-  { time: "6:15 P.M.", entry: "Dining Room glass & silver sent through to Mr. Pembroke's men.", initials: "A.T." },
-  { time: "7:40 P.M.", entry: "Dinner ready for service.", initials: "W.B." },
-  { time: "8:02 P.M.", entry: "Dinner served. First course up.", initials: "W.B." },
-  { time: "9:24 P.M.", entry: "Last course up. Dining Room clearing.", initials: "W.B." },
-  { time: "10:30 P.M.", entry: "Began refreshments for Evening Reception: sandwiches, cakes, ices.", initials: "W.B." },
-  { time: "11:05 P.M.", entry: "Champagne glasses, 6 doz., to Prin. Bar, for D. Young.", initials: "A.T." },
-  { time: "11:12 P.M.", entry: "Champagne glasses, 4 doz., to Sec. Station, for C. Hill.", initials: "A.T." },
-  { time: "11:25 P.M.", entry: "Refreshments up for Evening Reception.", initials: "W.B." },
-  { time: "11:38 P.M.", entry: `Champagne glasses, 3 doz., to J. Clark, for ${ROOMS.ballroom}.`, initials: "A.T." },
-  { time: KITCHEN_TIMES.pembrokeAsks, entry: "Mr. Pembroke in Kitchen for Johnson's glass.", initials: "W.B." },
-  { time: KITCHEN_TIMES.glassSupplied, entry: "Johnson's glass given to Mr. Pembroke, empty, by A. Turner. For Prin. Bar.", initials: "W.B." },
-  { time: KITCHEN_TIMES.coleTray, entry: "Clean glasses, 1 tray, to F. Cole.", initials: "A.T." },
-  { time: KITCHEN_TIMES.wordOfIllness, entry: "Word come down Proprietor taken ill in Ballroom. Kitchen to keep below.", initials: "W.B." },
-] as const;
-
-const KITCHEN_BOOK = {
-  kind: "kitchen-book",
-  label: "Kitchen Book",
-  title: "Kitchen Book",
-  date: "Sunday, Oct. 31st, 1926",
-  columns: ["Time", "", "Init."],
-  entries: KITCHEN_BOOK_ENTRIES,
-  folio: "47",
-} as const;
-
-/* ───────────────────────────── BV-016 commercial papers ───────────────────────────── */
-
-const ASHFORD_BILL = {
-  kind: "bill",
-  label: "Ashford & Company — bill",
-  style: "jeweler",
-  firm: "Ashford & Company",
-  trade: ["Jewelers & Silversmiths", "Diamonds · Pearls · Platinum Work"],
-  address: "46 Winter Street, Boston",
-  billNo: "No. 2117",
-  date: "October 29, 1926",
-  to: ["Mr. {{victim}}", "118 Northern Avenue, City"],
-  terms: "Terms: Net Cash",
-  lines: [
-    { date: "Aug. 23", text: "Commission accepted: for Mrs. {{wife}}, to be worn October 31." },
-    {
-      date: "Oct. 29",
-      text: "To one necklace, platinum, set with diamonds, made to special order after design submitted and approved. Delivered by hand.",
-      amount: COMMISSIONS.necklace.price,
-    },
-  ],
-  total: COMMISSIONS.necklace.price,
-  receipt: { stamp: "PAID", date: "OCT 30 1926", firm: "ASHFORD & CO.", initials: "R.A." },
-} as const;
-
-const MOREAU_BILL = {
-  kind: "bill",
-  label: "Vincent Moreau — bill",
-  style: "maker",
-  firm: "Vincent Moreau",
-  trade: ["Masks & Theatrical Properties", "Costumes Designed for Private Entertainments"],
-  address: "9 Boylston Place, Boston",
-  billNo: "No. 412",
-  date: "October 27, 1926",
-  to: ["The Black Veil", "118 Northern Avenue, City"],
-  terms: "Terms: Cash on Delivery",
-  lines: [
-    {
-      date: "Sept. 20",
-      text: `Commission: One hundred (${COMMISSIONS.masks.count}) masquerade masks, for the whole company expected October 31. Each designed and made by hand to its own pattern; silk velvet and satin, lined; ornamented with beads, gold braid and plumes, as per designs submitted.`,
-    },
-    {
-      date: "Oct. 27",
-      text: `Delivered complete, ${COMMISSIONS.masks.count} masks @ ${COMMISSIONS.masks.each.toFixed(2)}`,
-      amount: COMMISSIONS.masks.total,
-    },
-  ],
-  total: COMMISSIONS.masks.total,
-  receipt: { written: "Received payment, Oct. 28, 1926.", signature: "V. Moreau" },
-} as const;
-
-/** House cash book, Masquerade account: the first folio, which runs to October 31. */
-export const CASH_BOOK_LINES = [
-  { date: "Oct. 28", particulars: `V. Moreau — masks, ${COMMISSIONS.masks.count}, per bill of Oct. 27`, account: "House", amount: COMMISSIONS.masks.total },
-  { date: "Oct. 30", particulars: "Ashford & Co. — necklace for Mrs. {{surname}}, per bill of Oct. 29", account: "Proprietor (private)", amount: COMMISSIONS.necklace.price },
-  { date: "Oct. 31", particulars: "A. Fontaine — orchestra", account: "House", amount: 125 },
-  { date: "Oct. 31", particulars: "C. Whitcomb — flowers & decorations", account: "House", amount: 110 },
-  { date: "Oct. 31", particulars: "H. Foster — photographs", account: "House", amount: 65 },
-  { date: "Oct. 31", particulars: "J. Carver — piano", account: "House", amount: 35 },
-] as const;
-
-const CASH_BOOK = {
-  kind: "cash-book",
-  label: "House cash book — Masquerade account",
-  house: "The Black Veil",
-  title: "Masquerade — October 31, 1926",
-  columns: ["Date", "Paid to", "Account", "Amount"],
-  lines: CASH_BOOK_LINES,
-  carriedForward: CASH_BOOK_LINES.reduce((s, l) => s + l.amount, 0),
-  folio: "12",
-} as const;
-
-/* ───────────────────────────── BV-020 property register ───────────────────────────── */
-
-export const PROPERTY = [
-  {
-    no: 1,
-    date: "Nov. 1",
-    article: "Champagne glass, saucer shape, engraved on the bowl with the Proprietor's device (monogram B V over a fan; see sketch). Unbroken. Empty.",
-    from: `${ROOMS.ballroom}, the premises. Taken by Det. Callahan.`,
-    disposition: "Held",
-    sketch: true,
-  },
-  {
-    no: 2,
-    date: "Nov. 1",
-    article: "Bottle, champagne, French label, opened. Identified by A. Pembroke as the bottle he opened for the Proprietor's glass.",
-    from: `${ROOMS.principalBar}.`,
-    disposition: "Held",
-  },
-  {
-    no: 3,
-    date: "Nov. 1",
-    article: "Wine remaining in No. 2, about 6 oz., poured off into a clean pint bottle and sealed.",
-    from: "From No. 2.",
-    disposition: "Sample to Med. Ex., Nov. 1. Remainder held.",
-  },
-  {
-    no: 4,
-    date: "Nov. 1",
-    article: "Tray, small, round, plated. Stated by A. Pembroke to be the tray he used.",
-    from: `${ROOMS.principalBar}.`,
-    disposition: "Held",
-  },
-  {
-    no: 5,
-    date: "Nov. 2",
-    article: "Kitchen book of the household, folio 47 (Oct. 31, 1926).",
-    from: "W. Briggs, Head Cook.",
-    disposition: "Held",
-  },
-  {
-    no: 6,
-    date: "Nov. 1",
-    article: "Butler's Office: Masquerade Staff and Service Orders, Oct. 31 (typed, 1 sheet).",
-    from: "A. Pembroke.",
-    disposition: "Held",
-  },
-  {
-    no: 7,
-    date: "Nov. 1",
-    article: "Guest and Membership Registry, Masquerade of Oct. 31 (bound, 5 folios).",
-    from: "The premises.",
-    disposition: "Held",
-  },
-  {
-    no: 8,
-    date: "Nov. 2",
-    article: "Register of Special Engagements, Oct. 31 (1 sheet).",
-    from: "The premises.",
-    disposition: "Held",
-  },
-  {
-    no: 9,
-    date: "Nov. 2",
-    article: "Bill of Ashford & Company, No. 2117, Oct. 29, 1926, receipted; with folio 12 of the house cash book.",
-    from: "House accounts, Proprietor's Office.",
-    disposition: "Held",
-  },
-  {
-    no: 10,
-    date: "Nov. 2",
-    article: "Bill of Vincent Moreau, No. 412, Oct. 27, 1926 (masks), receipted.",
-    from: "House accounts, Proprietor's Office.",
-    disposition: "Held",
-  },
-  {
-    no: 11,
-    date: "Nov. 2–3",
-    article: "Statements of A. Pembroke (Nov. 2), F. Cole (Nov. 3), W. Harris (Nov. 3).",
-    from: "Taken by Det. Callahan.",
-    disposition: "With case papers",
-  },
-  {
-    no: 12,
-    date: "Nov. 4",
-    article: `Supplementary report of the Medical Examiner, ${EVENT.meCase}.`,
-    from: `${EVENT.examiner}.`,
-    disposition: "With case papers",
-  },
-] as const;
-
-/* ───────────────────────────── The seven artifacts ───────────────────────────── */
+/* ───────────────────────────── The eight artifacts ───────────────────────────── */
 
 export const BATCH_03: SeedEvidence[] = [
   {
-    code: "BV-014",
-    title: "Supplemental Police Investigation Report",
-    docType: "Report",
-    renderer: "police-letter",
-    preparedDate: "1926-11-02",
+    code: "BV-021",
+    title: "Hotel Vendome Guest Register: Selected Entries, 1925–1926",
+    docType: "Register",
+    renderer: "hotel-extract",
+    preparedDate: "1926-11-06",
     classification: null,
     content: {
-      department: "Boston Police Department",
-      office: "Police Headquarters",
-      caseNo: CASE,
-      date: "Boston, November 2, 1926.",
-      to: "To the Chief Inspector.",
-      subject: `Subject: Death of {{victim}}, ${EVENT.venue}, 118 Northern Avenue. Supplementary report.`,
-      salutation: "Sir:—",
-      paragraphs: [
-        "Referring to my report of November 1, I respectfully report as follows.",
-        "The Medical Examiner has made an autopsy and retained specimens for chemical analysis. His report has not been received. The inquiry is being continued on the ground that death may have been caused by poison.",
-        "The deceased drank the toast from a glass of his own, engraved with the Proprietor's device. It is not one of the house glasses, is kept apart from them, and is used by no one else. This glass was taken in charge at the premises on the morning of November 1 and is held at Headquarters. Inquiry is being made as to where it was kept, who had charge of it, and who handled it on the evening of October 31.",
-        `Arthur Pembroke, butler, states that at about a quarter before twelve he obtained this glass from the Kitchen, took it to the ${ROOMS.principalBar}, opened a fresh bottle of champagne, filled the glass himself, and carried it to the deceased, serving the deceased and Mrs. {{surname}} together. He states that the glass was not out of his hands between the time he filled it and the time he served it. He has identified the bottle he used. The bottle and the wine remaining in it were taken in charge, and a sample of the wine was delivered to the Medical Examiner on November 1. Statement of Pembroke attached.`,
-        `The general service of champagne was carried on from the ${ROOMS.principalBar} and the ${ROOMS.secondaryStation} by Frederick Cole, footman, and temporary men hired for the evening, under the direction of the butler. A list of these men has been obtained. The household staff, and as many of the temporary men as can be found, will be seen. The kitchen book for October 31 has been taken.`,
-        "The bills and accounts of the house for the evening, including those of the persons specially engaged, are being obtained.",
-        `William Harris, a temporary server, informed the undersigned on November 1 that some time before the toast he heard a heated dispute between the deceased and another man in the ${ROOMS.office}, and he pointed out a member of the company, {{industrialist}}, as the man he saw leave the office. Harris will be seen again and a full statement taken. {{industrialist}} will be seen.`,
-        "Inquiry continuing.",
-      ],
-      closing: "Respectfully,",
-      signature: EVENT.officer,
-      signatureTitle: "Detective",
-      stamp: ["Received", "Nov 2 1926", "Chief Inspector's Office"],
-      annotation: "Harris & Cole — stmts. 11/3",
+      layout: "register",
+      hotel: HOTEL,
+      title: "Extract from the Register of Arrivals and the Room Book",
+      subtitle: "Selected entries, April 1925 to October 1926",
+      preface: `Made at the request of the Boston Police Department (Det. T. J. Callahan, ${CASE}). Entries are copied in the order in which they stand in the books of this hotel, the name in each case as written by the guest at the desk. Room ${HOTEL.room} was in each case engaged for the evening only. Times are P.M.`,
+      columns: ["Date", "Name as entered", "Room", "Arr.", "Left", "Clerk", "Remarks"],
+      entries: VENDOME_VISITS.map(([year, date, name, arrived, left, clerk, remarks]) => ({ year, date, name, room: HOTEL.room, arrived, left, clerk, remarks })),
+      entriesPerPage: 21,
+      notation: {
+        heading: "Clerk's note",
+        text: "The above entries, under the several names shown, are of one and the same gentleman, known to the clerks of this desk by sight, and believed to be Mr. {{victim}} of The Black Veil, Northern Avenue. No overnight stay is recorded against any of them.",
+        initials: "H. M.",
+      },
+      certification: "I certify that the foregoing is a true extract from the Register of Arrivals and the Room Book of the Hotel Vendome, prepared at the request of the Boston Police Department.",
+      certifiedAt: "Boston, November 6, 1926",
+      signature: HOTEL.certifiedBy,
+      signatureTitle: HOTEL.certifierTitle,
+      stamp: [HOTEL.name, HOTEL.office, "Nov 6 1926"],
     },
   },
   {
-    code: "BV-015",
-    title: "Statement of Arthur Pembroke, Butler",
-    docType: "Statement",
-    renderer: "statement",
-    preparedDate: "1926-11-02",
-    classification: null,
-    content: PEMBROKE_STATEMENT as unknown as Record<string, unknown>,
-  },
-  {
-    code: "BV-016",
-    title: "Ashford & Company: Commissions and Event Account",
-    docType: "Accounts",
-    renderer: "papers",
-    preparedDate: "1926-10-30",
-    classification: null,
-    content: { parts: [ASHFORD_BILL, MOREAU_BILL, CASH_BOOK] },
-  },
-  {
-    code: "BV-017",
-    title: "Statement of Frederick Cole and Kitchen Service Book",
-    docType: "Statement",
-    renderer: "papers",
-    preparedDate: "1926-11-03",
-    classification: null,
-    content: { parts: [COLE_STATEMENT, KITCHEN_BOOK] },
-  },
-  {
-    code: "BV-018",
-    title: "Statement of William Harris Concerning an Altercation",
-    docType: "Statement",
-    renderer: "statement",
-    preparedDate: "1926-11-03",
-    classification: null,
-    content: HARRIS_STATEMENT as unknown as Record<string, unknown>,
-  },
-  {
-    code: "BV-019",
-    title: "Supplemental Medical Examiner's Report",
-    docType: "Report",
-    renderer: "medical-report",
-    preparedDate: "1926-11-04",
+    code: "BV-022",
+    title: "Private Letter from Eleanor to Her Sister",
+    docType: "Letter",
+    renderer: "letter",
+    preparedDate: "1925-10-12",
     classification: null,
     content: {
-      letterhead: ["Commonwealth of Massachusetts", "Office of the Medical Examiner", "Suffolk County"],
-      heading: "Supplementary Report",
-      fields: [
-        ["Case No.", EVENT.meCase],
-        ["Decedent", "{{victim}}"],
-        ["Date of Death", EVENT.incidentDate],
-        ["Autopsy", `${EVENT.incidentDate}, on the written authority of the District Attorney`],
-        ["Report", "November 4, 1926"],
-        ["Examiner", EVENT.examiner],
+      hand: "eleanor",
+      paper: "note",
+      monogram: "E",
+      date: "Monday, October 12th, 1925",
+      salutation: "My dearest Sister,",
+      sheets: [
+        [
+          "I scarcely know what to make of {{victimFirst}} any more. He has grown secretive in ways I cannot explain. I have begun to suspect there is another woman, though I have no proof, and he becomes furious whenever I ask where he has been.",
+          "There is money being moved from one account to another, and when I ask him about it he tells me that it is none of my concern. I am his wife, and yet I feel as though I am the last person to know anything of his affairs.",
+          "And there is still 1924. Whatever happened that night at the Veil, he has never been the same since. I know he knows more than he has told me. I have asked him plainly, and he refuses to answer.",
+        ],
+        [
+          "Sometimes I wonder whether he is preparing to leave me altogether. I would not put it past him to arrange everything quietly, and leave me with nothing but a house full of memories and unanswered questions.",
+          "I wish I knew what sort of man I had married.",
+        ],
       ],
+      closing: "With love,",
+      signature: "Eleanor",
+    },
+  },
+  {
+    code: "BV-023",
+    title: "Statement of Alice Turner, Kitchen Maid",
+    docType: "Statement",
+    renderer: "statement",
+    preparedDate: "1926-11-07",
+    classification: null,
+    content: {
+      kind: "statement",
+      heading: "Statement of Alice Turner",
+      caseNo: CASE,
+      particulars: [
+        ["Age", "22 years"],
+        ["Occupation", "Kitchen Maid, The Black Veil, 118 Northern Avenue"],
+        ["Taken at", "118 Northern Avenue"],
+        ["Date", "November 7, 1926, 2:15 P.M."],
+        ["Taken by", DETECTIVE],
+      ],
+      paragraphs: [
+        `I am kitchen maid in the household. On the evening of October 31 I had gone out of the ${ROOMS.kitchen} on an errand and was in the ${ROOMS.serviceHall}, which is the passage outside the ${ROOMS.diningRoom} door.`,
+        `At about half past ten I heard the Proprietor and Mrs. {{surname}} speaking loudly in the ${ROOMS.diningRoom}, which adjoins the passage. Dinner was over and the room had been cleared. I knew their voices. I could not hear everything they said, but Mrs. {{surname}} seemed very upset.`,
+        "I heard her say that he had been lying to her, and that she knew he was keeping things from her. The Proprietor told her to lower her voice, and said she did not understand the matters she was speaking of.",
+        "Mrs. {{surname}} then said, “You are not going to get away with this.”",
+        `I did not hear what he answered. I stayed in the passage only a short time and went back to the ${ROOMS.kitchen}. I did not see either of them afterward.`,
+        "I make this statement from my own recollection. I do not know what the disagreement was about.",
+      ],
+      attestation: "I have read the above statement and it is true.",
+      signature: "Alice Turner",
+      witness: EVENT.officer,
+      witnessTitle: "Detective",
+    },
+  },
+  {
+    code: "BV-024",
+    title: "The Black Veil: Highly Confidential Investigative Dossier",
+    docType: "Dossier",
+    renderer: "dossier",
+    preparedDate: "1926-10-01",
+    classification: "BLACK VEIL HIGHLY CONFIDENTIAL",
+    content: {
+      house: "The Black Veil",
+      marking: "Highly Confidential",
+      subject: "{{industrialist}}",
+      prepared: "Prepared October 1926",
       sections: [
         {
-          heading: "Autopsy",
-          text: "The body is that of a well-nourished man. There is no wound or mark of violence. The brain and its membranes are congested. The lungs are congested and edematous. The heart shows no disease. The stomach holds about four ounces of fluid with an odor of wine; its lining is reddened. The liver and kidneys are congested. No natural disease was found sufficient to account for death.",
+          heading: "Summary of Findings",
+          paragraphs: [
+            "The subject appears to have concealed substantial personal liabilities from his business partners.",
+            "Evidence indicates that funds belonging to the company may have been diverted to satisfy private obligations, including debts incurred through speculative dealings and payments to undisclosed parties.",
+            "Several entries in the company's accounts do not correspond with the subject's declared financial position. At least two payments appear to have been made through intermediaries in an effort to conceal their recipient.",
+            "The subject has recently become aware that these matters are under investigation, and has made inquiries concerning the source of the information.",
+          ],
         },
         {
-          heading: "Specimens",
-          text: "The stomach and its contents, portions of the liver and kidneys, and blood were placed in clean glass jars, sealed, and delivered to the chemist for analysis. On November 1 the police delivered a sealed bottle of wine, stated to be from the bottle from which the decedent's glass was filled. A sample was taken from it for analysis.",
+          heading: "Potential Consequences of Disclosure",
+          paragraphs: [
+            "Public exposure would likely result in the subject's removal from his business position, substantial financial loss, and possible criminal proceedings.",
+          ],
         },
         {
-          heading: "Chemical Analysis",
-          text: "The chemist reports that Vesperine was found in the stomach contents and in the liver, in quantity sufficient to cause death. Vesperine was not found in the sample of wine. That result applies only to the wine submitted. It does not show what the decedent's glass contained when he drank from it.",
-        },
-        {
-          heading: "Opinion",
-          text: "Cause of death: acute poisoning by Vesperine. The examination does not show how, or in what, the poison was taken, and affords no evidence as to the person by whom it was given. Those questions are for the police.",
+          heading: "Further Action",
+          paragraphs: ["Additional records are required before the information is presented to the subject or his associates."],
         },
       ],
-      footnote: "Copies to the District Attorney, Suffolk County, and to Police Headquarters.",
-      signature: EVENT.examiner,
-      signatureTitle: "Medical Examiner",
+      footer: "Prepared for the private files of {{victim}}.",
     },
   },
   {
-    code: "BV-020",
-    title: "Police Property and Evidence Inventory",
-    docType: "Inventory",
-    renderer: "property-register",
-    preparedDate: "1926-11-04",
+    code: "BV-025",
+    title: "Supplemental Statement of William Harris",
+    docType: "Statement",
+    renderer: "statement",
+    preparedDate: "1926-11-08",
     classification: null,
     content: {
-      department: "Boston Police Department",
-      title: "Record of Property Taken",
-      caseNo: EVENT.reportNumber,
-      matter: "Death of {{victim}}, 118 Northern Avenue, Nov. 1, 1926",
-      columns: ["No.", "Date", "Article", "Where or from whom obtained", "Disposition"],
-      entries: PROPERTY,
-      sketchCaption: "Mark on bowl of No. 1",
-      certification: "Correct to date.",
-      date: "Nov. 4, 1926",
-      signature: EVENT.officer,
-      signatureTitle: "Detective",
+      kind: "statement",
+      heading: "Supplementary Statement of William Harris",
+      caseNo: CASE,
+      particulars: [
+        ["Age", "31 years"],
+        ["Occupation", "Waiter; residing in South Boston"],
+        ["Taken at", "Police Headquarters"],
+        ["Date", "November 8, 1926, 10:00 A.M."],
+        ["Taken by", DETECTIVE],
+      ],
+      paragraphs: [
+        "I wish to add a further recollection to my statement of November 3, concerning the quarrel I heard shortly before the midnight toast.",
+        `I was working on the south side of the ${ROOMS.ballroom} that evening. It was when I had gone out into the ${ROOMS.mainCorridor} for clean glasses, as I said before, that I saw the gentleman come out of the ${ROOMS.office}, the gentleman I afterward pointed out to Detective Callahan, {{industrialist}}. His face was flushed and he looked very angry.`,
+        "While the door was shut I could not make out what was said. But I was close to the door by then, and when he opened it he turned back in the doorway and spoke to the Proprietor. I distinctly recall that he said:",
+        "“You are not going to get away with this.”",
+        "The Proprietor answered him, but I could not make out his words.",
+        `The gentleman then went off along the corridor toward the ${ROOMS.grandHall}, as I said in my first statement. I did not hear any further conversation between the two men.`,
+        "I cannot say what the quarrel was about.",
+      ],
+      attestation: "I have read the above statement and it is true.",
+      signature: "William Harris",
+      witness: EVENT.officer,
+      witnessTitle: "Detective",
+    },
+  },
+  {
+    code: "BV-026",
+    title: "Hotel Vendome: Record of a Private Meeting",
+    docType: "Register",
+    renderer: "hotel-extract",
+    preparedDate: "1926-11-10",
+    classification: null,
+    content: {
+      layout: "parlour",
+      hotel: HOTEL,
+      title: "Appointment and Private Parlour Register",
+      subtitle: `Extract — ${PARLOUR_MEETING.date}`,
+      columns: ["Entry", "Particulars"],
+      particulars: [
+        ["Time reserved", PARLOUR_MEETING.time],
+        ["Parlour", PARLOUR_MEETING.parlour],
+        ["Names entered", PARLOUR_MEETING.names.join(" / ")],
+        ["Duration", "Approx. 35 minutes"],
+        ["Refreshments", "Coffee, two servings"],
+        ["Charge", "Paid in cash"],
+        ["Purpose", "Not stated"],
+      ],
+      notation: {
+        heading: "Clerk's note",
+        text: "Both gentlemen arrived separately. Mr. Ashford departed first. Mr. Whitlock remained several minutes afterward.",
+        initials: "T. R.",
+      },
+      certification: "Extract certified by the Hotel's Office of Records.",
+      certifiedAt: "Boston, November 10, 1926",
+      signature: HOTEL.certifiedBy,
+      signatureTitle: HOTEL.certifierTitle,
+      stamp: [HOTEL.name, HOTEL.office, "Nov 10 1926"],
+    },
+  },
+  {
+    code: "BV-027",
+    title: "Private Letter from Charles Whitlock",
+    docType: "Letter",
+    renderer: "letter",
+    preparedDate: "1925-10-27",
+    classification: null,
+    content: {
+      hand: "whitlock",
+      paper: "plain",
+      date: "Oct. 27th 1925",
+      sheets: [
+        [
+          "I am sick to death of {{victimFirst}} and his constant interference.",
+          "He has threatened my family more than once, and each time he seems to think that because he possesses some piece of information he has the right to dictate how the rest of us shall live.",
+          "I have endured his ~~threats~~ insinuations and his demands for long enough. He has made it perfectly clear that he will go on so long as he believes he can frighten me into submission.",
+          "I cannot keep on living under the threat of what he may do next. The more I think upon it, the more I find myself considering other means of putting an end to the matter.",
+          "The jewels sound more tempting with every passing day. There is something about them that makes me think a great deal could be settled if they were no longer in his possession.",
+          "Having said all that — if it were up to me, {{victimFirst}} would simply be dead.",
+        ],
+      ],
+      signature: "C. Whitlock",
+    },
+  },
+  {
+    code: "BV-028",
+    title: "Letter from Richard Ashford to Charles Whitlock",
+    docType: "Letter",
+    renderer: "letter",
+    preparedDate: "1926-10-30",
+    classification: null,
+    content: {
+      hand: "ashford",
+      paper: "letterhead",
+      letterhead: {
+        firm: "Ashford & Company",
+        trade: "Jewelers & Silversmiths",
+        address: "46 Winter Street, Boston",
+      },
+      date: "October 30th, 1926",
+      marking: "Private",
+      salutation: "Dear Whitlock,",
+      sheets: [
+        [
+          "I should like to say once again that I remain grateful for everything you did for me that night in 1924. I have not forgotten it, nor shall I.",
+          "As agreed, I expect the necklace to be returned to me by the following morning. Upon its return, the remaining sum shall be paid to you in cash.",
+          "Until then, I urge you to keep your temper and your frustrations in check. {{victimFirst}} has a way of drawing men into rash decisions, and I would not have matters ruined by an ill-considered act.",
+          "There will be time enough to settle old grievances. For now, let the evening proceed as planned.",
+        ],
+      ],
+      closing: "Yours faithfully,",
+      signature: "Richard Ashford",
+      addressee: "Charles Whitlock, Esq.",
     },
   },
 ];

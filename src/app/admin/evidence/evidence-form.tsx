@@ -15,6 +15,9 @@ const RENDERERS = [
   ["statement", "Witness statement (structured)"],
   ["papers", "Bundle of papers (structured)"],
   ["property-register", "Property register (structured)"],
+  ["hotel-extract", "Hotel register extract (structured)"],
+  ["letter", "Private letter (structured)"],
+  ["dossier", "Black Veil dossier (structured)"],
   ["photograph", "Photograph print"],
 ] as const;
 
@@ -23,7 +26,8 @@ export type EvidenceFormValues = {
   code: string;
   title: string;
   docType: string;
-  batchId: string;
+  /** null: held in the evidence reserve. */
+  batchId: string | null;
   renderer: string;
   classification: string | null;
   preparedDate: string | null;
@@ -51,8 +55,9 @@ export function EvidenceForm({ values, batches }: { values: EvidenceFormValues; 
         </label>
         <label className="field">
           <span className="field-label">Batch</span>
-          <select className="input select" name="batchId" required defaultValue={values.batchId}>
+          <select className="input select" name="batchId" defaultValue={values.batchId ?? ""}>
             {batches.map((b) => <option key={b.id} value={b.id}>Batch {String(b.number).padStart(2, "0")}</option>)}
+            <option value="">Reserve — held, not released</option>
           </select>
         </label>
         <label className="field span-2">

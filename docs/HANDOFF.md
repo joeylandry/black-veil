@@ -22,14 +22,20 @@ database or email account has been provisioned from this work.
 - **Batch 01** — the nine artifacts BV-001…BV-009 as real rendered documents (police report, medical report,
   Art Deco programme, 100-entry ledger, architectural floor plan with two floors, employee register,
   engagements register, butler's service orders, photograph print with reverse inscription).
-- **Batch 02** — the 1924 club: BV-010 house rules and register of the twenty original members, BV-011 the
-  original masquerade invitation (adapted from the original artwork), BV-012 and BV-013 Boston front pages
-  of Nov. 1 and Nov. 2, 1924. Built to PDF + JPG by `npm run evidence:build:02`; the JPGs are seeded as
-  image assets. Open naming questions are in `docs/OWNER-REVIEW.md`.
-- **Batch 03** — the 1926 supplemental investigation, BV-014…BV-020: the detective's supplementary report,
+- **Batch 02** — the 1926 supplemental investigation, BV-014…BV-020 (first built as Batch 03): the detective's supplementary report,
   statements of the butler, the footman and a hired server, the jeweler's and mask maker's bills with the
   house cash-book folio, the kitchen book, the Medical Examiner's supplementary report (Vesperine), and the
   police property register. Rendered as HTML like Batch 01. Open questions in `docs/OWNER-REVIEW.md`.
+- **Batch 03** — private affairs, BV-021…BV-028: two certified extracts from the Hotel Vendome's books (the
+  Proprietor's evening visits, 1925–1926; the Whitlock–Ashford parlour meeting of Oct. 24, 1926), Eleanor's letter
+  to her sister, the kitchen maid's statement, Harris's further statement, a Black Veil HIGHLY CONFIDENTIAL dossier
+  on the Industrialist, Whitlock's 1925 letter and Ashford's letter to Whitlock. Rendered as HTML (three new
+  renderers: `hotel-extract`, `letter`, `dossier`); each letter has its writer's own hand. See `docs/OWNER-REVIEW.md`.
+- **Evidence reserve** — the 1924 club (BV-010 house rules and register of the twenty original members, BV-011
+  the original masquerade invitation, BV-012 and BV-013 Boston front pages of Nov. 1 and 2, 1924), first released
+  as Batch 02, is held in reserve: in no batch, invisible to every office, intact with its files, listed in Admin
+  → Evidence → Evidence Reserve. Built to PDF + JPG by `npm run evidence:build:1924`; the JPGs are seeded as
+  image assets.
 - **My Investigation** — empty to start; case folders (create, rename, nest, reorder, delete with
   confirmation, search), Evidence and Notes tabs per folder, "+" menu with exactly *Add Evidence…* and
   *Add Note*, drop tile, drag-to-reorder; right tray with All Evidence / My Clones, search, batch and type
@@ -94,7 +100,8 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 
 ## Verified
 
-- `npm test` — 94 tests: cross-office evidence isolation, column privileges, private workspace
+- `npm test` — 98 tests: cross-office evidence isolation, the release order and the evidence reserve (reserved
+  documents never visible even with every batch released; migration 0007 on an old-order database), column privileges, private workspace
   isolation (read, insert, update), GM denied private workspaces, append-only audit, code hashing,
   registration/activation/single-use tokens, rate limiting, release threshold (below / exactly at 80%,
   sticky, holds, expected roster), leaderboard pending state and derivation, GM exclusion; every simulation
@@ -104,10 +111,12 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 - Browser walk-throughs (Playwright) of all fifteen simulation workspaces, a full Stage I run (autosave,
   reload, submit, results, Batch 01 released to the office), SQL, API, pipeline and code runners, the Game
   Master review flow and the finale open → submit → mark flow.
-- `npm run evidence:check` — 302 continuity checks. Batch 01: inventory, classifications, 100 unique registry
+- `npm run evidence:check` — 384 continuity checks. Batch 01: inventory, classifications, 100 unique registry
   entries, 7 employees, 9 engagements, 25 temporary staff, rooms vs. floor plan, times, GM-only leaks.
-  Batch 02: exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
-  built files present and in step with the content. Batch 03: exhibits against artifacts, amounts, exact and
+  1924 reserve: exactly 20 members, titles, Boston setting, 1924 dates and weekdays, no later-story reveals,
+  built files present and in step with the content. Batch 03 (private affairs): hotel dates, times, one room and
+  no overnight stay, statements against Batches 01–02, letters against the commissions and the parlour meeting,
+  tokens, no solution. Batch 02 (supplemental): exhibits against artifacts, amounts, exact and
   ordered kitchen times against the programme, the glass-and-champagne sequence in every document, and nothing
   cleared, accused or connected to the necklace or masks.
 - `npm run lint`, `npm run typecheck`, `npm run build` — clean.
@@ -120,7 +129,7 @@ server-authoritative releases (threshold/schedule, sticky, audited), story-name 
 ## Pending — waiting on Fidelity/Neueda or the owner
 
 See [`OWNER-REVIEW.md`](OWNER-REVIEW.md). In short: approval of the simulation decisions listed there, the
-tie-break rule, Batches 04–10 content, the Industrialist's name, the approved surname, the real BV-009
+tie-break rule, Batches 04–10 content and when to release the 1924 reserve, the Industrialist's name (now needed before Batch 02 releases), the approved surname, the real BV-009
 photograph, roster sizes if the expected-roster denominator is wanted, and the finale questions and reveal text.
 
 Not built: PDF evidence files (images only); a scheduled job (releases are

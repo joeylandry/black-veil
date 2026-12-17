@@ -10,7 +10,7 @@ export const metadata = { title: "New document" };
 export default async function NewEvidencePage({ searchParams }: PageProps<"/admin/evidence/new">) {
   const params = await searchParams;
   const batches = await asGameMaster((tx) => tx.select({ id: evidenceBatches.id, number: evidenceBatches.number }).from(evidenceBatches).orderBy(asc(evidenceBatches.number)));
-  const batch = batches.find((b) => String(b.number) === params.batch) ?? batches[0];
+  const batch = params.batch === "reserve" ? null : (batches.find((b) => String(b.number) === params.batch) ?? batches[0]);
   return (
     <div className="content admin">
       <AdminHeader title="New document" lede="Create the record first, then upload its image. New documents start as drafts and are never released until marked ready.">

@@ -30,7 +30,7 @@ export default async function AdminEvidenceDetail({ params, searchParams }: Page
 
   return (
     <div className="content admin">
-      <AdminHeader title={`${item.code} · ${item.title}`} lede={`Batch ${String(data.doc.batchNumber).padStart(2, "0")} · ${item.isReady ? "Ready for release" : "Draft — not released"}`}>
+      <AdminHeader title={`${item.code} · ${item.title}`} lede={data.doc.batchNumber === null ? "Evidence reserve · held back from every batch; not released to any office" : `Batch ${String(data.doc.batchNumber).padStart(2, "0")} · ${item.isReady ? "Ready for release" : "Draft — not released"}`}>
         <Link href="/admin/evidence" className="btn btn-sm">All evidence</Link>
       </AdminHeader>
       <Flash params={sp} />
