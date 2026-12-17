@@ -37,7 +37,7 @@ const JOBS: Job[] = [
   { code: "BV-030", html: closureMemo },
   { code: "BV-031", html: agreement },
   // The 1924 map is laid out at its own pixel size (2375 × 3500) and printed at about 12 × 18 in.
-  { code: "BV-032", html: gatheringPlan, scale: 1, pdfScale: 0.5 },
+  { code: "BV-032", html: gatheringPlan },
   { code: "BV-033", html: () => masterRegister(false) },
 ];
 

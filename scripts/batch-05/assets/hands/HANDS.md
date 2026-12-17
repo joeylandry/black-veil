@@ -7,6 +7,8 @@ scripts/batch-05/writers.ts gives each of the twenty members a skeleton of their
 Plotter alphabets (already single-line):
 
 - HersheyScript1 — the Hershey fonts, Dr. A. V. Hershey (U.S. National Bureau of Standards); public domain.
+- HersheySans1 — the Hershey simplex roman, same source and terms. Not a hand: it is the alphabet the map
+  draftsman letters BV-032's printed plan over (scripts/batch-05/map.ts), drawn with a steady pen.
   Taken from the hersheytext package (Evil Mad Scientist Laboratories; MIT License).
 - EMSAllure, EMSFelix — Evil Mad Scientist Laboratories single-line fonts; SIL Open Font License 1.1.
 

@@ -11,6 +11,7 @@ import { HOUSE } from "@/content/batch-04/documents";
 import { AGREEMENT, BUREAU_MEMO, CLOSURE_MEMO, PLAN, REGISTER, SIGNED_AS, memberName, type StoryStatus } from "@/content/batch-05/documents";
 import { draw, paragraph, signature, write, type Hand, type Pt, type Written } from "./hand";
 import { AGENT_SIGNATURE, BUREAU_PENCIL, CASSIE_NOTES, WRITERS } from "./writers";
+import { INK, MAP_RED, MARKS, PAPER, harborPlan, letter, pierInset } from "./map";
 
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
@@ -454,94 +455,153 @@ h1{margin:10px 0 0;text-align:center;font-family:Blackletter,serif;font-weight:4
 /* ═════════════════════════════ BV-032 — the plan of the final gathering ═════════════════════════════ */
 
 /**
- * The printed sheet is the Boston Elevated Railway's 1924 map of its lines (assets/boston-elevated-1924.jpg),
- * at its own pixel size. Places on it, in its pixels: the north end of Commonwealth Pier is the middle of the
- * three long piers on the South Boston shore; the route crosses the Fort Point Channel by the Northern Avenue
- * bridge, beside Rowe's Wharf, and runs behind the pier heads.
+ * The printed sheet is a city plan of the inner harbor (map.ts), in the manner of Boston's printed maps of the
+ * period, framed with a graduated border, with the title and legend in the water off South Boston and an
+ * enlarged inset of Commonwealth Pier. Over it, in the Proprietress's hand: the route on foot, the ring at the
+ * north end of the shed (on the plan and on the inset), and the instructions in the open harbor.
  */
-export const BASE_MAP = { file: "boston-elevated-1924.jpg", width: 2375, height: 3500 };
-const SEAPORT = {
-  pierEnd: [1758, 1553] as Pt,
-  route: [
-    [1612, 1512],
-    [1641, 1523],
-    [1660, 1527],
-    [1677, 1530],
-    [1691, 1550],
-    [1708, 1563],
-    [1726, 1575],
-    [1744, 1586],
-    [1757, 1592],
-  ] as Pt[],
-  /** Open water east of the piers, where her note on the place is written. */
-  note: [1846, 1606] as Pt,
-  /** The empty upper left of the sheet, above Lexington and west of Winchester, where the instructions go. */
-  box: [112, 124, 640, 566] as [number, number, number, number],
-};
+const PLAN_W = 1640;
+const MARGIN = 64;
 
 export function gatheringPlan() {
-  const { width: W, height: H } = BASE_MAP;
-  const RED: Hand = { ...CASSIE_NOTES, xHeight: 11, ink: "#8e1f18", wet: 0.9, seed: 3232 };
-  const NOTES: Hand = { ...CASSIE_NOTES, xHeight: 9.6, seed: 3233, pen: 0.75, shade: 2.4 };
-  const B = SEAPORT.box;
-  const ink: string[] = [];
+  const map = harborPlan(PLAN_W);
+  const MW = PLAN_W;
+  const MH = Math.round(map.height);
+  const W = MW + MARGIN * 2;
+  const H = MH + MARGIN * 2 + 34;
+  const MX = MARGIN;
+  const MY = MARGIN;
+  const at = (lat: number, lon: number): Pt => {
+    const [x, y] = map.p(lat, lon);
+    return [x + MX, y + MY];
+  };
+  const P = PLAN.printed;
+  const printed: string[] = [];
 
-  // The heading, the date and hour, and the conditions.
-  let y = B[1] + 28;
-  const head = write(PLAN.heading, { ...NOTES, xHeight: 14, capScale: 1.3 }, { flourish: "underline" });
-  ink.push(place(head, B[0] + 6, y));
-  y += 44;
+  // The border: a neat line, a graduated band, an outer rule.
+  const band: string[] = [];
+  const step = 41;
+  for (let i = 0; i * step < MW; i++) if (i % 2 === 0) band.push(`<rect x="${f(i * step)}" y="-9" width="${f(Math.min(step, MW - i * step))}" height="6" fill="${INK}"/><rect x="${f(i * step)}" y="${f(MH + 3)}" width="${f(Math.min(step, MW - i * step))}" height="6" fill="${INK}"/>`);
+  for (let i = 0; i * step < MH; i++) if (i % 2 === 0) band.push(`<rect x="-9" y="${f(i * step)}" width="6" height="${f(Math.min(step, MH - i * step))}" fill="${INK}"/><rect x="${f(MW + 3)}" y="${f(i * step)}" width="6" height="${f(Math.min(step, MH - i * step))}" fill="${INK}"/>`);
+  printed.push(`<svg class="print" style="left:${MX - 20}px;top:${MY - 20}px" width="${MW + 40}" height="${MH + 40}" viewBox="-20 -20 ${MW + 40} ${MH + 40}">
+<rect x="0" y="0" width="${MW}" height="${MH}" fill="none" stroke="${INK}" stroke-width="1.4"/>
+<rect x="-9" y="-9" width="${MW + 18}" height="${MH + 18}" fill="none" stroke="${INK}" stroke-width="1"/>${band.join("")}
+<rect x="-3" y="-3" width="${MW + 6}" height="${MH + 6}" fill="none" stroke="${INK}" stroke-width=".8"/>
+<rect x="-16" y="-16" width="${MW + 32}" height="${MH + 32}" fill="none" stroke="${INK}" stroke-width="2.6"/></svg>`);
+
+  // The plan, and its inset of the pier.
+  printed.push(`<div class="print" style="left:${MX}px;top:${MY}px">${map.svg}</div>`);
+  const IN = { x: MX + 22, y: MY + MH - 22 - 340, w: 300, h: 340 };
+  const inset = pierInset(IN.w, IN.h);
+  printed.push(`<div class="print inset-at" style="left:${IN.x}px;top:${IN.y}px">${inset.svg}</div>`);
+
+  // The title block and legend, in the water off the South Boston shore.
+  const TB = { x: MX + 1170, y: MY + 800, w: 440, h: 284 };
+  const L = (t: string, x: number, y: number, o: Parameters<typeof letter>[3]) => letter(t, x, y, o);
+  const cx = TB.w / 2;
+  const legend: [string, string][] = [
+    [`<path d="M0 0H46" stroke="${MAP_RED}" stroke-width="4.6"/><circle cx="23" cy="0" r="4.2" fill="${PAPER}" stroke="${MAP_RED}" stroke-width="2"/>`, "ELEVATED LINES AND STATIONS"],
+    [`<path d="M0 0H46" stroke="${MAP_RED}" stroke-width="4" stroke-dasharray="12 7"/>`, "TUNNEL"],
+    [`<path d="M0 0H46" stroke="${INK}" stroke-width="1" stroke-dasharray="9 3"/>`, "STEAM RAILROADS"],
+    [`<path d="M0 0H46" stroke="${INK}" stroke-width="1.1" stroke-dasharray="14 4 2 4"/>`, "HARBOR LINE"],
+  ];
+  const bar = [0, 1, 2, 3, 4].map((i) => `<rect x="${f(i * 38.3)}" y="0" width="38.3" height="6" fill="${i % 2 ? PAPER : INK}" stroke="${INK}" stroke-width=".8"/>`).join("");
+  printed.push(`<svg class="print" style="left:${TB.x}px;top:${TB.y}px" width="${TB.w}" height="${TB.h}" viewBox="0 0 ${TB.w} ${TB.h}">
+<rect x="1" y="1" width="${TB.w - 2}" height="${TB.h - 2}" fill="${PAPER}" stroke="${INK}" stroke-width="2.2"/>
+<rect x="6" y="6" width="${TB.w - 12}" height="${TB.h - 12}" fill="none" stroke="${INK}" stroke-width=".8"/>
+<g transform="translate(46 62)"><circle r="22" fill="none" stroke="${INK}" stroke-width="1"/><circle r="18.5" fill="none" stroke="${INK}" stroke-width=".6"/>
+<path d="M0 -30L6 0L0 26L-6 0Z" fill="${PAPER}" stroke="${INK}" stroke-width="1"/><path d="M0 -30L6 0H-6Z" fill="${INK}"/><path d="M-26 0H26" stroke="${INK}" stroke-width=".7"/>${letter("N", 0, -38, { size: 9, bold: true, seed: 330 })}</g>
+${L("PLAN", cx, 30, { size: 22, bold: true, spacing: 1.5, seed: 301 })}
+${L("OF THE", cx, 54, { size: 8, spacing: 1.4, seed: 302 })}
+${L(P.title.replace(/^Plan of the /, "").toUpperCase(), cx, 76, { size: 17, bold: true, spacing: 1.3, seed: 303 })}
+${L(P.subtitle.toUpperCase(), cx, 99, { size: 10, spacing: 1.3, seed: 304 })}
+<path d="M${cx - 60} 112H${cx + 60}" stroke="${INK}" stroke-width=".8"/>
+${L(P.city.toUpperCase(), cx, 124, { size: 9, bold: true, spacing: 1.6, seed: 305 })}
+${L(P.note.replace(/, with/, ",").split(",")[0].toUpperCase(), cx, 142, { size: 6.3, seed: 306 })}
+${L("WITH CORRECTIONS TO 1923", cx, 154, { size: 6.3, seed: 307 })}
+${legend.map(([sym, t], i) => `<g transform="translate(34 ${178 + i * 19})">${sym}</g>${L(t, 92, 178 + i * 19, { size: 7, anchor: "start", seed: 310 + i })}`).join("")}
+<g transform="translate(${cx - 96} 260)">${bar}<path d="M0 6V10M76.6 6V10M153.2 6V10M191.5 6V10" stroke="${INK}" stroke-width=".8"/></g>
+${L(P.scale.toUpperCase(), cx, 250, { size: 6.5, spacing: 1.3, seed: 320 })}
+${[["0", 0], ["1000", 76.6], ["2000", 153.2], ["2500", 191.5]].map(([t, x], i) => L(String(t), cx - 96 + Number(x), 274, { size: 5.5, seed: 321 + i })).join("")}
+</svg>`);
+
+  // The margin: the publisher's imprint.
+  printed.push(`<svg class="print" style="left:0;top:${MY + MH + 22}px" width="${W}" height="40" viewBox="0 0 ${W} 40">
+${letter(P.publisher.toUpperCase(), W / 2, 14, { size: 7.5, spacing: 1.3, seed: 340 })}
+${letter("COPYRIGHT 1923", MX, 14, { size: 6.5, anchor: "start", seed: 341 })}
+${letter("PRICE 50 CENTS", MX + MW, 14, { size: 6.5, anchor: "end", seed: 342 })}</svg>`);
+
+  /* ── in her hand ── */
+  const RED: Hand = { ...CASSIE_NOTES, xHeight: 10.5, ink: "#8e1f18", wet: 0.9, seed: 3232 };
+  const NOTES: Hand = { ...CASSIE_NOTES, xHeight: 9.4, seed: 3233, pen: 0.75, shade: 2.4 };
+  const ink: string[] = [];
+  const B = [MX + 1158, MY + 300, MX + 1612, MY + 776];
+  let y = B[1] + 24;
+  ink.push(place(write(PLAN.heading, { ...NOTES, xHeight: 14, capScale: 1.3 }, { flourish: "underline" }), B[0] + 4, y));
+  y += 42;
   for (const [i, line] of PLAN.instructions.entries()) {
-    const indent = i > 1 ? 16 : 0;
+    const indent = i > 1 ? 14 : 0;
     for (const w of paragraph(line, NOTES, B[2] - B[0] - indent, { variant: i * 7 })) {
       ink.push(place(w, B[0] + indent, y));
-      y += 25.5;
+      y += 25;
     }
-    y += i === 1 ? 9 : 3;
+    y += i === 1 ? 8 : 3;
   }
-  y += 8;
+  y += 6;
   ink.push(place(write(PLAN.key, RED), B[0], y));
   const ini = write(PLAN.initials, { ...NOTES, xHeight: 14 }, { flourish: "hook" });
   ink.push(place(ini, B[2] - (ini.box[2] - ini.box[0]) - 8, y + 8));
-  if (y > B[3]) throw new Error(`BV-032: instructions run to ${Math.round(y)} (room to ${B[3]})`);
+  if (y > B[3]) throw new Error(`BV-032: instructions run to ${Math.round(y - MY)} (room to ${B[3] - MY})`);
 
-  // The route, the ring at the north end of the pier, a line out to her note in the water.
-  const [px, py] = SEAPORT.pierEnd;
-  const ring: Pt[] = [];
-  for (let i = 0; i <= 26; i++) {
-    const a = -2.2 + (i / 24) * Math.PI * 2.08;
-    const rr = 1 + Math.sin(i * 1.3) * 0.05 + i * 0.004;
-    ring.push([px + Math.cos(a) * 15 * rr, py + Math.sin(a) * 13 * rr]);
-  }
-  const [nx, ny] = SEAPORT.note;
+  // Her route, the ring at the north end of the shed, and her note on it, on the plan …
+  const ringAt = (c: Pt, rx: number, ry: number, seed: number): Pt[] =>
+    Array.from({ length: 27 }, (_, i) => {
+      const a = -2.2 + (i / 24) * Math.PI * 2.08 + seed * 0.1;
+      const rr = 1 + Math.sin(i * 1.3 + seed) * 0.05 + i * 0.004;
+      return [c[0] + Math.cos(a) * rx * rr, c[1] + Math.sin(a) * ry * rr];
+    });
   const pen = { ...RED, xHeight: 6, pen: 1.5 };
+  const v = at(...MARKS.vault);
+  const note: Pt = [v[0] + 70, v[1] - 120];
+  // … and on the inset: down Northern Avenue to the freight gates, and the same ring.
+  const sn: Pt = [IN.x + inset.shedNorth[0], IN.y + inset.shedNorth[1]];
+  const ph: Pt = [IN.x + inset.pierHead[0], IN.y + inset.pierHead[1]];
   ink.push(
     strokes(
       [
-        draw(SEAPORT.route, pen, { dash: 11, seed: 2 }),
-        draw(ring, pen, { seed: 4 }),
-        draw([[px + 15, py + 8], [px + 50, py + 30], [nx - 14, ny - 8]], { ...pen, xHeight: 4, pen: 1 }, { seed: 6 }),
+        draw(MARKS.route.map(([la, lo]) => at(la, lo)), pen, { dash: 10, seed: 2 }),
+        draw(ringAt(v, 17, 15, 0), pen, { seed: 4 }),
+        draw([[v[0] + 14, v[1] - 12], [v[0] + 44, v[1] - 52], [note[0] - 10, note[1] + 10]], { ...pen, xHeight: 4, pen: 1 }, { seed: 6 }),
+        draw([[IN.x + 12, ph[1] + 22], [ph[0] - 40, ph[1] + 20], [ph[0] - 6, ph[1] + 12], [ph[0], ph[1] + 2], [ph[0] + 2, sn[1] + 30]], pen, { dash: 10, seed: 8 }),
+        draw(ringAt(sn, 24, 18, 3), pen, { seed: 10 }),
       ].join(""),
       W,
       H,
     ),
   );
-  ink.push(place(write(PLAN.marks.place, { ...RED, xHeight: 16, capScale: 1.3 }), nx - 4, ny + 10));
-  ink.push(place(write(PLAN.marks.pier, RED), nx + 38, ny + 4, { rotate: -2 }));
-  paragraph(PLAN.marks.placeNote, { ...RED, xHeight: 9.5 }, 2196 - nx - 50).forEach((w, i) => ink.push(place(w, nx + 38, ny + 30 + i * 24, { rotate: -2 })));
+  ink.push(place(write(PLAN.marks.place, { ...RED, xHeight: 16, capScale: 1.3 }), note[0] - 4, note[1] + 4));
+  ink.push(place(write(PLAN.marks.pier, RED), note[0] + 36, note[1] - 2, { rotate: -2 }));
+  paragraph(PLAN.marks.placeNote, { ...RED, xHeight: 9.5 }, 230).forEach((w, i) => ink.push(place(w, note[0] + 36, note[1] + 22 + i * 22, { rotate: -2 })));
+  ink.push(place(write(PLAN.marks.place, { ...RED, xHeight: 13, capScale: 1.3, seed: 3240 }), sn[0] + 34, sn[1] + 26));
 
+  const [st1, st2] = PLAN.classification.split(/(?<=VEIL) /);
   const sheet = `<section class="sheet chart">
+  ${printed.join("")}
   ${ink.join("")}
-  ${stamp([PLAN.classification], { x: 1640, y: 168, rotate: 3, color: "#a52a22", size: 24, double: true })}
-  <div class="fold v" style="left:${f(W / 2)}px"></div><div class="fold h" style="top:${f(H / 3)}px"></div><div class="fold h" style="top:${f((H * 2) / 3)}px"></div>
+  ${stamp([st1, st2], { x: MX + 1330, y: MY + 128, rotate: -4, color: "#a52a22", size: 19, double: true })}
+  <div class="fold v" style="left:${f(W / 2)}px"></div><div class="fold h" style="top:${f(H / 2)}px"></div>
   </section>`;
 
   const css = `
-.sheet.chart{width:${W}px;height:${H}px;background:url("${BASE_MAP.file}") 0 0 / 100% 100% no-repeat}
-.sheet.chart::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 140px rgba(110,80,35,.32)}
+.sheet.chart{width:${W}px;height:${H}px;background:${PAPER}}
+.sheet.chart::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;background-image:${GRAIN};opacity:.16;mix-blend-mode:multiply}
+.sheet.chart::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;background-image:${MOTTLE};background-size:1700px 1700px;opacity:.5;mix-blend-mode:multiply;box-shadow:inset 0 0 120px rgba(110,76,30,.4)}
+.print{position:absolute;z-index:1}
+.print svg{display:block}
+.inset-at{z-index:2;box-shadow:2px 3px 0 rgba(30,25,15,.18)}
 .fold{position:absolute;z-index:7;pointer-events:none}
-.fold.v{top:0;bottom:0;width:3px;background:rgba(255,255,255,.2);box-shadow:3px 0 5px rgba(50,40,25,.12)}
-.fold.h{left:0;right:0;height:3px;background:rgba(255,255,255,.2);box-shadow:0 3px 5px rgba(50,40,25,.12)}
+.fold.v{top:0;bottom:0;width:3px;background:rgba(255,255,255,.22);box-shadow:3px 0 5px rgba(50,40,25,.14)}
+.fold.h{left:0;right:0;height:3px;background:rgba(255,255,255,.22);box-shadow:0 3px 5px rgba(50,40,25,.14)}
 .hw{z-index:5}
 .stamp{z-index:8}
 `;

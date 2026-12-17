@@ -147,12 +147,21 @@ survivors, no Jeweler, nothing of Cassie's fate, the maid or the brother, and no
   BV-031 and BV-033: if they change, rebuild.
 - **Cassie's running hand.** In her notes (BV-030, BV-032, BV-033) her S, N and b and her figures are the plainer
   copybook forms, because the traced forms misread in running text. Her signature is unchanged.
-- **BV-032 is a real 1924 map.** The printed sheet is the Boston Elevated Railway's "Lines Operated 1924" map
-  (W. I. Mather; Heliotype Co.), public domain, supplied by the owner (`scripts/batch-05/assets/MAP.md`).
-  In red ink, Cassie marks her route on foot over the Northern Avenue bridge to the pier head, rings the north
-  end of Commonwealth Pier and writes "V. Commonwealth Pier, below — north end of the shed". She writes the day,
-  hour and conditions in black in the empty upper left. The instructions are my wording, in her voice; the
-  notices "by hand when the time comes" keep the agreement's promise that the place is disclosed later.
+- **BV-032 is a drawn plan, after the period maps.** The printed sheet is our own city plan of the inner harbor
+  and the South Boston waterfront (`scripts/batch-05/map.ts`), done in the manner of the reference maps the owner
+  supplied (the Boston Elevated's 1924 map and the older engraved city plans), which are not reproduced. Its
+  features are the ones borrowed from those maps:
+  - tan paper and a pale green harbor with hatched shores;
+  - black streets with drafted capitals, the Atlantic Avenue Elevated in red, and the East Boston tunnel dashed;
+  - a graduated border;
+  - a title block and legend;
+  - an enlarged inset of Commonwealth Pier.
+  The lettering is drawn by the pen engine, not set in a font. The publisher, "Dwight & Ober, 30 Cornhill", is
+  invented. The geography is approximate, as of 1923–24. In red ink, Cassie marks her route on foot from the
+  South Station over the Northern Avenue bridge to the pier. She rings the north end of the shed on the plan and
+  on the inset, and writes "V. Commonwealth Pier, below — north end of the shed". She writes the day, hour and
+  conditions in the open harbor. The instructions are my wording, in her voice; the notices "by hand when the
+  time comes" keep the agreement's promise that the place is disclosed later.
 - **BV-033, the register.** Her master copy, one line per member (Nos. 2–20), in her hand. Every new name and
   destination is a **placeholder**, chosen to clash with no name in Batches 01–04. Story status per line is in
   `REGISTER_LINES` and on the review proof `docs/review/bv-033-story-proof.jpg` (tinted rows and notes; never

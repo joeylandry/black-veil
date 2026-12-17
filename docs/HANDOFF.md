@@ -38,8 +38,8 @@ database or email account has been provisioned from this work.
   Restoration IV. Built to PDF + JPG by `npm run evidence:build:1924`; the JPGs are seeded as image assets.
 - **Batch 05** — closing the house, BV-029…BV-033 (Oct. 1924): the Bureau of Investigation's memorandum on
   118 Northern Avenue, Cassie's closure memorandum and the Private Agreement of Membership (both owner-approved
-  text, word for word; the agreement signed by all twenty), her plan of the final gathering drawn on the Boston
-  Elevated's own 1924 map, and her master register of new names and destinations. Released with Restoration V.
+  text, word for word; the agreement signed by all twenty), her plan of the final gathering (a drawn period city plan
+  of the harbor, with her route and the vault marked), and her master register of new names and destinations. Released with Restoration V.
   Built to PDF + JPG by `npm run evidence:build:05`. **No handwriting is a font**: every signature and note is
   drawn by a pen simulation (`scripts/batch-05/hand.ts`) over single-line letter skeletons, one per writer
   (`writers.ts`, `assets/hands/HANDS.md`). The build also writes a story-team review proof of the register

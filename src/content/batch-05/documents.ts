@@ -6,7 +6,7 @@
  *   BV-029  Bureau of Investigation memorandum, Boston field office, October 14, 1924
  *   BV-030  The Proprietress's memorandum on closing the house, October 18, 1924 (owner-approved text)
  *   BV-031  Private Agreement of Membership, October 20, 1924 (owner-approved text), signed by all twenty
- *   BV-032  Plan of the final gathering: a 1924 Boston map, with the place of payment marked, October 22, 1924
+ *   BV-032  Plan of the final gathering: a city plan of the harbor, with the place of payment marked, October 22, 1924
  *   BV-033  The Proprietress's master register of new names and destinations, October 24, 1924
  *
  * The owner's brief numbered these BV-014 … BV-018. Those codes belong to Batch 02, so they continue the sequence
@@ -140,16 +140,21 @@ export const SIGNED_AS: Record<number, string> = Object.fromEntries(
 /* ═══════════════════════════════ BV-032 — the plan of the final gathering ═══════════════════════════════ */
 
 /**
- * A real printed map of 1924, the Boston Elevated Railway's map of its lines (W. I. Mather, Boston; printed by the
- * Heliotype Co.), public domain, with the Proprietress's annotations in ink: her route on foot over the Northern
- * Avenue bridge to the pier head, a ring at the north end of Commonwealth Pier, and the date, the hour and the
- * conditions written in the empty corner of the sheet. It is her own master; the members were to receive their
- * notices by hand later (Agreement, Sixth). The base image is scripts/batch-05/assets/boston-elevated-1924.jpg.
+ * A printed city plan of the inner harbor and the South Boston waterfront, drawn in the manner of Boston's
+ * printed maps of the period (a fictional publisher's sheet, corrected to 1923), with the Proprietress's
+ * annotations in ink: her route on foot from the South Station over the Northern Avenue bridge to the pier, a
+ * ring at the north end of the Commonwealth Pier shed, the same ring on the plan's enlarged inset of the pier,
+ * and the date, the hour and the conditions written in the open water of the harbor. It is her own master; the
+ * members were to receive their notices by hand later (Agreement, Sixth). Drawn by scripts/batch-05/map.ts.
  */
 export const PLAN = {
   printed: {
-    title: "Boston Elevated Railway Lines Operated 1924",
-    publisher: "W. I. Mather, Boston; printed by the Heliotype Co., Boston",
+    title: "Plan of the Inner Harbor",
+    subtitle: "and South Boston Waterfront",
+    city: "City of Boston",
+    note: "Compiled from the surveys of the Harbor and Land Commissioners, with corrections to 1923",
+    publisher: "Dwight & Ober, Map Publishers, 30 Cornhill, Boston",
+    scale: "Scale of Feet",
   },
   heading: "The final gathering",
   marks: {
