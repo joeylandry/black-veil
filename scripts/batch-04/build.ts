@@ -1,19 +1,19 @@
 /**
- * Builds the four 1924 reserve artifacts (BV-010 … BV-013) from src/content/reserve-1924/documents.ts:
+ * Builds the four Batch 04 artifacts (the 1924 collection, BV-010 … BV-013) from src/content/batch-04/documents.ts:
  *
- *   db/evidence/reserve-1924/bv-0NN.pdf   print-ready PDF (vector text; one page per printed page)
- *   db/evidence/reserve-1924/bv-0NN.jpg   high-resolution image (2×), the file the Evidence Archive shows
+ *   db/evidence/batch-04/bv-0NN.pdf   print-ready PDF (vector text; one page per printed page)
+ *   db/evidence/batch-04/bv-0NN.jpg   high-resolution image (2×), the file the Evidence Archive shows
  *
  * Usage: npm run evidence:build:1924
  *
  * Needs Playwright with Chromium (not a project dependency: `npx playwright install chromium` if missing),
- * and python3 with numpy and Pillow for the invitation plate (scripts/reserve-1924/invitation-plate.py).
+ * and python3 with numpy and Pillow for the invitation plate (scripts/batch-04/invitation-plate.py).
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { reserve1924Fingerprint } from "@/content/reserve-1924/fingerprint";
+import { batch04Fingerprint } from "@/content/batch-04/fingerprint";
 import { disappearanceArticle, houseBook, invitation, massacreArticle } from "./templates";
 
 const require = createRequire(import.meta.url);
@@ -22,9 +22,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as { chromium: any };
 
 const ROOT = process.cwd();
-const ASSETS = path.join(ROOT, "scripts/reserve-1924/assets");
+const ASSETS = path.join(ROOT, "scripts/batch-04/assets");
 const WORK = path.join(ASSETS, "work");
-const OUT = path.join(ROOT, "db/evidence/reserve-1924");
+const OUT = path.join(ROOT, "db/evidence/batch-04");
 const SCALE = 2;
 
 type Job = {
@@ -46,7 +46,7 @@ function prepareWorkFiles() {
   const original = path.join(ASSETS, "invitation-1924-original.png");
   const plate = path.join(WORK, "invitation-plate.png");
   if (!existsSync(plate) || statSync(plate).mtimeMs < statSync(original).mtimeMs || process.argv.includes("--fresh")) {
-    execFileSync("python3", ["-I", path.join(ROOT, "scripts/reserve-1924/invitation-plate.py"), original, plate], { stdio: "inherit" });
+    execFileSync("python3", ["-I", path.join(ROOT, "scripts/batch-04/invitation-plate.py"), original, plate], { stdio: "inherit" });
   }
   // Photographs for the newspapers, as JPEG so the PDFs embed them compactly.
   for (const name of ["raid-photograph", "cassie-castello-portrait"]) {
@@ -128,7 +128,7 @@ async function main() {
     }
     writeFileSync(
       path.join(OUT, "manifest.json"),
-      JSON.stringify({ fingerprint: reserve1924Fingerprint(ROOT), files: JOBS.map((j) => j.code.toLowerCase()) }, null, 2) + "\n",
+      JSON.stringify({ fingerprint: batch04Fingerprint(ROOT), files: JOBS.map((j) => j.code.toLowerCase()) }, null, 2) + "\n",
     );
   } finally {
     await browser.close();

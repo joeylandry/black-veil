@@ -16,7 +16,7 @@
     "db:reset:local": "rm -rf .data && tsx scripts/seed.ts --demo",
     "gm:grant": "tsx --env-file-if-exists=.env.local scripts/grant-gm.ts",
     "evidence:check": "tsx scripts/continuity-check.ts",
-    "evidence:build:1924": "tsx scripts/reserve-1924/build.ts"
+    "evidence:build:1924": "tsx scripts/batch-04/build.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

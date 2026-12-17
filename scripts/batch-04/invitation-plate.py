@@ -8,7 +8,7 @@ surrounding sheet (normalised-convolution fill, then the sheet's own grain copie
 frame, emblem and title all stay the original's. The motto at the foot is lifted too; that line is re-set
 with the classification.
 
-Usage: python3 -I scripts/reserve-1924/invitation-plate.py <original.png> <plate.png>
+Usage: python3 -I scripts/batch-04/invitation-plate.py <original.png> <plate.png>
 Needs numpy and Pillow.
 """
 import sys

@@ -3,7 +3,7 @@
  *
  * Batch 01: cross-checks the nine artifacts against each other and against the canonical room list, and
  * scans every participant-facing string for Game-Master-only story facts.
- * 1924 reserve: checks the twenty original members, the established names, the 1924 dates and places, that no
+ * Batch 04 (the 1924 collection): checks the twenty original members, the established names, the 1924 dates and places, that no
  * later revelation leaks, and that the built files match the current wording.
  * Batch 02: the supplemental investigation — exhibits, amounts, exact kitchen times, the glass-and-champagne
  * sequence across every document, and that nothing clears or accuses anyone.
@@ -20,13 +20,13 @@ import {
   ARTICLE_DISAPPEARANCE,
   ARTICLE_MASSACRE,
   BANKER_FIRM,
-  RESERVE_1924,
+  BATCH_04,
   HOUSE,
   HOUSE_BOOK,
   INVITATION,
   ORIGINAL_MEMBERS,
-} from "../src/content/reserve-1924/documents";
-import { reserve1924Fingerprint } from "../src/content/reserve-1924/fingerprint";
+} from "../src/content/batch-04/documents";
+import { batch04Fingerprint } from "../src/content/batch-04/fingerprint";
 import { BATCH_02, CASH_BOOK_LINES, COMMISSIONS, KITCHEN_BOOK_ENTRIES, KITCHEN_TIMES, PROPERTY } from "../src/content/batch-02/documents";
 import { PROGRAMME_SCHEDULE, PROPRIETOR_GLASS_ORDER } from "../src/content/batch-01/documents";
 import { BATCH_03, HOTEL, PRIVATE_MEETING, VENDOME_VISITS } from "../src/content/batch-03/documents";
@@ -132,30 +132,30 @@ const sentences = rendered.split(/(?<=[.!?])\s+|","/);
 check(!sentences.some((s) => /necklace/i.test(s) && /poison|toxic|agent/i.test(s)), "Necklace is never connected to the poisoning");
 check(!/champagne[^.]*(was|confirmed)[^.]*poison/i.test(rendered), "Champagne is not stated to be poisoned");
 
-/* ══════════════════════════ The 1924 collection — held in the evidence reserve ══════════════════════════ */
-const r24codes = RESERVE_1924.map((d) => d.code);
-check(r24codes.join() === "BV-010,BV-011,BV-012,BV-013", "1924 reserve is exactly BV-010 … BV-013, in order", r24codes.join(", "));
+/* ══════════════════════════ Batch 04 — the 1924 collection ═══════════════════════════════════════════ */
+const r24codes = BATCH_04.map((d) => d.code);
+check(r24codes.join() === "BV-010,BV-011,BV-012,BV-013", "Batch 04 is exactly BV-010 … BV-013, in order", r24codes.join(", "));
 const r24titles: Record<string, string> = {
   "BV-010": "The Black Veil: Membership Register & House Rules",
   "BV-011": "The Original Masquerade Invitation",
   "BV-012": "The Black Veil Masquerade Massacre",
   "BV-013": "The Disappearance of Cassie Castello",
 };
-for (const d of RESERVE_1924) check(d.title === r24titles[d.code], `${d.code} title`, d.title);
+for (const d of BATCH_04) check(d.title === r24titles[d.code], `${d.code} title`, d.title);
 // Only what the house itself produced is classified: the house book (it holds the register, as BV-004 does)
 // CONFIDENTIAL, the invitation (printed matter sent to members, as the BV-003 programme is) INTERNAL, the
 // newspapers nothing. The invitation prints its classification on the card itself.
 const r24class: Record<string, string | null> = { "BV-010": "BLACK VEIL CONFIDENTIAL", "BV-011": "BLACK VEIL INTERNAL", "BV-012": null, "BV-013": null };
-for (const d of RESERVE_1924) check(d.classification === r24class[d.code], `${d.code} classification`, `${d.classification}`);
+for (const d of BATCH_04) check(d.classification === r24class[d.code], `${d.code} classification`, `${d.classification}`);
 check(INVITATION.classification === r24class["BV-011"], "The invitation card prints its own classification");
-for (const d of RESERVE_1924) check(!!d.preparedDate && d.preparedDate >= "1924-01-01" && d.preparedDate <= "1924-12-31", `${d.code} is dated 1924`, `${d.preparedDate}`);
-check(RESERVE_1924.find((d) => d.code === "BV-012")?.preparedDate === "1924-11-01" && /November 1, 1924/.test(ARTICLE_MASSACRE.dayDate), "BV-012 is dated November 1, 1924");
-check(RESERVE_1924.find((d) => d.code === "BV-013")?.preparedDate === "1924-11-02" && /November 2, 1924/.test(ARTICLE_DISAPPEARANCE.dayDate), "BV-013 is dated November 2, 1924");
+for (const d of BATCH_04) check(!!d.preparedDate && d.preparedDate >= "1924-01-01" && d.preparedDate <= "1924-12-31", `${d.code} is dated 1924`, `${d.preparedDate}`);
+check(BATCH_04.find((d) => d.code === "BV-012")?.preparedDate === "1924-11-01" && /November 1, 1924/.test(ARTICLE_MASSACRE.dayDate), "BV-012 is dated November 1, 1924");
+check(BATCH_04.find((d) => d.code === "BV-013")?.preparedDate === "1924-11-02" && /November 2, 1924/.test(ARTICLE_DISAPPEARANCE.dayDate), "BV-013 is dated November 2, 1924");
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 check(INVITATION.date.startsWith(weekday("1924-10-31")), "Invitation weekday matches October 31, 1924", `${INVITATION.date} (${weekday("1924-10-31")})`);
 check(ARTICLE_MASSACRE.dayDate.startsWith(weekday("1924-11-01")), "BV-012 weekday is right", ARTICLE_MASSACRE.dayDate);
 check(ARTICLE_DISAPPEARANCE.dayDate.startsWith(weekday("1924-11-02")), "BV-013 weekday is right", ARTICLE_DISAPPEARANCE.dayDate);
-check(/Friday/.test(ARTICLE_DISAPPEARANCE.body.join(" ")) && !/Thursday/.test(JSON.stringify(RESERVE_1924_TEXT())), "The masquerade night is Friday throughout");
+check(/Friday/.test(ARTICLE_DISAPPEARANCE.body.join(" ")) && !/Thursday/.test(JSON.stringify(BATCH_04_TEXT())), "The masquerade night is Friday throughout");
 
 /* the register */
 const members = ORIGINAL_MEMBERS;
@@ -193,8 +193,8 @@ const r24rooms = HOUSE_BOOK.articles.flatMap((a) => a.rules).join(" ").match(/th
 check(r24rooms.every((r) => planLabels.has(r.replace(/^the /, "")) || [...planLabels].some((k) => k.includes(r.replace(/^the /, "")))), "Rooms named in the rules exist on the BV-005 floor plan", r24rooms.join(", "));
 
 /* setting */
-const r24text = JSON.stringify(RESERVE_1924_TEXT());
-check(r24text.includes(HOUSE.street) && /Boston/.test(r24text), "1924 reserve is set at 118 Northern Avenue, Boston");
+const r24text = JSON.stringify(BATCH_04_TEXT());
+check(r24text.includes(HOUSE.street) && /Boston/.test(r24text), "Batch 04 is set at 118 Northern Avenue, Boston");
 check(!/Manchester|New Hampshire|Merrimack/i.test(r24text), "No Manchester, N.H. setting carried over");
 check(!/Seaport/i.test(r24text), "No anachronistic “Seaport District” (not a 1924 name)");
 check(!/\b19(2[5-9]|[3-9]\d)\b|\b20\d\d\b/.test(r24text), "No date later than 1924");
@@ -213,7 +213,7 @@ const r24forbidden: [RegExp, string][] = [
 ];
 for (const [re, label] of r24forbidden) {
   const hit = r24text.match(re);
-  check(!hit, `1924 reserve does not reveal ${label}`, hit ? `“${hit[0]}”` : "");
+  check(!hit, `Batch 04 does not reveal ${label}`, hit ? `“${hit[0]}”` : "");
 }
 const keeperEntry = members.find((m) => m.name === "Johnson");
 check(!!keeperEntry && !/Keeper/i.test(r24text.replace(JSON.stringify(keeperEntry), "")), "“Keeper” appears only in Johnson's register entry");
@@ -228,18 +228,18 @@ for (const p of ["police", "Castello", "closed"]) check(new RegExp(p, "i").test(
 check(/MISSING/i.test(ARTICLE_DISAPPEARANCE.headline), "BV-013 headline asks murdered or missing");
 
 /* the built files */
-for (const d of RESERVE_1924) {
+for (const d of BATCH_04) {
   const slug = d.code.toLowerCase();
   for (const ext of ["jpg", "pdf"]) {
-    const f = `db/evidence/reserve-1924/${slug}.${ext}`;
+    const f = `db/evidence/batch-04/${slug}.${ext}`;
     let size = 0;
     try { size = statSync(f).size; } catch { /* missing */ }
     check(size > 50_000, `${d.code} ${ext.toUpperCase()} is built`, f);
   }
 }
 let manifest: { fingerprint?: string } = {};
-try { manifest = JSON.parse(readFileSync("db/evidence/reserve-1924/manifest.json", "utf8")); } catch { /* missing */ }
-check(manifest.fingerprint === reserve1924Fingerprint(), "1924 reserve files are built from the current wording (else: npm run evidence:build:1924)");
+try { manifest = JSON.parse(readFileSync("db/evidence/batch-04/manifest.json", "utf8")); } catch { /* missing */ }
+check(manifest.fingerprint === batch04Fingerprint(), "Batch 04 files are built from the current wording (else: npm run evidence:build:1924)");
 
 
 /* ══════════════════════════════ Batch 02 — the supplemental investigation ══════════════════════════════ */
@@ -420,10 +420,10 @@ const b3text = (code: string) => JSON.stringify(applyCanonDeep(b3(code).content,
 const b3all = JSON.stringify(applyCanonDeep(BATCH_03, DEFAULT_CANON));
 const b3codes = BATCH_03.map((d) => d.code);
 check(b3codes.join() === "BV-021,BV-022,BV-023,BV-024,BV-025,BV-026,BV-027,BV-028", "Batch 03 is exactly BV-021 … BV-028, in order", b3codes.join(", "));
-const allCodes = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...RESERVE_1924].map((d) => d.code);
-check(dupes(allCodes).length === 0, "No evidence ID is used twice across Batches 01–03 and the reserve", dupes(allCodes).join(", "));
-const codeSequence = [...BATCH_01, ...RESERVE_1924, ...BATCH_02, ...BATCH_03].map((d) => d.code);
-check(codeSequence.every((c, i) => c === `BV-${String(i + 1).padStart(3, "0")}`), "BV codes run 001 … 028 without a gap (the reserve keeps 010 … 013)", codeSequence.join(", "));
+const allCodes = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_04].map((d) => d.code);
+check(dupes(allCodes).length === 0, "No evidence ID is used twice across Batches 01–04", dupes(allCodes).join(", "));
+const codeSequence = [...BATCH_01, ...BATCH_04, ...BATCH_02, ...BATCH_03].map((d) => d.code);
+check(codeSequence.every((c, i) => c === `BV-${String(i + 1).padStart(3, "0")}`), "BV codes run 001 … 028 without a gap (Batch 04 keeps 010 … 013)", codeSequence.join(", "));
 const b3titles: Record<string, string> = {
   "BV-021": "Hotel Vendome Guest Register: Selected Entries, 1925–1926",
   "BV-022": "Private Letter from Eleanor to Her Sister",
@@ -553,11 +553,11 @@ check(weekHits.length === 0, "No “Week NN” label in participant-facing sourc
 const gmDocImports = walk("src").filter((f) => /docs\/gm/.test(readFileSync(f, "utf8")));
 check(gmDocImports.length === 0, "GM-only docs are never imported by application code", gmDocImports.join(", "));
 
-console.log(`\nEvidence continuity check (Batches 01–03 and the 1924 reserve): ${passes.length} passed, ${failures.length} failed.\n`);
+console.log(`\nEvidence continuity check (Batches 01–04): ${passes.length} passed, ${failures.length} failed.\n`);
 for (const f of failures) console.log(`  ✗ ${f}`);
 if (process.argv.includes("--verbose")) for (const p of passes) console.log(`  ✓ ${p}`);
 process.exit(failures.length ? 1 : 0);
 
-function RESERVE_1924_TEXT() {
-  return { HOUSE, HOUSE_BOOK, INVITATION, ARTICLE_MASSACRE, ARTICLE_DISAPPEARANCE, titles: RESERVE_1924.map((d) => d.title) };
+function BATCH_04_TEXT() {
+  return { HOUSE, HOUSE_BOOK, INVITATION, ARTICLE_MASSACRE, ARTICLE_DISAPPEARANCE, titles: BATCH_04.map((d) => d.title) };
 }

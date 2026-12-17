@@ -1,4 +1,4 @@
-# Fonts used to render Batch 02
+# Fonts used to render Batch 04 (the 1924 collection)
 
 All fonts here are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), obtained
 from the Fontsource npm packages. Copyright remains with their authors:

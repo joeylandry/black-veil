@@ -1,6 +1,6 @@
 /**
- * 1924 reserve typesetting (BV-010 … BV-013). Each function returns a complete HTML page for one artifact; build.ts renders it
- * to PDF and to a high-resolution image. Wording comes only from src/content/reserve-1924/documents.ts.
+ * Batch 04 typesetting (the 1924 collection, BV-010 … BV-013). Each function returns a complete HTML page for one artifact; build.ts renders it
+ * to PDF and to a high-resolution image. Wording comes only from src/content/batch-04/documents.ts.
  *
  * Every page is made of fixed-size `.sheet` elements (one per printed page). Pages whose text flows
  * (the house book) are filled by a small paginator in the page itself, so nothing is ever cut off.
@@ -13,7 +13,7 @@ import {
   HOUSE_BOOK,
   INVITATION,
   type Article,
-} from "@/content/reserve-1924/documents";
+} from "@/content/batch-04/documents";
 
 const esc = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "’");

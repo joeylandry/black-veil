@@ -1,15 +1,15 @@
 /**
- * The 1924 collection — HELD IN THE EVIDENCE RESERVE. Four player-facing artifacts from the original Black
- * Veil, before the 1926 reopening: Cassie Castello's house book (rules and the register of the twenty original
- * members), the 1924 masquerade invitation, and two Boston newspaper reports of November 1 and 2, 1924.
+ * Batch 04 — the 1924 collection. Four player-facing artifacts from the original Black Veil, before the 1926
+ * reopening: Cassie Castello's house book (rules and the register of the twenty original members), the 1924
+ * masquerade invitation, and two Boston newspaper reports of November 1 and 2, 1924.
  *
- * These were first released as Batch 02. By owner decision (December 2026) they were taken out of the release
- * sequence and held in reserve for a later release: they belong to no batch (evidence_items.batch_id is null),
- * so no office can see them until a Game Master assigns them to a batch in Admin → Evidence → Reserve. The
- * supplemental investigation (BV-014 … BV-020) became Batch 02. Their BV codes and wording are unchanged.
+ * These were first released as Batch 02, then (owner decision, December 2026) taken out of the release sequence
+ * and held in the evidence reserve while the supplemental investigation (BV-014 … BV-020) became Batch 02 and
+ * private affairs (BV-021 … BV-028) Batch 03. They now return to the sequence as Batch 04 (migration 0008).
+ * Their BV codes and wording are unchanged, so codes do not run in release order.
  *
- * This file is the single source of the artifacts' wording. `scripts/reserve-1924/build.ts` typesets it into the
- * finished PDFs and images in db/evidence/reserve-1924/, and `npm run db:seed` loads those images as the
+ * This file is the single source of the artifacts' wording. `scripts/batch-04/build.ts` typesets it into the
+ * finished PDFs and images in db/evidence/batch-04/, and `npm run db:seed` loads those images as the
  * artifacts' files. Change the text here, then rebuild (`npm run evidence:build:1924`).
  *
  * Player-facing only. Nothing here may carry Kit's betrayal, Cassie's survival, the staged disappearance,
@@ -180,7 +180,7 @@ export const HOUSE_BOOK = {
 
 /**
  * BV-011 — the 1924 invitation. Adapted from the original Black Veil invitation artwork
- * (scripts/reserve-1924/assets/invitation-1924-original.png): the emblem, frame, title and paper are the
+ * (scripts/batch-04/assets/invitation-1924-original.png): the emblem, frame, title and paper are the
  * original's; the corner notes, date, particulars and the foot line are re-set.
  */
 export const INVITATION = {
@@ -337,8 +337,8 @@ export const ARTICLE_DISAPPEARANCE: Article = {
   ],
 };
 
-/** The four artifacts as archive entries. Each is shown from its finished image (db/evidence/reserve-1924). */
-export const RESERVE_1924: SeedEvidence[] = [
+/** The four artifacts as archive entries. Each is shown from its finished image (db/evidence/batch-04). */
+export const BATCH_04: SeedEvidence[] = [
   {
     code: "BV-010",
     title: "The Black Veil: Membership Register & House Rules",

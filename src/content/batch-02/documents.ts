@@ -4,8 +4,8 @@
  * bottle, the champagne service, the kitchen, the outside commissions, a quarrel in the Proprietor's Office —
  * and confirm the poison. They solve nothing.
  *
- * First built as Batch 03; promoted to Batch 02 when the 1924 collection (BV-010 … BV-013) was moved to the
- * evidence reserve (src/content/reserve-1924). Codes and wording unchanged.
+ * First built as Batch 03; promoted to Batch 02 when the 1924 collection (BV-010 … BV-013) was moved later in
+ * the sequence (it is now Batch 04, src/content/batch-04). Codes and wording unchanged.
  *
  * This file is seed data, rendered as HTML by src/components/documents/renderers.tsx (text stays selectable
  * and the story-name tokens below are filled in at display time, as for Batch 01).

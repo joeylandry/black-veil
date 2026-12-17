@@ -7,7 +7,7 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | Item | Current state | Where to change it |
 | --- | --- | --- |
 | Victim / wife surname | `Johnson [A-surname TBD]`, `Eleanor [A-surname TBD]`. "Archer" rejected; "Ainsworth" suggested but **not** approved, so not used. | Admin → Settings → Story names (applies to every document at render time) |
-| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. BV-022 (Eleanor) and BV-028 (Ashford) now allude to "1924" without explaining it. | `MEMBER_ROWS` in `src/content/reserve-1924/documents.ts` |
+| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. BV-022 (Eleanor) and BV-028 (Ashford) now allude to "1924" without explaining it. | `MEMBER_ROWS` in `src/content/batch-04/documents.ts` |
 | The Industrialist's name | Not in canon. Batch 02 (BV-014, BV-018) and Batch 03 (BV-024, BV-025) print `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
@@ -51,28 +51,32 @@ account menu replays it). All copy is in `src/content/boot-script.ts`. It is new
 | Batch 01 | BV-001 … BV-009, the masquerade murder | Restoration I |
 | Batch 02 | BV-014 … BV-020, the supplemental investigation (first built as Batch 03) | Restoration II |
 | Batch 03 | BV-021 … BV-028, private affairs (new) | Restoration III |
-| Evidence reserve | BV-010 … BV-013, the 1924 collection (first built as Batch 02) | none — never released while held |
+| Batch 04 | BV-010 … BV-013, the 1924 collection (first built as Batch 02, then held in reserve) | Restoration IV |
+| Evidence reserve | nothing at present | none — never released while held |
 
 - **No BV code was changed.** So the archive's codes no longer run in release order: Batch 02 starts at BV-014.
   Renumbering would have broken every cross-reference in the documents (the property register, BV-014's
   references to statements, case folders and notes already saved by participants), so it was not done.
 - **The reserve** is "no batch" in the database (`evidence_items.batch_id` is null; migration
   `0007_evidence_reserve.sql`). Release is always of a batch, so a held document cannot reach any office, even if
-  marked ready, and even if every batch is released. To release the 1924 collection later, open each document in
-  Admin → Evidence (Evidence Reserve, at the foot of the page) and choose a batch; it then releases with that batch.
+  marked ready, and even if every batch is released. To hold a document, or return one, open it in Admin →
+  Evidence and choose its batch ("Reserve — held, not released" holds it).
+- **Batch 04** (owner decision, December 2026). The 1924 collection leaves the reserve and becomes Batch 04, after
+  private affairs; migration `0008_batch_04_1924.sql` moves it in existing databases (only while it is still in the
+  reserve) and names the batch "The 1924 Black Veil". It releases with Restoration IV like any other batch.
 - **Existing databases.** Migration 0007 moves BV-010 … 013 to the reserve and BV-014 … 020 to Batch 02, and the
   seed adds BV-021 … 028 to Batch 03. Offices that already had Batch 02 or 03 released (the demo has both) keep
   those releases, so they now see the supplemental investigation as Batch 02 and the new set as Batch 03, and lose
-  sight of the 1924 documents, including copies in their case folders (the folder references are kept and return
-  if the documents are released again).
-- **Source files** moved with the batches: `src/content/reserve-1924` (was `batch-02`), `src/content/batch-02`
+  sight of the 1924 documents, including copies in their case folders (the folder references are kept). Migration
+  0008 then puts BV-010 … 013 in Batch 04, so they, and those folder copies, return when Batch 04 is released.
+- **Source files** moved with the batches: `src/content/batch-04` (was `batch-02`), `src/content/batch-02`
   (was `batch-03`), new `src/content/batch-03`; the 1924 build is now `npm run evidence:build:1924`
-  (`scripts/reserve-1924`, images in `db/evidence/reserve-1924`, unchanged).
+  (`scripts/batch-04`, images in `db/evidence/batch-04`, unchanged).
 
-## The 1924 collection — held in reserve (BV-010 … BV-013)
+## Batch 04 — the 1924 collection (BV-010 … BV-013)
 
-Built from `src/content/reserve-1924/documents.ts` by `npm run evidence:build:1924` (PDF + JPG per artifact in
-`db/evidence/reserve-1924/`). Names the repository could not verify are flagged here rather than treated as canon:
+Built from `src/content/batch-04/documents.ts` by `npm run evidence:build:1924` (PDF + JPG per artifact in
+`db/evidence/batch-04/`). Names the repository could not verify are flagged here rather than treated as canon:
 
 - **The Banker and his brother — names provisional.** Neither is named anywhere in this repository or in the
   original Black Veil project (the 1926 jeweler alias is a later identity and is not used). They appear in
@@ -235,11 +239,13 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
   threshold. **Set the Industrialist's name before any office can finish Restoration II** — earlier than before,
   because the supplemental investigation (BV-014, BV-018) is now Batch 02 — or it will release showing the
   placeholder. To hold a batch instead, link it to no stage or hold it per office in Admin → Regional Releases.
-- **The 1924 reserve** (BV-010 … 013) is not linked to anything and will not release until you assign it a batch.
+- **Batch 04** (the 1924 collection, BV-010 … 013) is linked to Restoration IV and releases to an office at that
+  stage's threshold. The Banker and his brother's names in BV-010 are still provisional (see above): settle them
+  before any office can finish Restoration IV.
 - **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
   Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014,
-  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents are no longer visible in the demo.
-- **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
+  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents (Batch 04) are not yet released in the demo.
+- **Batches 05–10.** Shells exist (withheld everywhere). Batches 05–08 are linked to Restorations V–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").
 
