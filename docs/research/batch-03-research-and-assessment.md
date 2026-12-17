@@ -1,5 +1,8 @@
 # Batch 03 — assessment and research notes
 
+> Written when the supplemental investigation (BV-014 … BV-020) was Batch 03. It is now **Batch 02**; the 1924
+> collection it refers to as Batch 02 is held in the evidence reserve (see `docs/OWNER-REVIEW.md`).
+
 Internal working notes for the 1926 supplemental investigation (BV-014 … BV-020). Not participant content.
 
 ## 1. Assessment of the existing project

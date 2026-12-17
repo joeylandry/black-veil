@@ -71,10 +71,10 @@ preview deployments share it.
 | `npm run lint`            | ESLint                                                                       |
 | `npm run typecheck`       | Route types + TypeScript                                                     |
 | `npm test`                | Database tests on in-memory Postgres: RLS isolation, auth, releases, scoring, simulation grading, finale |
-| `npm run evidence:check`  | Batch 01–03 continuity check (names, rooms, times, amounts, exhibits, leaks) |
-| `npm run evidence:build:02` | Render Batch 02 (BV-010…013) to PDF + JPG in `db/evidence/batch-02/`       |
+| `npm run evidence:check`  | Batch 01–03 and reserve continuity check (names, rooms, times, amounts, exhibits, leaks) |
+| `npm run evidence:build:1924` | Render the 1924 reserve (BV-010…013) to PDF + JPG in `db/evidence/reserve-1924/` |
 | `npm run db:migrate`      | Apply `db/migrations/*.sql` to `DATABASE_URL`                                |
-| `npm run db:seed`         | Regions, stages, batches and Batch 01–03 documents (idempotent)                 |
+| `npm run db:seed`         | Regions, stages, batches, Batch 01–03 documents and the reserve (idempotent)    |
 | `npm run gm:grant -- you@example.com "Full Name"` | Create or promote a Game Master                     |
 
 ## Deploying (Supabase + Vercel)
@@ -138,6 +138,11 @@ or hold any batch for any office with a confirmation and a recorded reason.
 offices are ranked by total or average points. Points come only from graded submissions, recorded
 completions, finale marks after the reveal, and recorded adjustments. Equal points share a rank; no
 tie-break is applied.
+
+**Release order and the reserve.** Batch 01 is the masquerade murder (BV-001…009), Batch 02 the supplemental
+investigation (BV-014…020) and Batch 03 the private affairs (BV-021…028). The 1924 collection (BV-010…013) is held
+in the **evidence reserve**: it belongs to no batch, so no office can see it, until a Game Master assigns it a batch
+(Admin → Evidence → Evidence Reserve). Migration `0007_evidence_reserve.sql` moves an existing database to this order.
 
 **Story names.** The victim's surname is not approved. Documents store tokens (`{{victim}}`, `{{wife}}`…)
 that are filled from **Admin → Settings → Story names** when rendered, so the surname can be changed in one

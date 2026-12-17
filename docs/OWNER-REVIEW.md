@@ -7,8 +7,8 @@ Everything below is built as configuration or clearly marked pending. Nothing he
 | Item | Current state | Where to change it |
 | --- | --- | --- |
 | Victim / wife surname | `Johnson [A-surname TBD]`, `Eleanor [A-surname TBD]`. "Archer" rejected; "Ainsworth" suggested but **not** approved, so not used. | Admin → Settings → Story names (applies to every document at render time) |
-| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. | `MEMBER_ROWS` in `src/content/batch-02/documents.ts` |
-| The Industrialist's name | Not in canon. Batch 03 prints `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
+| 1924 Keeper of Records ↔ 1926 victim | Owner decision: Johnson was the 1924 Keeper of Records; BV-010's register lists him under Cassie. Batch 01 still names him only as the 1926 Proprietor. BV-022 (Eleanor) and BV-028 (Ashford) now allude to "1924" without explaining it. | `MEMBER_ROWS` in `src/content/reserve-1924/documents.ts` |
+| The Industrialist's name | Not in canon. Batch 02 (BV-014, BV-018) and Batch 03 (BV-024, BV-025) print `[Industrialist — name TBD]` until set. | Admin → Settings → Story names |
 | Reporting officer / medical examiner | "Thomas J. Callahan" and "Dr. Henry W. Alden" — the spec's *working names*. | `src/content/batch-01/documents.ts` (`EVENT`), then `npm run db:seed -- --refresh-content` |
 
 ## Terminal intro (after every sign-in)
@@ -44,10 +44,35 @@ account menu replays it). All copy is in `src/content/boot-script.ts`. It is new
 - **BV-002 Medical report** states "poisoning, suspected; agent pending laboratory examination" as the spec
   requires; no mechanism, no mention of the necklace.
 
-## Batch 02 artifacts (1924)
+## Evidence release order (December 2026 reorganisation)
 
-Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (PDF + JPG per artifact in
-`db/evidence/batch-02/`). Names the repository could not verify are flagged here rather than treated as canon:
+| Batch | Documents | Linked stage |
+| --- | --- | --- |
+| Batch 01 | BV-001 … BV-009, the masquerade murder | Restoration I |
+| Batch 02 | BV-014 … BV-020, the supplemental investigation (first built as Batch 03) | Restoration II |
+| Batch 03 | BV-021 … BV-028, private affairs (new) | Restoration III |
+| Evidence reserve | BV-010 … BV-013, the 1924 collection (first built as Batch 02) | none — never released while held |
+
+- **No BV code was changed.** So the archive's codes no longer run in release order: Batch 02 starts at BV-014.
+  Renumbering would have broken every cross-reference in the documents (the property register, BV-014's
+  references to statements, case folders and notes already saved by participants), so it was not done.
+- **The reserve** is "no batch" in the database (`evidence_items.batch_id` is null; migration
+  `0007_evidence_reserve.sql`). Release is always of a batch, so a held document cannot reach any office, even if
+  marked ready, and even if every batch is released. To release the 1924 collection later, open each document in
+  Admin → Evidence (Evidence Reserve, at the foot of the page) and choose a batch; it then releases with that batch.
+- **Existing databases.** Migration 0007 moves BV-010 … 013 to the reserve and BV-014 … 020 to Batch 02, and the
+  seed adds BV-021 … 028 to Batch 03. Offices that already had Batch 02 or 03 released (the demo has both) keep
+  those releases, so they now see the supplemental investigation as Batch 02 and the new set as Batch 03, and lose
+  sight of the 1924 documents, including copies in their case folders (the folder references are kept and return
+  if the documents are released again).
+- **Source files** moved with the batches: `src/content/reserve-1924` (was `batch-02`), `src/content/batch-02`
+  (was `batch-03`), new `src/content/batch-03`; the 1924 build is now `npm run evidence:build:1924`
+  (`scripts/reserve-1924`, images in `db/evidence/reserve-1924`, unchanged).
+
+## The 1924 collection — held in reserve (BV-010 … BV-013)
+
+Built from `src/content/reserve-1924/documents.ts` by `npm run evidence:build:1924` (PDF + JPG per artifact in
+`db/evidence/reserve-1924/`). Names the repository could not verify are flagged here rather than treated as canon:
 
 - **The Banker and his brother — names provisional.** Neither is named anywhere in this repository or in the
   original Black Veil project (the 1926 jeweler alias is a later identity and is not used). They appear in
@@ -56,7 +81,7 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
 - **Johnson, Keeper of Records (owner decision).** BV-010's register lists **Johnson** at No. 2, directly under
   Cassie, as "Keeper of Records, The Black Veil", admitted with her on Mar. 1. The register gives his first name
   only, because the surname is still pending (see the table above) and BV-010 is a baked image: once the surname
-  is approved, add it in `MEMBER_ROWS` in the content file and run `npm run evidence:build:02`. To keep the
+  is approved, add it in `MEMBER_ROWS` in the content file and run `npm run evidence:build:1924`. To keep the
   register at exactly twenty (Article I), the last ordinary member, Lucien Ferris, was dropped. The register no
   longer carries the "in the order of their admission" line. Kit Kessler remains an ordinary member.
 - **Kit's surname.** The LEAP spec gives only "Kit". BV-010 uses **Kit Kessler** (Kessler & Co., Public
@@ -76,22 +101,22 @@ Built from `src/content/batch-02/documents.ts` by `npm run evidence:build:02` (P
 - **Classifications.** Only what the house itself produced is classified, as for Batch 01:
   BV-010 (rules + register of members, like BV-004) **BLACK VEIL CONFIDENTIAL** on every page;
   BV-011 (printed matter sent to members, like the BV-003 programme) **BLACK VEIL INTERNAL**;
-  BV-012/013 (newspapers) none. Nothing in Batches 01–02 is HIGHLY CONFIDENTIAL; that level is left for
+  BV-012/013 (newspapers) none. Nothing in Batch 01 or the 1924 collection is HIGHLY CONFIDENTIAL; that level is left for
   later records.
 - **Newspapers.** *The Boston Evening Chronicle* (Sat. Nov. 1) and *The Boston Sunday Chronicle* (Sun. Nov. 2)
   are fictional titles modeled on the original game's front-page layout; they give no casualty count and no
   victim names.
 - **PDFs** are delivery files only: the app displays the JPGs (admin uploads accept images, not PDFs).
 
-## Batch 03 artifacts (1926 supplemental investigation, BV-014 … BV-020)
+## Batch 02 artifacts (1926 supplemental investigation, BV-014 … BV-020)
 
-Rendered from `src/content/batch-03/documents.ts` as HTML (like Batch 01), so the story names apply at
-display time. Seeded into Batch 03 and **withheld until released**. Research and design notes:
-[`research/batch-03-research-and-assessment.md`](research/batch-03-research-and-assessment.md).
+Rendered from `src/content/batch-02/documents.ts` as HTML (like Batch 01), so the story names apply at
+display time. First built as Batch 03; now Batch 02, **withheld until released**. Research and design notes
+(written when it was Batch 03): [`research/batch-03-research-and-assessment.md`](research/batch-03-research-and-assessment.md).
 
 - **The Industrialist's name — needed before release.** No name exists in the canon. BV-014 and BV-018 print
   **[Industrialist — name TBD]** until you set it in Admin → Settings → Story names ("The Industrialist (full
-  name)"). The placeholder includes the word "Industrialist", so do not release Batch 03 with it. Also decide
+  name)"). The placeholder includes the word "Industrialist", so do not release Batch 02 (or Batch 03) with it. Also decide
   whether he is one of the forty members already in BV-004 (then use that name) or a new entry.
 - **"Johnson's glass".** Used as the household's name for the glass, as briefed (kitchen book, footman,
   butler). Johnson is the Proprietor's *first* name; servants of 1926 would not normally use it, so the
@@ -125,7 +150,68 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
 - **Amounts.** Necklace $1,850; masks 100 × $7.20 = $720 — one mask for each of the 100 names in BV-004
   (expected attendance; ten are marked Absent there).
 
-## Batch 01 changes made for Batch 03
+## Batch 03 artifacts (private affairs, BV-021 … BV-028)
+
+Built from the approved drafts in `src/content/batch-03/documents.ts`, rendered as HTML like Batches 01–02 so
+the story names apply at display time. Seeded into Batch 03 and **withheld until released**.
+
+- **"John H. Johnson" / "Mr. Johnson" in the drafts.** In the canon, Johnson is the Proprietor's *first* name and
+  the surname is pending (it must begin with A). The drafts' wording would make Johnson a surname and add a middle
+  initial, so it was not used. Instead: the hotel register shows his full name (`{{victim}}`) and the
+  abbreviations **"J. A."** and **"Mr. Johnson A."** (true whatever A-surname is approved); servants say "the
+  Proprietor" and "Mrs. ___" as in Batch 02; Eleanor, Whitlock and Ashford call him "Johnson". If "John H." is
+  meant to be his real given name, tell me and the register, the dossier and the canon can carry it.
+- **Titles.** "Private Letter from Eleanor to Her Sister" (not "Eleanor Johnson", for the same reason). Document
+  titles are shown without story names filled in, so they carry no surname.
+- **The Industrialist** is named by the canon token in BV-024 (the dossier's subject) and BV-025 (as "the
+  gentleman I afterward pointed out to Detective Callahan"), never as "the Industrialist".
+- **Harris's further statement (BV-025)** was reconciled with his first (BV-018): there he was in the Main
+  Corridor going for glasses (not "working in the south portion of the ballroom" at the time), the door was
+  shut and he "could not make out what was said", and the man went off toward the Grand Hall. The new statement
+  keeps all of that and adds that the words were said *when the door opened*, from the doorway.
+- **Alice Turner (BV-023).** The drafts' "service passage outside the dining room" is the **Service Hall**, and
+  the "adjoining room" the **Dining Room** (they adjoin on BV-005). At half past ten dinner had been cleared
+  (kitchen book, 9:24) and the Evening Reception had not begun (11:30). She knows the couple by their voices;
+  she does not see them. Age 22 is new.
+- **The same words twice.** Mrs. ___ (BV-023, 10:30, Dining Room) and the gentleman (BV-025, before the toast,
+  Proprietor's Office) both say "You are not going to get away with this." — kept exactly, as briefed.
+- **Hotel Vendome (BV-021).** A real Boston hotel (Commonwealth Avenue at Dartmouth Street); its clerks' initials
+  and Room 316 are invented. Owner revision: the sheet is headed only "Selected Entries, April 1925 to October
+  1926". It does not say who copied the entries, for whom or when: there is no police request, no Callahan, no
+  certificate and no clerk's note (the brief's note and November 6 certification were removed). The names in it
+  (his full name, "J. A.", "Mr. Johnson A.") are the only link to the Proprietor. 39 evenings from Apr. 16,
+  1925 to Oct. 21, 1926, mostly Thursdays, all between 7 and midnight, one room, no overnight stay. "Supper for
+  two sent up" (four times) and "Flowers sent up" (once) suggest company without naming it. No visit on
+  Oct. 24, 1926 (the day of the meeting at The Black Veil) and none after Oct. 21.
+- **BV-026 — The Black Veil: Record of a Private Meeting.** Owner revisions: the meeting took place at The
+  Black Veil, not at the hotel, and the record is a small worn card. It is a slip from the house's **Private
+  Rooms** appointment book for Sunday, October 24, 1926: printed black and gold like the programme (BV-003),
+  with the house name, fan and address (118 Northern Avenue), a torn counterfoil edge, the particulars
+  handwritten, a red "PAID" stamp, and wear (a fold, rubbed corners, cup rings). Classified **BLACK VEIL
+  CONFIDENTIAL** like the house's other registers. The approved particulars are kept ("Approx." for
+  "Approximately"), with "Parlour No. 3" replaced by **Room: Library** (a room on the BV-005 plan, next to the
+  Proprietor's Office; choose another if you prefer). The clerk's note is the slip's *Remarks*, unsigned, so it
+  names no member of staff. The slip number (**No. 417**) is invented. Nothing on it is certified or refers to
+  the police.
+- **Whitlock's letter (BV-027)** has no addressee (as drafted), so it reads as a letter never sent; it is dated
+  **Oct. 27th, 1925** (the brief gave only October 1925) on plain folded paper, with one word struck out
+  ("threats", replaced by "insinuations"). It says "the jewels", not "the necklace", which was commissioned
+  only in August 1926 (BV-016).
+- **Ashford's letter (BV-028)** is on his firm's paper, matching his bill in BV-016 (Ashford & Company, 46 Winter
+  Street), dated Oct. 30, 1926 — the day the bill was paid. "Private" at the head and "Charles Whitlock, Esq." at
+  the foot are additions; the text is the draft's.
+- **Eleanor's letter (BV-022)** — Monday, October 12th, 1925, on her own monogrammed notepaper (initial E).
+  "anymore" → "any more" (period spelling). No address or sister's name, so nothing new is introduced.
+- **The dossier (BV-024)** is the first **BLACK VEIL HIGHLY CONFIDENTIAL** document. It carries the house name
+  and the Proprietor's device (the B V and fan from BV-020); the body is the draft's, typed. Owner revisions:
+  the "Highly Confidential" marking under the heading was removed (the classification appears once, at the
+  foot), and the draft's closing line "Prepared for the private files of John H. Johnson" was dropped, since he
+  would not write that of his own file.
+- **Hands.** Three new handwriting fonts, one per writer: La Belle Aurore (Eleanor), Homemade Apple (Whitlock)
+  and Mr De Haviland (Ashford; replaced Petit Formal Script at the owner's request). Credits in
+  `src/app/fonts/FONTS.md`.
+
+## Batch 01 changes made for Batch 02 (the supplemental investigation)
 
 - **BV-007** Moreau's fee is now **$720** (was $85, as in the original spec).
 - **BV-008** adds "The Proprietor's Glass": his own glass, engraved with the Proprietor's device and kept
@@ -135,8 +221,8 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
 - **BV-009** The supplied print is unchanged. At that scale the device on the glass cannot be read, so
   nothing was painted in. The description no longer says the couple are "masked" (the print shows them
   unmasked). The illustrated stand-in, shown only if the print is removed, now has a faint mark on his glass.
-- An existing database picks these up with `npm run db:seed -- --refresh-content` (Batch 03's new rows are
-  added by plain `npm run db:seed`).
+- An existing database picks these up with `npm run db:seed -- --refresh-content` (new rows are added by plain
+  `npm run db:seed`).
 
 ## Program
 
@@ -150,11 +236,13 @@ display time. Seeded into Batch 03 and **withheld until released**. Research and
   expected roster size, enter it per office in Admin → Settings and switch the denominator.
 - **Batches 02 and 03** are built and withheld until released. The catalog sync links them to Restorations II
   and III (unless a Game Master has already linked a stage), so each releases to an office at that stage's
-  threshold. **Set the Industrialist's name before any office can finish Restoration III**, or Batch 03 will
-  release showing the placeholder (see *Batch 03 artifacts*). To hold it instead, link Batch 03 to no stage or
-  hold it per office in Admin → Regional Releases.
+  threshold. **Set the Industrialist's name before any office can finish Restoration II** — earlier than before,
+  because the supplemental investigation (BV-014, BV-018) is now Batch 02 — or it will release showing the
+  placeholder. To hold a batch instead, link it to no stage or hold it per office in Admin → Regional Releases.
+- **The 1924 reserve** (BV-010 … 013) is not linked to anything and will not release until you assign it a batch.
 - **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
-  Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014 and BV-018 show the placeholder.
+  Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014,
+  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents are no longer visible in the demo.
 - **Batches 04–10.** Shells exist (withheld everywhere). Batches 04–08 are linked to Restorations IV–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").

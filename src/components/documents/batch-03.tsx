@@ -1,369 +1,254 @@
 /**
- * Renderers for the Batch 03 supplemental investigation (BV-014 … BV-020). Each issuing body has its own
- * paper: a typed police letter, typed witness statements, a jeweler's and a mask maker's billheads, the house
- * cash book, the kitchen book in ink, and a police property register. Server components; text stays text.
+ * Renderers for Batch 03 (BV-021 … BV-028). Each issuer keeps its own paper:
+ *   - the Hotel Vendome: selected entries from its register, typed on the hotel's paper (BV-021);
+ *   - a slip from The Black Veil's book of private-room appointments, on the house's black-and-gold card (BV-026);
+ *   - three private letters, each in its writer's own hand and on his or her own paper (BV-022, 027, 028);
+ *   - a typed dossier from the Proprietor's private files, under the house's device; its classification is
+ *     given once, at the foot (BV-024).
+ * The police statements (BV-023, BV-025) use the Batch 02 statement form, as the same detective took them.
+ * Server components; text stays text.
  */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { ProprietorDevice } from "./batch-02";
 
 type Content = Record<string, unknown>;
 type Mode = "full" | "thumb";
 
-/** Dollars and cents in separate ruled columns, as in a ledger or on a billhead. */
-function Money({ value }: { value: number }) {
-  const [d, c] = value.toFixed(2).split(".");
-  return (
-    <>
-      <td className="amt-d">{Number(d).toLocaleString("en-US")}</td>
-      <td className="amt-c">{c}</td>
-    </>
-  );
-}
+/* ───────────────────────────── Hotel Vendome ───────────────────────────── */
+type Hotel = { name: string; address: string; city: string };
+type Visit = { year: string; date: string; name: string; room: string; arrived: string; left: string; clerk: string; remarks: string };
 
-/**
- * The Proprietor's device as engraved on Johnson's glass and sketched in the property register: the house
- * monogram, B over V, above a fan, inside an oval. Drawn as a pen sketch.
- */
-export function ProprietorDevice({ size = 64, title = "Sketch of the device engraved on the glass" }: { size?: number; title?: string }) {
-  const rays = Array.from({ length: 7 }, (_, i) => {
-    const a = Math.PI * (0.15 + (0.7 * i) / 6);
-    return [32 - 13 * Math.cos(a), 49 - 13 * Math.sin(a) * 0.62] as const;
-  });
+function HotelHead({ hotel, title, subtitle }: { hotel: Hotel; title: string; subtitle: string }) {
   return (
-    <svg className="device-sketch" viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={title}>
-      <ellipse cx="32" cy="32" rx="22" ry="27" fill="none" stroke="currentColor" strokeWidth="1.1" />
-      <ellipse cx="32" cy="32" rx="19.5" ry="24.5" fill="none" stroke="currentColor" strokeWidth=".5" />
-      <text x="27.5" y="31" fontFamily="Georgia, serif" fontSize="15" fill="currentColor" textAnchor="middle">B</text>
-      <text x="36" y="39" fontFamily="Georgia, serif" fontSize="15" fill="currentColor" textAnchor="middle">V</text>
-      {rays.map(([x, y], i) => (
-        <line key={i} x1="32" y1="50.5" x2={x} y2={y} stroke="currentColor" strokeWidth=".7" />
-      ))}
-      <path d="M19.5 46 Q32 37.5 44.5 46" fill="none" stroke="currentColor" strokeWidth=".7" />
-    </svg>
-  );
-}
-
-/* ───────────────────────────── BV-014 Supplementary police report ───────────────────────────── */
-export function PoliceLetter({ c }: { c: Content }) {
-  const paragraphs = c.paragraphs as string[];
-  const stamp = c.stamp as string[] | undefined;
-  return (
-    <div className="paper letter-police">
-      <header className="lp-head">
-        <p className="lp-dept">{String(c.department)}</p>
-        <p className="lp-office">{String(c.office)}</p>
-      </header>
-      {stamp && (
-        <div className="rubber-stamp lp-stamp" aria-label={stamp.join(" ")}>
-          {stamp.map((line, i) => (
-            <span key={i}>{line}</span>
-          ))}
-        </div>
-      )}
-      <div className="tw lp-typed">
-        <p className="lp-ref">
-          {String(c.caseNo)}
-          <br />
-          {String(c.date)}
-        </p>
-        <p className="lp-to">{String(c.to)}</p>
-        <p className="lp-subject">{String(c.subject)}</p>
-        <p className="lp-salutation">{String(c.salutation)}</p>
-        {paragraphs.map((p, i) => (
-          <p key={i} className="lp-para">
-            {p}
-          </p>
-        ))}
-        <div className="lp-close">
-          <p>{String(c.closing)}</p>
-          <p className="sig-signed">{String(c.signature)}</p>
-          <p>
-            {String(c.signature)}
-            <br />
-            {String(c.signatureTitle)}
-          </p>
-        </div>
+    <header className="hv-head">
+      <div className="hv-crest" aria-hidden>
+        <span>H</span>
+        <span>V</span>
       </div>
-      {typeof c.annotation === "string" && <p className="pencil lp-annotation">{c.annotation}</p>}
-    </div>
-  );
-}
-
-/* ───────────────────────────── BV-015, BV-017A, BV-018 Statements ───────────────────────────── */
-export function Statement({ c }: { c: Content }) {
-  const particulars = c.particulars as [string, string][];
-  const paragraphs = c.paragraphs as string[];
-  return (
-    <div className="paper statement tw">
-      <p className="st-case">{String(c.caseNo)}</p>
-      <h2 className="st-title">{String(c.heading)}</h2>
-      <dl className="st-particulars">
-        {particulars.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}:</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <hr className="st-rule" />
-      {paragraphs.map((p, i) => (
-        <p key={i} className="st-para">
-          {p}
-        </p>
-      ))}
-      <p className="st-attest">{String(c.attestation)}</p>
-      <div className="st-sigs">
-        <div className="st-sig">
-          <span className="sig-signed">{String(c.witness)}</span>
-          <span className="st-sig-label">
-            Witness: {String(c.witness)}, {String(c.witnessTitle)}
-          </span>
-        </div>
-        <div className="st-sig">
-          <span className="sig-signed">{String(c.signature)}</span>
-          <span className="st-sig-label">(Signed) {String(c.signature)}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ───────────────────────────── BV-016 Billheads ───────────────────────────── */
-type BillLine = { date: string; text: string; amount?: number };
-type Receipt = { stamp?: string; date?: string; firm?: string; initials?: string; written?: string; signature?: string };
-
-function Bill({ p }: { p: Content }) {
-  const lines = p.lines as BillLine[];
-  const to = p.to as string[];
-  const trade = p.trade as string[];
-  const receipt = p.receipt as Receipt;
-  return (
-    <div className={`paper bill bill-${String(p.style)}`}>
-      <header className="bill-head">
-        <p className="bill-no">{String(p.billNo)}</p>
-        <h2 className="bill-firm">{String(p.firm)}</h2>
-        {trade.map((t) => (
-          <p key={t} className="bill-trade">
-            {t}
-          </p>
-        ))}
-        <p className="bill-addr">{String(p.address)}</p>
-      </header>
-      <p className="bill-date">
-        Boston, <span className="ink">{String(p.date)}</span>
+      <p className="hv-name">{hotel.name}</p>
+      <p className="hv-addr">
+        {hotel.address} <span className="hv-dot">·</span> {hotel.city}
       </p>
-      <div className="bill-to">
-        {to.map((line, i) => (
-          <p key={i} className="ink">
-            {line}
-          </p>
-        ))}
-      </div>
-      <p className="bill-bought">
-        <span>Bought of</span> {String(p.firm).toUpperCase()}
-      </p>
-      <p className="bill-terms">{String(p.terms)}</p>
-      <table className="bill-table">
-        <tbody>
-          {lines.map((l, i) => (
-            <tr key={i} className="ink">
-              <td className="bill-d">{l.date}</td>
-              <td className="bill-t">{l.text}</td>
-              {l.amount != null ? <Money value={l.amount} /> : (<><td className="amt-d" /><td className="amt-c" /></>)}
-            </tr>
-          ))}
-          <tr className="bill-total ink">
-            <td />
-            <td className="bill-t">Total</td>
-            <Money value={Number(p.total)} />
-          </tr>
-        </tbody>
-      </table>
-      <div className="bill-receipt">
-        {receipt.stamp ? (
-          <div className="rubber-stamp paid-stamp" aria-label={`${receipt.stamp} ${receipt.date} ${receipt.firm}`}>
-            <span className="paid-word">{receipt.stamp}</span>
-            <span>{receipt.date}</span>
-            <span>{receipt.firm}</span>
-            <span className="ink paid-initials">per {receipt.initials}</span>
-          </div>
-        ) : (
-          <p className="ink bill-received">
-            {receipt.written}
-            <span className="sig-signed">{receipt.signature}</span>
-          </p>
-        )}
-      </div>
-    </div>
+      <div className="hv-rule" aria-hidden />
+      <h2 className="hv-title">{title}</h2>
+      <p className="hv-sub">{subtitle}</p>
+    </header>
   );
 }
 
-/* ───────────────────────────── BV-016 House cash book ───────────────────────────── */
-type CashLine = { date: string; particulars: string; account: string; amount: number };
-
-function CashBook({ p }: { p: Content }) {
-  const lines = p.lines as CashLine[];
-  const columns = p.columns as string[];
-  const blank = Math.max(0, 14 - lines.length);
-  return (
-    <div className="paper cashbook">
-      <header className="cb-head">
-        <span className="cb-house">{String(p.house)} — Cash Paid</span>
-        <span className="cb-folio">{String(p.folio)}</span>
-      </header>
-      <p className="ink cb-title">{String(p.title)}</p>
-      <table className="cb-table">
-        <thead>
-          <tr>
-            <th className="cb-date">{columns[0]}</th>
-            <th>{columns[1]}</th>
-            <th className="cb-acct">{columns[2]}</th>
-            <th className="amt-d">$</th>
-            <th className="amt-c">cts.</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l, i) => (
-            <tr key={i} className="ink">
-              <td className="cb-date">{l.date}</td>
-              <td>{l.particulars}</td>
-              <td className="cb-acct">{l.account}</td>
-              <Money value={l.amount} />
-            </tr>
-          ))}
-          {Array.from({ length: blank }, (_, i) => (
-            <tr key={`b${i}`} aria-hidden>
-              <td className="cb-date" />
-              <td />
-              <td className="cb-acct" />
-              <td className="amt-d" />
-              <td className="amt-c" />
-            </tr>
-          ))}
-          <tr className="ink cb-forward">
-            <td className="cb-date" />
-            <td>Carried forward</td>
-            <td className="cb-acct" />
-            <Money value={Number(p.carriedForward)} />
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/* ───────────────────────────── BV-017B Kitchen book ───────────────────────────── */
-type KitchenEntry = { time: string; entry: string; initials: string };
-
-function KitchenBook({ p }: { p: Content }) {
-  const entries = p.entries as KitchenEntry[];
-  return (
-    <div className="paper kitchen-book">
-      <header className="kb-head">
-        <span className="kb-title">{String(p.title)}</span>
-        <span className="kb-folio">{String(p.folio)}</span>
-      </header>
-      <p className="ink kb-date">{String(p.date)}</p>
-      <table className="kb-table ink">
-        <tbody>
-          {entries.map((e, i) => (
-            <tr key={i}>
-              <td className="kb-time">{e.time}</td>
-              <td className="kb-entry">{e.entry}</td>
-              <td className="kb-init">{e.initials}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/* ───────────────────────────── Multi-sheet artifacts (BV-016, BV-017) ───────────────────────────── */
-export function Papers({ c, mode }: { c: Content; mode: Mode }) {
-  const parts = c.parts as Content[];
-  const shown = mode === "thumb" ? parts.slice(0, 1) : parts;
-  const render = (p: Content): ReactNode => {
-    switch (p.kind) {
-      case "statement":
-        return <Statement c={p} />;
-      case "bill":
-        return <Bill p={p} />;
-      case "cash-book":
-        return <CashBook p={p} />;
-      case "kitchen-book":
-        return <KitchenBook p={p} />;
-      default:
-        return null;
-    }
-  };
+/** BV-021: selected entries from the register, typed out year by year on as many sheets as they need. */
+export function HotelExtract({ c, mode }: { c: Content; mode: Mode }) {
+  const hotel = c.hotel as Hotel;
+  const entries = c.entries as Visit[];
+  const columns = c.columns as string[];
+  const per = Number(c.entriesPerPage ?? 21);
+  const pages: Visit[][] = [];
+  for (let i = 0; i < entries.length; i += per) pages.push(entries.slice(i, i + per));
+  const shown = mode === "thumb" ? pages.slice(0, 1) : pages;
   return (
     <div className="papers">
-      {shown.map((p, i) => (
-        <section key={i} className="papers-sheet" aria-label={String(p.label)}>
-          {render(p)}
+      {shown.map((rows, pi) => {
+        const last = pi === pages.length - 1;
+        return (
+          <section key={pi} className="papers-sheet" aria-label={`Sheet ${pi + 1}`}>
+            <div className="paper hotel">
+              {pi === 0 ? (
+                <HotelHead hotel={hotel} title={String(c.title)} subtitle={String(c.subtitle)} />
+              ) : (
+                <p className="hv-cont">
+                  {hotel.name} <span className="hv-dot">·</span> {String(c.title)}, continued
+                </p>
+              )}
+              <table className="hv-table tw">
+                <thead>
+                  <tr>
+                    {columns.map((col) => (
+                      <th key={col}>{col}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => {
+                    const prev = i > 0 ? rows[i - 1] : pi > 0 ? pages[pi - 1].at(-1) : undefined;
+                    return (
+                      <Fragment key={`${r.year}-${r.date}`}>
+                        {prev?.year !== r.year && (
+                          <tr className="hv-year">
+                            <td colSpan={columns.length}>{r.year}</td>
+                          </tr>
+                        )}
+                        <tr>
+                          <td className="hv-date">{r.date}</td>
+                          <td>{r.name}</td>
+                          <td className="hv-c">{r.room}</td>
+                          <td className="hv-c">{r.arrived}</td>
+                          <td className="hv-c">{r.left}</td>
+                          <td className="hv-c">{r.clerk}</td>
+                          <td className="hv-rem">{r.remarks}</td>
+                        </tr>
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {!last && <p className="tw hv-over">(Over.)</p>}
+              <p className="hv-sheet">Sheet {pi + 1} of {pages.length}</p>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ───────────────────────────── BV-026 The Black Veil's appointment slip ───────────────────────────── */
+
+/**
+ * A slip from the house's book of private-room appointments: a small card printed black and gold like the
+ * masquerade programme (BV-003), with its counterfoil edge, filled in by hand and stamped paid. Kept a while
+ * in a pocket or a drawer: folded once, rubbed at the corners, ringed by a cup.
+ */
+export function PrivateRooms({ c, classification }: { c: Content; classification: string | null }) {
+  const particulars = c.particulars as [string, string][];
+  return (
+    <div className="bv-slip-wrap">
+      <div className="bv-slip">
+        <div className="bv-slip-stub" aria-hidden>
+          <span>{String(c.slip)}</span>
+        </div>
+        <div className="bv-slip-body">
+          <header className="bv-slip-head">
+            <div className="deco-fan bv-slip-fan" aria-hidden />
+            <p className="bv-slip-house">{String(c.house)}</p>
+            <p className="bv-slip-addr">{String(c.address)}</p>
+          </header>
+          <div className="bv-slip-titles">
+            <p className="bv-slip-title">{String(c.title)}</p>
+            <p className="bv-slip-sub">
+              {String(c.subtitle)} <span className="bv-slip-no">{String(c.slip)}</span>
+            </p>
+          </div>
+          <dl className="bv-slip-fields">
+            <div className="bv-slip-row bv-slip-date">
+              <dt>Date</dt>
+              <dd className="ink">{String(c.date)}</dd>
+            </div>
+            {particulars.map(([k, v]) => (
+              <div key={k} className="bv-slip-row">
+                <dt>{k}</dt>
+                <dd className="ink">
+                  {v.split(" / ").map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+            <div className="bv-slip-row bv-slip-remarks">
+              <dt>Remarks</dt>
+              <dd className="ink">{String(c.remarks)}</dd>
+            </div>
+          </dl>
+          {typeof c.stamp === "string" && (
+            <div className="rubber-stamp bv-slip-stamp" aria-label={c.stamp}>
+              <span>{c.stamp}</span>
+            </div>
+          )}
+          {classification && <p className="bv-slip-class">{classification}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────────── Private letters ───────────────────────────── */
+
+/** A writer's second thoughts: ~~word~~ is struck through, as on the page. */
+function Hand({ text }: { text: string }) {
+  const parts = text.split(/~~(.+?)~~/);
+  return <>{parts.map((p, i) => (i % 2 ? <del key={i}>{p}</del> : <Fragment key={i}>{p}</Fragment>))}</>;
+}
+
+type Letterhead = { firm: string; trade: string; address: string };
+
+export function Letter({ c, mode }: { c: Content; mode: Mode }) {
+  const sheets = c.sheets as string[][];
+  const shown = mode === "thumb" ? sheets.slice(0, 1) : sheets;
+  const letterhead = c.letterhead as Letterhead | undefined;
+  const sheet = (paragraphs: string[], i: number): ReactNode => {
+    const first = i === 0;
+    const last = i === sheets.length - 1;
+    return (
+      <div className={`paper letter letter-${String(c.paper)} hand-${String(c.hand)}`}>
+        {first && letterhead && (
+          <header className="lt-letterhead">
+            <p className="lt-firm">{letterhead.firm}</p>
+            <p className="lt-trade">{letterhead.trade}</p>
+            <p className="lt-addr">{letterhead.address}</p>
+          </header>
+        )}
+        {first && typeof c.monogram === "string" && (
+          <div className="lt-monogram" aria-hidden>
+            <span>{c.monogram}</span>
+          </div>
+        )}
+        {!first && <p className="lt-page">{i + 1}</p>}
+        <div className="lt-body">
+          {first && typeof c.marking === "string" && <p className="lt-marking">{c.marking}</p>}
+          {first && <p className="lt-date">{String(c.date)}</p>}
+          {first && typeof c.salutation === "string" && <p className="lt-salutation">{c.salutation}</p>}
+          {paragraphs.map((p, pi) => (
+            <p key={pi} className="lt-para">
+              <Hand text={p} />
+            </p>
+          ))}
+          {last && (
+            <div className="lt-close">
+              {typeof c.closing === "string" && <p>{c.closing}</p>}
+              <p className="lt-signature">{String(c.signature)}</p>
+            </div>
+          )}
+          {last && typeof c.addressee === "string" && <p className="lt-addressee">{c.addressee}</p>}
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div className="papers papers-letter">
+      {shown.map((paragraphs, i) => (
+        <section key={i} className="papers-sheet" aria-label={`Sheet ${i + 1}`}>
+          {sheet(paragraphs, i)}
         </section>
       ))}
     </div>
   );
 }
 
-/* ───────────────────────────── BV-020 Property register ───────────────────────────── */
-type PropertyEntry = { no: number; date: string; article: string; from: string; disposition: string; sketch?: boolean };
+/* ───────────────────────────── BV-024 Black Veil dossier ───────────────────────────── */
+type DossierSection = { heading: string; paragraphs: string[] };
 
-export function PropertyRegister({ c }: { c: Content }) {
-  const entries = c.entries as PropertyEntry[];
-  const columns = c.columns as string[];
+export function Dossier({ c, classification }: { c: Content; classification: string | null }) {
+  const sections = c.sections as DossierSection[];
   return (
-    <div className="paper property">
-      <header className="pr-head">
-        <p className="pr-dept">{String(c.department)}</p>
-        <h2 className="pr-title">{String(c.title)}</h2>
+    <div className="paper dossier">
+      <header className="ds-head">
+        <ProprietorDevice size={58} title="The device of The Black Veil" />
+        <p className="ds-house">{String(c.house)}</p>
       </header>
-      <div className="pr-fields">
-        <p>
-          <span className="pr-label">Case No.</span> <span className="tw">{String(c.caseNo)}</span>
+      <div className="tw ds-typed">
+        <p className="ds-subject">
+          <span>Subject:</span> {String(c.subject)}
         </p>
-        <p>
-          <span className="pr-label">Matter</span> <span className="tw">{String(c.matter)}</span>
-        </p>
-      </div>
-      <table className="pr-table">
-        <thead>
-          <tr>
-            {columns.map((col) => (
-              <th key={col}>{col}</th>
+        <p className="ds-prepared">{String(c.prepared)}</p>
+        {sections.map((s) => (
+          <section key={s.heading} className="ds-section">
+            <h3>{s.heading}</h3>
+            {s.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
             ))}
-          </tr>
-        </thead>
-        <tbody className="ink">
-          {entries.map((e) => (
-            <tr key={e.no}>
-              <td className="pr-no">{e.no}</td>
-              <td className="pr-date">{e.date}</td>
-              <td className="pr-article">
-                {e.sketch && (
-                  <figure className="pr-sketch">
-                    <ProprietorDevice size={84} />
-                    <figcaption>{String(c.sketchCaption)}</figcaption>
-                  </figure>
-                )}
-                {e.article}
-              </td>
-              <td className="pr-from">{e.from}</td>
-              <td className="pr-disp">{e.disposition}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <footer className="pr-foot">
-        <p className="ink">
-          {String(c.certification)} {String(c.date)}
-        </p>
-        <p className="pr-sign">
-          <span className="sig-signed">{String(c.signature)}</span>
-          <span className="pr-label">{String(c.signatureTitle)}</span>
-        </p>
-      </footer>
+          </section>
+        ))}
+      </div>
+      {classification && <p className="doc-classification ds-class">{classification}</p>}
     </div>
   );
 }

@@ -278,6 +278,10 @@ export async function deleteActivity(tx: Executor, actorId: string, id: string) 
 
 /* ─────────────────────────────── Evidence ─────────────────────────────── */
 
+/**
+ * Every batch with its documents, and the evidence reserve: documents held back in no batch (batch_id null),
+ * which no office can see until a Game Master assigns them a batch.
+ */
 export async function listBatchesAdmin(tx: Executor) {
   const batches = await tx.select().from(evidenceBatches).orderBy(asc(evidenceBatches.number));
   const items = await tx
@@ -295,7 +299,10 @@ export async function listBatchesAdmin(tx: Executor) {
     })
     .from(evidenceItems)
     .orderBy(asc(evidenceItems.sortOrder), asc(evidenceItems.code));
-  return batches.map((b) => ({ ...b, items: items.filter((i) => i.batchId === b.id) }));
+  return {
+    batches: batches.map((b) => ({ ...b, items: items.filter((i) => i.batchId === b.id) })),
+    reserve: items.filter((i) => i.batchId === null),
+  };
 }
 
 export type BatchInput = { internalTitle: string | null; releaseStageId: string | null; releaseThresholdPct: number | null; autoRelease: boolean; scheduledReleaseAt: Date | null };
@@ -312,15 +319,17 @@ export async function getEvidenceAdmin(tx: Executor, id: string) {
     .select({ id: evidenceAssets.id, kind: evidenceAssets.kind, mimeType: evidenceAssets.mimeType, byteSize: evidenceAssets.byteSize, createdAt: evidenceAssets.createdAt })
     .from(evidenceAssets)
     .where(eq(evidenceAssets.evidenceId, id));
-  const [batch] = await tx.select({ number: evidenceBatches.number }).from(evidenceBatches).where(eq(evidenceBatches.id, item.batchId));
-  return { item, assets, batchNumber: batch?.number ?? 0 };
+  const [batch] = item.batchId ? await tx.select({ number: evidenceBatches.number }).from(evidenceBatches).where(eq(evidenceBatches.id, item.batchId)) : [];
+  /** null: the document is held in the evidence reserve. */
+  return { item, assets, batchNumber: batch?.number ?? null };
 }
 
 export type EvidenceInput = {
   code: string;
   title: string;
   docType: string;
-  batchId: string;
+  /** null holds the document in the evidence reserve (no batch; never released). */
+  batchId: string | null;
   renderer: string;
   classification: Classification | null;
   preparedDate: string | null;
@@ -334,7 +343,7 @@ export async function saveEvidence(tx: Executor, actorId: string, id: string | n
   if (clash && clash.id !== id) throw new AdminError(`Code ${input.code} is already in use.`);
   if (id) {
     await tx.update(evidenceItems).set({ ...input, updatedAt: new Date() }).where(eq(evidenceItems.id, id));
-    await audit(tx, { actorId, action: "evidence.update", targetType: "evidence_item", targetId: id, details: { code: input.code, title: input.title, isReady: input.isReady } });
+    await audit(tx, { actorId, action: "evidence.update", targetType: "evidence_item", targetId: id, details: { code: input.code, title: input.title, isReady: input.isReady, batchId: input.batchId } });
     return id;
   }
   const [row] = await tx.insert(evidenceItems).values({ ...input, content: input.content ?? {} }).returning({ id: evidenceItems.id });

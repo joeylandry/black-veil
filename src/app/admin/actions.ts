@@ -278,7 +278,7 @@ const evidenceSchema = z.object({
   code: z.string().regex(/^[A-Z]{2,4}-[0-9]{3}$/, "Use a code like BV-010"),
   title: z.string().min(1).max(200),
   docType: z.string().min(1).max(60),
-  batchId: z.uuid(),
+  batchId: z.uuid().nullable(),
   renderer: z.string().min(1).max(40),
   classification: z.enum(CLASSIFICATIONS).nullable(),
   preparedDate: z.iso.date().nullable(),
@@ -292,7 +292,8 @@ export async function saveEvidenceAction(fd: FormData) {
     code: str(fd, "code").toUpperCase(),
     title: str(fd, "title"),
     docType: str(fd, "docType"),
-    batchId: str(fd, "batchId"),
+    // An empty choice is the evidence reserve: the document is kept but belongs to no batch.
+    batchId: optStr(fd, "batchId"),
     renderer: str(fd, "renderer") || "asset",
     classification: optStr(fd, "classification"),
     preparedDate: optStr(fd, "preparedDate"),

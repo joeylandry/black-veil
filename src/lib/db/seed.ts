@@ -25,6 +25,7 @@ import { DEFAULT_CANON } from "@/content/canon";
 import { BATCH_01, type SeedEvidence } from "@/content/batch-01/documents";
 import { BATCH_02 } from "@/content/batch-02/documents";
 import { BATCH_03 } from "@/content/batch-03/documents";
+import { RESERVE_1924 } from "@/content/reserve-1924/documents";
 import { codeHint, hashAccessCode } from "@/lib/auth/crypto";
 import { DEMO_ACCOUNTS, demoMode } from "@/lib/demo";
 import { syncSimulationCatalog } from "./simulation-catalog";
@@ -38,6 +39,21 @@ export const REGIONS = [
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
+/** Game-Master-only collection names of the seeded batches (participants only ever see "Batch 01" …). */
+const BATCH_TITLES: Record<number, string> = { 1: "Masquerade Murder", 2: "Supplemental Investigation", 3: "Private Affairs" };
+
+/**
+ * The release order of the built-in artifacts: batch number → documents, and null → the evidence reserve
+ * (documents held back from every batch; see db/migrations/0007_evidence_reserve.sql). Only used when a
+ * document is first inserted: a document a Game Master has since moved stays where it was put.
+ */
+export const SEEDED_EVIDENCE: [number | null, SeedEvidence[]][] = [
+  [1, BATCH_01],
+  [2, BATCH_02],
+  [3, BATCH_03],
+  [null, RESERVE_1924],
+];
+
 export async function isSeeded(db: AppDb) {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(regions);
   return (row?.n ?? 0) > 0;
@@ -45,9 +61,11 @@ export async function isSeeded(db: AppDb) {
 
 /**
  * Production-safe base data. Idempotent. Creates the four offices, the eight Restoration stages, ten release
- * batches, withheld regional release rows, the nine Batch 01 artifacts, the four Batch 02 artifacts and the seven
- * Batch 03 artifacts (each withheld until released), then syncs the eight built-in simulations into the catalog
- * (stage titles, activities, batch links). No participants, codes or scores.
+ * batches, withheld regional release rows, the nine Batch 01 artifacts, the seven Batch 02 artifacts (the
+ * supplemental investigation) and the eight Batch 03 artifacts (each withheld until released), and the four
+ * 1924 artifacts held in the evidence reserve (in no batch, never released until a Game Master assigns them one),
+ * then syncs the eight built-in simulations into the catalog (stage titles, activities, batch links). No
+ * participants, codes or scores.
  */
 export async function seedBase(db: AppDb) {
   await db.insert(regions).values([...REGIONS]).onConflictDoNothing();
@@ -83,7 +101,7 @@ export async function seedBase(db: AppDb) {
     .values(
       Array.from({ length: 10 }, (_, i) => ({
         number: i + 1,
-        internalTitle: i === 0 ? "Masquerade Murder" : i === 1 ? "The 1924 Black Veil" : i === 2 ? "Supplemental Investigation" : null,
+        internalTitle: BATCH_TITLES[i + 1] ?? null,
         releaseStageId: i === 0 ? stageOne?.id : null,
       })),
     )
@@ -95,8 +113,8 @@ export async function seedBase(db: AppDb) {
     .values(batches.flatMap((b) => REGIONS.map((r) => ({ batchId: b.id, regionId: r.id }))))
     .onConflictDoNothing();
 
-  for (const [number, items] of [[1, BATCH_01], [2, BATCH_02], [3, BATCH_03]] as const) {
-    const batch = batches.find((b) => b.number === number)!;
+  for (const [number, items] of SEEDED_EVIDENCE) {
+    const batch = number === null ? null : batches.find((b) => b.number === number)!;
     await db
       .insert(evidenceItems)
       .values(
@@ -104,7 +122,7 @@ export async function seedBase(db: AppDb) {
           code: item.code,
           title: item.title,
           docType: item.docType,
-          batchId: batch.id,
+          batchId: batch?.id ?? null,
           renderer: item.renderer,
           content: item.content,
           preparedDate: item.preparedDate,
@@ -122,13 +140,13 @@ export async function seedBase(db: AppDb) {
 
 /**
  * Image files supplied for artifacts (kept in db/evidence, outside public/, so they are only ever served
- * through the release-checked /api/evidence/[code]/asset route). The Batch 02 images (and their PDFs) are
- * built from src/content/batch-02 by `npm run evidence:build:02`.
+ * through the release-checked /api/evidence/[code]/asset route). The 1924 reserve images (and their PDFs) are
+ * built from src/content/reserve-1924 by `npm run evidence:build:1924`.
  */
 const EVIDENCE_FILES: Record<string, { file: string; mimeType: string }> = {
   "BV-009": { file: "db/evidence/batch-01/bv-009.jpg", mimeType: "image/jpeg" },
   ...Object.fromEntries(
-    BATCH_02.map((d) => [d.code, { file: `db/evidence/batch-02/${String(d.content.file)}`, mimeType: "image/jpeg" }]),
+    RESERVE_1924.map((d) => [d.code, { file: `db/evidence/reserve-1924/${String(d.content.file)}`, mimeType: "image/jpeg" }]),
   ),
 };
 
@@ -149,7 +167,7 @@ async function seedEvidenceFiles(db: AppDb) {
 
 /**
  * LOCAL PREVIEW / DEMO ONLY. Replaces each supplied file's stored original when the file in the repository has
- * changed (for example a rebuilt Batch 02 page), so an existing demo database shows the current version.
+ * changed (for example a rebuilt 1924 reserve page), so an existing demo database shows the current version.
  */
 async function refreshPreviewEvidenceFiles(db: AppDb) {
   for (const [code, { file, mimeType }] of Object.entries(EVIDENCE_FILES)) {
@@ -166,9 +184,12 @@ async function refreshPreviewEvidenceFiles(db: AppDb) {
   }
 }
 
-/** Re-writes Batch 01 … 03 artifact content from src/content (after an approved content edit). */
+/**
+ * Re-writes the built-in artifacts' content from src/content (after an approved content edit): Batches 01 … 03
+ * and the reserve. Never changes which batch a document is in.
+ */
 export async function refreshEvidenceContent(db: AppDb) {
-  for (const item of [...BATCH_01, ...BATCH_02, ...BATCH_03]) {
+  for (const item of SEEDED_EVIDENCE.flatMap(([, items]) => items)) {
     await db
       .update(evidenceItems)
       .set({ title: item.title, docType: item.docType, renderer: item.renderer, content: item.content, classification: item.classification, preparedDate: item.preparedDate, updatedAt: new Date() })
@@ -282,7 +303,8 @@ export async function releaseDemoBatches(db: AppDb) {
 /**
  * LOCAL PREVIEW / DEMO ONLY. Brings an existing preview or demo database up to date on start-up: new artifacts
  * and simulation catalog (seedBase is idempotent), artifact text from src/content (so corrections such as the
- * Batch 03 changes to BV-007…009 reach it), then the demo releases. Never used against DATABASE_URL.
+ * Batch 02 changes to BV-007…009 reach it), then the demo releases. The reordering of Batches 02 and 03 and the
+ * move of the 1924 collection to the reserve reach it through db/migrations/0007. Never used against DATABASE_URL.
  */
 export async function upgradePreviewData(db: AppDb) {
   await seedBase(db);
