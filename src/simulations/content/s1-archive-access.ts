@@ -283,7 +283,7 @@ const activity: ActivityContent = {
   track: null,
   title: "Archive Access",
   role: "Investigator, Restoration Desk",
-  minutes: 40,
+  minutes: 20,
   contentVersion: 1,
   intro: {
     epigraph: { text: "A record is only as trustworthy as every hand it has passed through.", source: "Restoration Desk intake handbook" },

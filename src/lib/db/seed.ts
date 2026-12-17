@@ -215,14 +215,14 @@ export const PREVIEW_CODES: Record<string, string> = {
   raleigh: "RALEIGH-PREVIEW",
   ireland: "IRELAND-PREVIEW",
 };
-/** The preview and demo are at program week 3: Restorations I–II are finished (closed) and III is the open one. */
-export const PREVIEW_CLOSED_STAGES = [1, 2] as const;
-export const PREVIEW_OPEN_STAGES = [3] as const;
+/** The preview and demo are at program week 5: Restorations I–IV are finished (closed) and V is the open one. */
+export const PREVIEW_CLOSED_STAGES = [1, 2, 3, 4] as const;
+export const PREVIEW_OPEN_STAGES = [5] as const;
 export const PREVIEW_GM_EMAIL = DEMO_ACCOUNTS.find((a) => a.gameMaster)!.email;
 
 /**
  * LOCAL PREVIEW ONLY. Gives a fresh local database enough state to click through: one access code per office
- * (fixed, documented strings), a Game Master account, Restorations I–II closed and III open, and Batches 01 …
+ * (fixed, documented strings), a Game Master account, Restorations I–IV closed and V open, and Batches 01 …
  * DEMO_RELEASED_THROUGH released to every office. Refuses to run against a configured DATABASE_URL.
  */
 export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) {
@@ -268,8 +268,8 @@ export async function seedLocalPreview(db: AppDb, opts: { log?: boolean } = {}) 
 }
 
 /**
- * LOCAL PREVIEW / DEMO ONLY. Puts the program at week 3: Restorations I–II closed (they read Complete, and their
- * simulations stay open for review) and Restoration III open. Only stages still queued are opened, so a stage a
+ * LOCAL PREVIEW / DEMO ONLY. Puts the program at week 5: Restorations I–IV closed (they read Complete, and their
+ * simulations stay open for review) and Restoration V open. Only stages still queued are opened, so a stage a
  * Game Master has since closed stays closed.
  */
 export async function openPreviewStages(db: AppDb) {
@@ -283,8 +283,8 @@ export async function openPreviewStages(db: AppDb) {
     .where(and(inArray(programStages.position, [...PREVIEW_OPEN_STAGES]), eq(programStages.status, "queued")));
 }
 
-/** The demo is at program week 3: Batches 01–03 are released to every office. */
-export const DEMO_RELEASED_THROUGH = 3;
+/** The demo is at program week 5: Batches 01–05 are released to every office. */
+export const DEMO_RELEASED_THROUGH = 5;
 
 /**
  * LOCAL PREVIEW / DEMO ONLY. Releases Batches 01 … DEMO_RELEASED_THROUGH to every office (a manual release by the

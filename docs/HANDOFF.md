@@ -68,7 +68,7 @@ secondary completion by office, submissions queue, attempt inspection, rubric re
 enforced by database privileges, not just UI.
 
 **Simulations** (`src/simulations`, `src/components/sim`, `/restoration-bench/[position]/[part]`) — eight
-browser-based technical simulations, each 60 minutes or less, nothing to install and no external systems:
+browser-based technical simulations, each about 20 minutes, nothing to install and no external systems:
 
 | Stage | Simulation | Shape |
 | --- | --- | --- |

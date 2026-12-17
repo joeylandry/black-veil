@@ -314,9 +314,9 @@ the story names apply at display time. Seeded into Batch 03 and **withheld until
 - **Batch 04** (the 1924 collection, BV-010 … 013) is linked to Restoration IV and releases to an office at that
   stage's threshold. The Banker and his brother's names in BV-010 are still provisional (see above): settle them
   before any office can finish Restoration IV.
-- **Demo (black-veil):** the demo is at program week 3, so Batches 01–03 are already released to every office
-  Restorations I–II are closed (shown Complete) and III is open. Until the Industrialist's name is set, BV-014,
-  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents (Batch 04) are not yet released in the demo.
+- **Demo (black-veil):** the demo is at program week 5, so Batches 01–05 are already released to every office;
+  Restorations I–IV are closed (shown Complete) and V is open. Until the Industrialist's name is set, BV-014,
+  BV-018, BV-024 and BV-025 show the placeholder. The 1924 documents (Batch 04) are released in the demo.
 - **Batches 05–10.** Shells exist (withheld everywhere). Batches 05–08 are linked to Restorations V–VIII;
   each needs its documents (Admin → Evidence). Batches 09 and 10 are unlinked.
 - **Program start.** Set to 2027-01-11 (the spec's "week of January 11, 2027").

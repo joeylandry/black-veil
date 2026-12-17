@@ -52,7 +52,7 @@ const core: ActivityContent = {
   track: null,
   title: "The Trading Data Discrepancy",
   role: "Investigator, ITP data investigation",
-  minutes: 35,
+  minutes: 14,
   contentVersion: 1,
   intro: {
     epigraph: { text: "Two ledgers that disagree are not a problem to be hidden; they are a question to be answered.", source: "Restoration Desk reconciliation notes" },
@@ -263,7 +263,7 @@ const swe: ActivityContent = {
   track: "swe",
   title: "Pipeline Review",
   role: "Software Engineer, ITP settlement team",
-  minutes: 15,
+  minutes: 6,
   contentVersion: 1,
   intro: {
     narrative: "The duplicates got into the ledger because nothing in the delivery pipeline stopped them. The settlement loader's build and runtime configuration is in front of you. Review it the way a security-minded engineer would.",
@@ -352,7 +352,7 @@ const sa: ActivityContent = {
   track: "sa",
   title: "Lineage and Impact",
   role: "Systems Analyst, ITP data investigation",
-  minutes: 15,
+  minutes: 6,
   contentVersion: 1,
   intro: {
     narrative: "The engineers want a fix; the business wants to know what was affected and what the rule should have been. Trace the data's path, find where the duplication entered, and write the requirement that would have prevented it.",

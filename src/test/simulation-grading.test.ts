@@ -11,13 +11,13 @@ import { modelAnswers } from "./simulation-answers";
 const flat = (a: Accept): unknown[] => (Array.isArray(a) ? a : typeof a === "object" ? [a.num] : [a]);
 
 describe("simulation content and keys", () => {
-  it("defines eight stages within 60 minutes per participant", () => {
+  it("defines eight stages of 20 minutes per participant", () => {
     assert.deepEqual(STAGES.map((s) => s.position), [1, 2, 3, 4, 5, 6, 7, 8]);
     for (const s of STAGES) {
       const shared = s.activities.filter((a) => a.track === null).reduce((m, a) => m + a.minutes, 0);
       for (const track of ["swe", "sa"] as const) {
         const own = s.activities.filter((a) => a.track === track).reduce((m, a) => m + a.minutes, 0);
-        assert.ok(shared + own <= 60, `${s.title} (${track}) takes ${shared + own} minutes`);
+        assert.equal(shared + own, 20, `${s.title} (${track}) takes ${shared + own} minutes`);
       }
     }
   });
