@@ -137,7 +137,7 @@ export function bootScript(c: BootContext): BootStep[] {
     { t: "pause", ms: 500 },
 
     // ── The assignment ───────────────────────────────────────────────────
-    { t: "line", text: "THE RECORDS ARE DAMAGED.  WATER.  MOLD.  TIME.", speed: TALK, after: 350 },
+    { t: "line", text: "THE RECORDS ARE DAMAGED.  SEAWATER.  SALT.  TIME.", speed: TALK, after: 350 },
     { t: "line", text: "SOME OF THEM, I THINK, WERE DAMAGED ON PURPOSE.", speed: TALK, after: 700 },
     { t: "line", text: "", speed: 0 },
     { t: "line", text: "YOUR ASSIGNMENT:", speed: TALK, tone: "bright", after: 400 },
@@ -156,7 +156,8 @@ export function bootScript(c: BootContext): BootStep[] {
     { t: "line", text: `ONE MORE THING, ${name}.`, speed: SLOW, after: 750 },
     { t: "line", text: "", speed: 0 },
     { t: "beep", freq: 110, ms: 600 },
-    { t: "line", text: "THE CHAMBER WAS SEALED FROM THE INSIDE.", speed: 70, tone: "alert", after: 950 },
+    { t: "line", text: "THESE RECORDS WERE NEVER MEANT TO BE SEEN.", speed: 70, tone: "alert", after: 700 },
+    { t: "line", text: "BE CAREFUL WHAT YOU FIND.", speed: 70, tone: "alert", after: 950 },
     { t: "glitch", ms: 520 },
     { t: "line", text: "", speed: 0 },
   ];
